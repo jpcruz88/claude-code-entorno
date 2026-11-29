@@ -35,19 +35,19 @@
       "name": "spec-gate",
       "source": "./mods/spec-gate",
       "description": "Pregunta una vez por sesión si se edita código de producción sin una spec reciente",
-      "version": "0.1.0"
+      "version": "0.1.1"
     },
     {
       "name": "tablero",
       "source": "./mods/tablero",
       "description": "Tablero: panel en español junto al chat con el estado de la sesión (costo, cupos, permisos, errores), el lead, las decisiones de Jev y los subagentes. Derivado de Flightdeck (scasella, MIT)",
-      "version": "1.4.5"
+      "version": "1.4.6"
     },
     {
       "name": "tdd-gate",
       "source": "./mods/tdd-gate",
       "description": "Pregunta una vez por sesión si se edita código de producción sin haber tocado antes una prueba",
-      "version": "0.1.0"
+      "version": "0.1.1"
     }
   ]
 }
