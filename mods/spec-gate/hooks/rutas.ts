@@ -1,8 +1,9 @@
 const EXTENSIONES = new Set([
   'ts', 'tsx', 'js', 'jsx', 'mjs', 'cjs', 'py', 'cs', 'java', 'go', 'rs', 'rb', 'php', 'ps1', 'sh', 'sql', 'c', 'cpp', 'h',
 ])
-const CARPETAS_EXCLUIDAS = new Set(['test', 'tests', '__tests__', 'spec', 'docs', '.claude-plugin'])
-const NOMBRE_DE_PRUEBA = [/\.(?:test|spec)\./i, /_test\./i, /^test_/i]
+const CARPETAS_EXCLUIDAS = new Set(['test', 'tests', '__tests__', 'pruebas', 'spec', 'docs', '.claude-plugin'])
+// También los nombres en español: probar_x.mjs, prueba_x.py, x_prueba.ts, x.prueba.js.
+const NOMBRE_DE_PRUEBA = [/\.(?:test|spec)\./i, /_test\./i, /^test_/i, /^(?:probar|pruebas?)_/i, /[._]pruebas?\./i]
 
 function segmentos(ruta: string): string[] {
   return ruta.replace(/\\/g, '/').split('/').filter(s => s !== '')
