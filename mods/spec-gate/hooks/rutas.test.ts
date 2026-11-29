@@ -13,7 +13,8 @@ test('esCodigoDeProduccion rechaza pruebas, docs, config y manifiestos', () => {
   for (const r of [
     'a/x.test.ts', 'a/tests/x.ts', 'a/test/x.ts', 'a/__tests__/x.js', 'a/docs/x.ts', 'a/spec/x.ts',
     'a/x.spec.ts', 'a/test_x.py', 'a/x_test.go', 'README.md', 'plugin.json', 'a/.claude-plugin/x.ts',
-    'C:\\p\\Tests\\x.ts',
+    'C:\\p\\Tests\\x.ts', 'a/scripts/probar_compromiso.mjs', 'a/prueba_x.py', 'a/x_prueba.ts', 'a/x.prueba.js',
+    'a/pruebas/x.py',
   ]) {
     expect(esCodigoDeProduccion(r)).toBe(false)
   }

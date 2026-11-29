@@ -5,6 +5,7 @@ repo no tiene versiones numeradas: cada entrada es un cambio fechado.
 
 ## Sin publicar
 
+- tdd-gate y spec-gate 0.1.1: reconocen las pruebas con nombre en español (`probar_*`, `prueba_*`, `*_prueba.*`, `*.prueba.*` y la carpeta `pruebas/`). Antes preguntaban al editar un probador `probar_*.mjs` como si fuera código de producción, y la sesión se quedaba esperando la respuesta.
 - El atajo `cl` (Claude Code sin pedir permisos) ahora lo instala el instalador: en Mac y Linux, `terminal/cl` en `~/.local/bin/cl`; en Windows, una función `cl` en el perfil de PowerShell. Antes solo existía en la Mac donde se creó a mano, y en Windows el comando no existía.
 - `--saltar-aviso-permisos` también activa reanudar con bypass: pone `export CLAUDE_RESUME_SALTAR_PERMISOS=1` en el rc, antes de la línea que carga `terminal/terminal.sh`, y `claude --resume <id>` reanuda la sesión con `--dangerously-skip-permissions`. Con `--sin-terminal` avisa de que no se puede. CONTRIBUTING explica el archivo de términos privados que exigen los hooks.
 - Los hooks de git exigen la lista de términos privados (`revisar_privacidad.py --exigir-terminos`): sin ella no dejan hacer commit ni push. Antes solo avisaban, y desde una copia sin la lista se publicó un nombre privado en una maqueta; se quitó de todo el historial.
