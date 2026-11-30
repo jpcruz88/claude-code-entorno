@@ -1,6 +1,6 @@
 {
   "name": "tablero",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "description": "Tablero: panel en español junto al chat con todo el estado de la sesión, sin duplicados: costo, cupos, cache, git y CI, planes, subagentes, decisiones de Jev, Aduana, gasto y otras sesiones. Derivado de Flightdeck (scasella, MIT)",
   "author": {
     "name": "Stephen Casella",
@@ -116,9 +116,9 @@
     },
     "extras": {
       "title": "Fuentes extra",
-      "description": "Fuentes de 1.3.0 encendidas, separadas por comas: cache (fila Cache, de la statusline), git (lanza git cada 10 s), ci (lanza gh pr checks cada minuto si hay PR), servicio (consulta status.claude.com cada 5 min), presupuesto (fila Hoy), gasto (sección Gasto) y sesiones (escribe y lee ~/.claude/tablero/sesiones). Omite una para apagarla",
+      "description": "Fuentes de 1.3.0 encendidas, separadas por comas: cache (fila Cache, de la statusline), git (lanza git cada 10 s), ci (lanza gh pr checks cada minuto si hay PR), servicio (consulta status.claude.com cada 5 min), presupuesto (fila Hoy), gasto (sección Gasto), sesiones (escribe y lee ~/.claude/tablero/sesiones) y tiempo (sección Tiempo). Omite una para apagarla",
       "type": "string",
-      "default": "cache,git,ci,servicio,presupuesto,gasto,sesiones"
+      "default": "cache,git,ci,servicio,presupuesto,gasto,sesiones,tiempo"
     },
     "presupuestoDiario": {
       "title": "Presupuesto diario",

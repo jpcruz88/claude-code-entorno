@@ -242,8 +242,10 @@ declare module 'claude-code' {
       otras: RegistroSesion[]
       /** Lo que más contexto consume y su consejo (gasto.ts), calculado al final de cada turno del lead. */
       gasto: { filas: { llamada: string; motivo: string; tokens: number }[]; consejo: string | null }
-      /** Secciones plegadas del panel: Gasto (g), Sesiones (v) y Conversaciones (c). */
-      plegado: { gasto: boolean; sesiones: boolean; conversaciones: boolean }
+      /** En qué se va el tiempo de los turnos del lead (tiempo.ts). */
+      tiempo: Tiempo
+      /** Secciones plegadas del panel: Tiempo (t), Gasto (g), Sesiones (v) y Conversaciones (c). */
+      plegado: { tiempo: boolean; gasto: boolean; sesiones: boolean; conversaciones: boolean }
       /** Los mensajes de todas las sesiones y cuándo empezó y terminó el último turno del lead. */
       conversaciones: { todas: {
           id: string
@@ -301,3 +303,12 @@ declare module 'claude-code' {
  * `alDia` es el texto de ~/.claude/al-dia/resultado.json tal como se leyó (null sin archivo). Se interpreta al dibujar.
  */
 export type JevEstado = { decisiones: DecisionJev[]; limites: LimitesJev | null; alDia?: string | null }
+
+export type ClaseTiempo = 'espera' | 'herramienta' | 'modelo' | 'otro'
+/** Lo acumulado por clase y por nombre (herramienta o modelo), lo que está en curso y hasta cuándo está sumado. */
+export type Tiempo = {
+  ms: Record<ClaseTiempo, number>
+  nombres: Record<ClaseTiempo, Record<string, number>>
+  activos: { id: string; clase: ClaseTiempo; nombre: string }[]
+  desde: number
+}

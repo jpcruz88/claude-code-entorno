@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.0 (tablero)
+
+- **Tiempo:** sección nueva (plegada, se abre con `t`) que reparte el tiempo de los turnos de la sesión principal: esperando tu respuesta (preguntas y permisos), herramientas, Claude pensando, y hooks y lo demás, con las herramientas y modelos que más tardaron. Nada se cuenta dos veces y lo que pasa entre turnos no cuenta. Se apaga quitando `tiempo` de `extras`.
+
 ## 1.5.0 (tablero)
 
 - **Aviso de gasto:** la sección Sesión enseña una fila «Aviso» en ámbar cuando la sesión principal gasta más de `avisoPorHora` USD por hora de trabajo (20 por omisión; 0 lo apaga), con el modelo y el esfuerzo: «Opus 5.5 · xhigh gasta $53.74/h · si no hace falta, bájalo con /model». Solo avisa: el modelo de la sesión lo sigue eligiendo la persona.

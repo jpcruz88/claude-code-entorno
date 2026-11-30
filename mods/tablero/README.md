@@ -10,6 +10,7 @@ La vista por defecto es una lista de secciones con título, sin cajas:
 - **Agentes:** tarjetas animadas.
 - **Jev.**
 - **Aduana:** solo mientras corren las pruebas largas.
+- **Tiempo:** en qué se va el tiempo de los turnos (esperando tu respuesta, herramientas, Claude pensando, hooks y lo demás). Plegada, se abre con `t`.
 - **Gasto:** plegada, se abre con `g`.
 - **Sesiones:** plegada, se abre con `v`.
 - **Conversaciones:** quién le habla a quién entre sesiones (`SendMessage` y `herdr agent prompt|send-keys|wait`, `herdr pane run`) y quién espera respuesta. Plegada, se abre con `c`; solo sale con mensajes de la última media hora o una espera abierta. Si el destino es una sesión sin este mod, no avisa cuando termina: su espera dura hasta 30 min. De `send-keys` no guarda lo tecleado.
