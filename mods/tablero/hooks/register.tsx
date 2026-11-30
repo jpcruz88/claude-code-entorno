@@ -1,7 +1,7 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, RenderChildren } from 'claude-code'
 
-import type { AgentCard, Architect, Bucket, Check, Gate, JevEstado, Layout, Loop, Main, Plan, Receipt, Roster, Turn, Usage, View } from '../types'
+import type { AgentCard, Architect, Bucket, Check, Gate, JevEstado, Layout, Loop, Main, Plan, Receipt, Roster, Tiempo, Turn, Usage, View } from '../types'
 import { CAIDA_MS, aplicar, filaPlan, resumen as resumenPlan, visibles as planesVisibles } from './planes'
 import { etiquetaCaveman } from './caveman'
 import { filasAduana, vigente as aduanaVigente } from './aduana'
@@ -14,6 +14,7 @@ import { estadoCi, parseShortstat, parseSinSubir } from './git-ci'
 import { URL_SERVICIO, leerServicio } from './servicio'
 import { contarConfig, contarHooks, servidoresMcp, soloImporta } from './config-cargada'
 import { consejoGasto, topGasto } from './gasto'
+import { DEFAULT_TIEMPO, abrir, cerrar, resumenTiempo, terminarTurno } from './tiempo'
 import { abiertas, estadoSesion, leerSesiones } from './sesiones'
 import { anotar, destinoHerdr, envioDe, filasConversaciones, leerConversaciones, resumenConversaciones, type Envio, type Mensaje, type Turno } from './conversaciones'
 import type { RegistroSesion } from '../types'
@@ -154,7 +155,20 @@ let relojFuentes: { cancel: () => void } | null = null
 // Las demás sesiones, lo que más gasta y lo plegado del panel.
 const otras = atom({ plugin: 'tablero', key: 'otras' } as const, [] as RegistroSesion[])
 const gasto = atom({ plugin: 'tablero', key: 'gasto' } as const, { filas: [], consejo: null } as { filas: { llamada: string; motivo: string; tokens: number }[]; consejo: string | null })
-const plegado = atom({ plugin: 'tablero', key: 'plegado' } as const, { gasto: true, sesiones: true, conversaciones: true })
+const PLEGADO = { tiempo: true, gasto: true, sesiones: true, conversaciones: true }
+const plegado = atom({ plugin: 'tablero', key: 'plegado' } as const, PLEGADO)
+// En qué se va el tiempo (tiempo.ts). Vive en el módulo porque dos herramientas a la vez se pisarían el estado.
+const tiempo = atom({ plugin: 'tablero', key: 'tiempo' } as const, DEFAULT_TIEMPO)
+let tiempoVivo: Tiempo | null = null
+const anotarTiempo = async ($: EngineInterface, cambio: (t: Tiempo, ahora: number) => Tiempo) => {
+  const [guardado, ahora] = await Promise.all([tiempoVivo ?? read($, tiempo), $.clock.now()])
+  const nuevo = cambio(tiempoVivo ?? normalize(DEFAULT_TIEMPO, guardado), ahora)
+  if (nuevo === tiempoVivo) return
+  tiempoVivo = nuevo
+  await update($, tiempo, () => nuevo)
+}
+// Las herramientas que son una pregunta a la persona: lo que tardan es espera.
+const PREGUNTAS = new Set(['AskUserQuestion', 'ExitPlanMode'])
 // Quién le habla a quién (conversaciones.ts): lo que envió esta sesión, lo de todas y su último fin de turno.
 const DEFAULT_CONV = { todas: [] as Mensaje[], turnoFin: null as number | null, turnoInicio: null as number | null }
 // Lo que envió esta sesión vive en memoria del módulo y se anota en fila: cada evento lee su propia copia del
@@ -635,6 +649,9 @@ export const register: Register = (on, options) => {
       argumentHint: '[abrir|cerrar|reiniciar|layout auto|compact|wide|mini|diagrama|mapa]',
     })
     await migrate($)
+    // Lo que quedó a medias en un cierre brusco no suma el tiempo que la sesión estuvo cerrada.
+    tiempoVivo = null
+    await anotarTiempo($, t => ({ ...t, activos: [] }))
     // Un host sin herramientas de plugin (o que la rechaza) no impide que el panel arranque.
     await $.tool.register({
       name: 'plan_progress',
@@ -803,6 +820,7 @@ export const register: Register = (on, options) => {
     // A subagent's turn (its spawn, or a resume by SendMessage) is its card's, not the main turn's.
     if (e.agentId !== undefined) return next(e)
     const [now, cost] = await Promise.all([$.clock.now(), costNow($)])
+    if (cfg.extras.has('tiempo')) await anotarTiempo($, (t, ahora) => abrir(t, 'turno', 'otro', '', ahora))
     await update($, turn, () => ({ ...DEFAULT_TURN, startedAt: now, costAtStart: cost }))
     await update($, conv, x => ({ ...normalize(DEFAULT_CONV, x), turnoInicio: now }))
     await update($, main, m => ({ ...normalize(DEFAULT_MAIN, m), isRunning: true }))
@@ -831,10 +849,16 @@ export const register: Register = (on, options) => {
       // stop. One clock read in the stream and nothing stored until it has ended.
       const sentAt = await $.clock.now()
       let firstAt: number | null = null
+      const paso = `paso:${e.turnId}:${e.index}`
+      if (cfg.extras.has('tiempo')) await anotarTiempo($, (t, ahora) => abrir(t, paso, 'modelo', e.model, ahora))
       const s = next(e)
-      for await (const c of s) {
-        if (firstAt === null && c.kind !== 'engine' && c.kind !== 'stop') firstAt = await $.clock.now()
-        yield c
+      try {
+        for await (const c of s) {
+          if (firstAt === null && c.kind !== 'engine' && c.kind !== 'stop') firstAt = await $.clock.now()
+          yield c
+        }
+      } finally {
+        await anotarTiempo($, (t, ahora) => cerrar(t, paso, ahora))
       }
       const result = await s.result
       const speed = result.usage ? stepSpeed(sentAt, firstAt) : null
@@ -914,8 +938,12 @@ export const register: Register = (on, options) => {
         detail: shorten(describeInput(e.tool, e.input), 90),
         at: await $.clock.now(),
       }
-      if (verdict.decision === 'ask' && !esperaPersona((await getMain($)).mode, verdict)) autoAsks.set(e.tool_use_id, check)
+      const espera = esperaPersona((await getMain($)).mode, verdict)
+      if (verdict.decision === 'ask' && !espera) autoAsks.set(e.tool_use_id, check)
       else await update($, gate, g => recordCheck(normalizeGate(g), check))
+      if (espera && !agente && cfg.extras.has('tiempo')) {
+        await anotarTiempo($, (t, ahora) => abrir(t, `permiso:${e.tool_use_id}`, 'espera', '', ahora))
+      }
     }
     return verdict
   })
@@ -923,6 +951,12 @@ export const register: Register = (on, options) => {
   on('prompt.compose', async ($, e, next) => {
     const result = await next(e)
     return { sections: [...result.sections, { id: 'tablero:planes', text: REGLAS_PLANES, scope: 'session' as const }] }
+  })
+
+  // La llamada ya está permitida y va a correr: se acabó la espera de su permiso.
+  on('tool.run', async ($, e, next) => {
+    await anotarTiempo($, (t, ahora) => cerrar(t, `permiso:${e.tool_use_id}`, ahora))
+    return next(e)
   })
 
   on('tool.call', { tool: PLAN_TOOL }, async ($, e) => {
@@ -943,9 +977,21 @@ export const register: Register = (on, options) => {
     // Lo que la sesión principal envía a otra sesión se anota antes de correr, para que se vea mientras espera.
     const envio = !e.agentId && cfg.extras.has('sesiones') ? envioDe(String(e.tool), e) : null
     const anotado = envio ? await anotarEnvio($, envio, e.tool_use_id).catch(() => null) : null
+    const cronometrada = async () => {
+      if (e.agentId || !cfg.extras.has('tiempo')) return next(e)
+      const id = `uso:${e.tool_use_id}`
+      const nombre = String(e.tool)
+      if (PREGUNTAS.has(nombre)) await anotarTiempo($, (t, ahora) => abrir(t, id, 'espera', '', ahora))
+      else await anotarTiempo($, (t, ahora) => abrir(t, id, 'herramienta', nombre.split('__').pop()!, ahora))
+      try {
+        return await next(e)
+      } finally {
+        await anotarTiempo($, (t, ahora) => cerrar(cerrar(t, `permiso:${e.tool_use_id}`, ahora), id, ahora))
+      }
+    }
     const correr = async () => {
       // La `ask` del clasificador se lee al terminar la llamada, y se borra aunque la llamada lance: no queda para siempre.
-      const { ran, auto } = await llamadaConAutomatica(autoAsks, e.tool_use_id, () => next(e)).finally(() => callLoop.delete(e.tool_use_id))
+      const { ran, auto } = await llamadaConAutomatica(autoAsks, e.tool_use_id, cronometrada).finally(() => callLoop.delete(e.tool_use_id))
       const didRun = ran.deny === undefined
       // Una `ask` que decidió el clasificador se anota ahora, ya resuelta: corrió o fue rechazada.
       if (auto) {
@@ -1069,6 +1115,7 @@ export const register: Register = (on, options) => {
     const id = e.agentId
     const now = await $.clock.now()
     if (!id) {
+      await anotarTiempo($, (t, ahora) => terminarTurno(t, ahora))
       // Las demás sesiones saben así si ya respondió a lo que le mandaron.
       await update($, conv, x => ({ ...normalize(DEFAULT_CONV, x), turnoFin: now }))
       const [t, cards, cost] = await Promise.all([getTurn($), getCards($), costNow($)])
@@ -1180,7 +1227,7 @@ export const register: Register = (on, options) => {
       read($, gitBranch),
       read($, usos).then(x => normalize(DEFAULT_USOS, x)),
     ])
-    const [planesNow, aduanaNow, cavemanNow, extraNow, fuentesNow, otrasNow, gastoNow, plegadoNow, herdr, convNow, idPropio] = await Promise.all([
+    const [planesNow, aduanaNow, cavemanNow, extraNow, fuentesNow, otrasNow, gastoNow, plegadoNow, herdr, convNow, idPropio, tiempoNow] = await Promise.all([
       read($, planes).then(x => listOf<Plan>(x)),
       read($, aduana),
       read($, caveman),
@@ -1188,10 +1235,11 @@ export const register: Register = (on, options) => {
       read($, fuentes).then(x => normalize(DEFAULT_FUENTES, x)),
       read($, otras).then(x => listOf<RegistroSesion>(x)),
       read($, gasto),
-      read($, plegado).then(x => normalize({ gasto: true, sesiones: true, conversaciones: true }, x)),
+      read($, plegado).then(x => normalize(PLEGADO, x)),
       $.env.get('HERDR_ENV').then(x => x === '1').catch(() => false),
       read($, conv).then(x => normalize(DEFAULT_CONV, x)),
       $.session.id().catch(() => ''),
+      read($, tiempo).then(x => normalize(DEFAULT_TIEMPO, x)),
     ])
     const rit = ritmoSemana(jevs.limites, now / 1000)
     const filaRit = filaRitmo(rit, jevs.limites?.five_hour, now / 1000)
@@ -1527,11 +1575,52 @@ export const register: Register = (on, options) => {
       )
     }
 
-    // ---- Gasto y Sesiones: plegadas en una línea; g y s las abren.
-    const plegar = (k: 'gasto' | 'sesiones' | 'conversaciones') => () => update($, plegado, x => {
-      const v = normalize({ gasto: true, sesiones: true, conversaciones: true }, x)
+    // ---- Tiempo, Gasto y Sesiones: plegadas en una línea; t, g y v las abren.
+    const plegar = (k: keyof typeof PLEGADO) => () => update($, plegado, x => {
+      const v = normalize(PLEGADO, x)
       return { ...v, [k]: !v[k] }
     })
+    const ETIQUETAS_TIEMPO = { espera: 'Esperando tu respuesta', herramienta: 'Herramientas', modelo: 'Claude pensando', otro: 'Hooks y lo demás' }
+    const tiempos = cfg.extras.has('tiempo') ? resumenTiempo(tiempoNow, now) : { total: 0, filas: [] }
+    const tiempoPanel = (w: number) => {
+      // Por debajo de un segundo la duración saldría «0s».
+      const filas = tiempos.filas.filter(f => f.ms >= 1000)
+      if (filas.length === 0) return null
+      const abierto = !plegadoNow.tiempo
+      const mayor = filas.reduce((a, b) => (b.ms > a.ms ? b : a))
+      const resumen = `${fmtDuration(tiempos.total)} en turnos${abierto ? '' : ` · lo que más: ${ETIQUETAS_TIEMPO[mayor.clase].replace(/^[EH]/, x => x.toLowerCase())} ${fmtDuration(mayor.ms)}`}`
+      return (
+        <Box flexDirection="column" width={w}>
+          <Box justifyContent="space-between">
+            <Text wrap="truncate">
+              <Text weight="semibold">Tiempo</Text>
+              <Text dimColor>{`  ${shorten(resumen, w - 17)}`}</Text>
+            </Text>
+            <Box flexShrink={0}>
+              <Button key="tiempo-plegar" plain hotkey="t" label={abierto ? 'plegar' : 'abrir'} dimColor onPress={plegar('tiempo')} />
+            </Box>
+          </Box>
+          {abierto ? (
+            <Box flexDirection="column" paddingLeft={2}>
+              {filas.map(f => {
+                const ancho = w >= 60
+                const llenas = celdasUso((f.ms / tiempos.total) * 100, 12)
+                const detalle = f.detalle.map(([n, ms]) => `${f.clase === 'modelo' ? prettyModel(n) : n} ${fmtDuration(ms)}`).join(' · ')
+                return (
+                  <Text key={`tiempo-${f.clase}`} wrap="truncate">
+                    <Text>{`${ETIQUETAS_TIEMPO[f.clase].padEnd(24)}`}</Text>
+                    {ancho ? <Text color={f.clase === 'espera' ? C.amber : C.main}>{'█'.repeat(llenas)}</Text> : null}
+                    {ancho ? <Text color={C.faint}>{'░'.repeat(12 - llenas)}</Text> : null}
+                    <Text tabular>{` ${fmtDuration(f.ms).padStart(6)}`}</Text>
+                    {w >= 80 ? <Text dimColor>{`  ${detalle}`}</Text> : null}
+                  </Text>
+                )
+              })}
+            </Box>
+          ) : null}
+        </Box>
+      )
+    }
     const gastoFilas = cfg.extras.has('gasto') ? (gastoNow?.filas ?? []) : []
     const gastoPanel = (w: number) => {
       if (gastoFilas.length === 0) return null
@@ -2345,7 +2434,7 @@ export const register: Register = (on, options) => {
     })
     if (enMapa) return vistaMapa(els, C, mapaDatos, W, now, cfg.animacion)
 
-    // La lista (1.3.0): Sesión, Planes, Agentes, Jev, Asesor, Aduana, Gasto, Sesiones, bucles, Permisos y turno.
+    // La lista (1.3.0): Sesión, Planes, Agentes, Jev, Asesor, Aduana, Tiempo, Gasto, Sesiones, bucles, Permisos y turno.
     const listaBody = (
       <Box flexDirection="column" width={W} gap={1}>
         {[
@@ -2360,6 +2449,7 @@ export const register: Register = (on, options) => {
           !isEmpty.jev && cfg.panels.includes('jev') ? jevPanel(W) : null,
           !isEmpty.architect && cfg.panels.includes('architect') ? architectPanel(W) : null,
           aduanaPanel(W),
+          tiempoPanel(W),
           gastoPanel(W),
           sesionesPanel(W),
           conversacionesPanel(W),

@@ -3,7 +3,7 @@ import { parseConfig } from '../hooks/core'
 
 test('por omisión todas las fuentes nuevas están encendidas y sin presupuesto', () => {
   const c = parseConfig({})
-  expect([...c.extras].sort()).toEqual(['cache', 'ci', 'gasto', 'git', 'presupuesto', 'servicio', 'sesiones'])
+  expect([...c.extras].sort()).toEqual(['cache', 'ci', 'gasto', 'git', 'presupuesto', 'servicio', 'sesiones', 'tiempo'])
   expect(c.presupuestoDiario).toBe(0)
 })
 

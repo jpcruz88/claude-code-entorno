@@ -52,7 +52,7 @@ export const resumenUsos = (u: Usos): string => {
   return partes.join(' · ')
 }
 // Versión del mod que muestra la cabecera. Debe ser la de .claude-plugin/plugin.json.
-export const MOD_VERSION = '1.5.0'
+export const MOD_VERSION = '1.6.0'
 
 // ---------------------------------------------------------------- defaults
 
@@ -157,7 +157,7 @@ const safeRegExp = (source: string, fallback: string) => {
 }
 
 /** The plugin's `/config` values, read leniently: anything malformed falls back to the default. */
-export const FUENTES = ['cache', 'git', 'ci', 'servicio', 'presupuesto', 'gasto', 'sesiones'] as const
+export const FUENTES = ['cache', 'git', 'ci', 'servicio', 'presupuesto', 'gasto', 'sesiones', 'tiempo'] as const
 export type Fuente = (typeof FUENTES)[number]
 
 export const parseConfig = (o: Readonly<Record<string, unknown>>): Config => {
