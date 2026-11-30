@@ -5,7 +5,7 @@ Mod de Claude Code que dibuja un panel en español junto al chat con todo el est
 La vista por defecto es una lista de secciones con título, sin cajas:
 
 - **Cabecera:** estado (`⠹ Trabajando` / `○ En espera`), modo caveman, servicio de Claude, versión y tiempo. La rama y la hora solo salen fuera de herdr.
-- **Sesión:** Modelo, Contexto, Cache, Costo, Hoy, Cupo 5 h, Cupo 7 d, Proyecto, Git y Config.
+- **Sesión:** Modelo, Contexto, Cache, Costo, Aviso, Hoy, Cupo 5 h, Cupo 7 d, Proyecto, Git y Config. «Aviso» sale en ámbar cuando la sesión gasta más de `avisoPorHora` USD por hora de trabajo (20 por omisión; 0 lo apaga) y dice el modelo y el esfuerzo, para que decidas si bajarlo con `/model`. Solo avisa: no cambia el modelo.
 - **Planes:** los de la herramienta `mcp__tablero__plan_progress`.
 - **Agentes:** tarjetas animadas.
 - **Jev.**

@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 import type { RegistroSesion } from '../types'
-import { gastoDelDia, porHora } from '../hooks/gasto-dia'
+import { avisoGasto, gastoDelDia, porHora } from '../hooks/gasto-dia'
 import { pronosticoCupo } from '../hooks/uso'
 
 const reg = (id: string, costo: number, base: number, dia: string): RegistroSesion => ({
@@ -50,4 +50,15 @@ test('pronóstico: se agota a la hora local que toca', () => {
 test('pronóstico: sin datos de la ventana no dice nada', () => {
   expect(pronosticoCupo(40, null, null, 0)).toBe('')
   expect(pronosticoCupo(0, 0.5, 1000, 0)).toBe('')
+})
+
+test('aviso de gasto: avisa con modelo, esfuerzo y $/h cuando pasa el umbral', () => {
+  expect(avisoGasto('Opus 5.5', 'xhigh', 53.74, 20)).toBe('Opus 5.5 · xhigh gasta $53.74/h · si no hace falta, bájalo con /model')
+  expect(avisoGasto('Sonnet 5.5', null, 20, 20)).toBe('Sonnet 5.5 gasta $20.00/h · si no hace falta, bájalo con /model')
+})
+
+test('aviso de gasto: nada bajo el umbral, sin dato de $/h o con el umbral en 0', () => {
+  expect(avisoGasto('Opus 5.5', 'xhigh', 19.99, 20)).toBeNull()
+  expect(avisoGasto('Opus 5.5', 'xhigh', null, 20)).toBeNull()
+  expect(avisoGasto('Opus 5.5', 'xhigh', 500, 0)).toBeNull()
 })

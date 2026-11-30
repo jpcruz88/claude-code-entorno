@@ -1,6 +1,6 @@
 {
   "name": "tablero",
-  "version": "1.4.6",
+  "version": "1.5.0",
   "description": "Tablero: panel en español junto al chat con todo el estado de la sesión, sin duplicados: costo, cupos, cache, git y CI, planes, subagentes, decisiones de Jev, Aduana, gasto y otras sesiones. Derivado de Flightdeck (scasella, MIT)",
   "author": {
     "name": "Stephen Casella",
@@ -125,6 +125,12 @@
       "description": "Tope de gasto del día en USD entre todas las sesiones, para la fila Hoy; 0 la oculta",
       "type": "number",
       "default": 0
+    },
+    "avisoPorHora": {
+      "title": "Aviso de gasto por hora",
+      "description": "USD por hora de trabajo a partir de los que la sección Sesión avisa (fila Aviso) del modelo y el esfuerzo que gasta, para que decidas si bajarlo con /model; solo avisa, no cambia nada. 0 lo apaga",
+      "type": "number",
+      "default": 20
     }
   }
 }
