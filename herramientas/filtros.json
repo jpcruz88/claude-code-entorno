@@ -30,6 +30,7 @@
       "al-dia.py": {},
       "caveman-activo.py": {},
       "hilo.py": {},
+      "jev-sesion.py": {},
       "jev-reintento.py": {
         "matcher": "*"
       }

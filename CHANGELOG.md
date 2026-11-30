@@ -5,6 +5,7 @@ repo no tiene versiones numeradas: cada entrada es un cambio fechado.
 
 ## Sin publicar
 
+- Hook `jev-sesion.py`: modo sombra de Jev para la sesión principal. En cada mensaje anota qué modelo y esfuerzo elegiría, sin cambiar nada y en segundo plano. Apagado por omisión, porque manda tus mensajes a Jev por OpenRouter; se activa con `"sesion": "sombra"` en `~/.claude/jev/config.json`. Quita el texto pegado y tapa las claves reconocibles.
 - tablero 1.5.0: fila «Aviso» en la sección Sesión cuando la sesión principal gasta más de `avisoPorHora` USD por hora de trabajo (20 por omisión), con el modelo y el esfuerzo, para decidir si bajarlo con `/model`. Solo avisa.
 - tdd-gate y spec-gate 0.1.1: reconocen las pruebas con nombre en español (`probar_*`, `prueba_*`, `*_prueba.*`, `*.prueba.*` y la carpeta `pruebas/`). Antes preguntaban al editar un probador `probar_*.mjs` como si fuera código de producción, y la sesión se quedaba esperando la respuesta.
 - El atajo `cl` (Claude Code sin pedir permisos) ahora lo instala el instalador: en Mac y Linux, `terminal/cl` en `~/.local/bin/cl`; en Windows, una función `cl` en el perfil de PowerShell. Antes solo existía en la Mac donde se creó a mano, y en Windows el comando no existía.
