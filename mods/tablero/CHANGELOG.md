@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.0 (tablero)
+
+- **Aviso de gasto:** la sección Sesión enseña una fila «Aviso» en ámbar cuando la sesión principal gasta más de `avisoPorHora` USD por hora de trabajo (20 por omisión; 0 lo apaga), con el modelo y el esfuerzo: «Opus 5.5 · xhigh gasta $53.74/h · si no hace falta, bájalo con /model». Solo avisa: el modelo de la sesión lo sigue eligiendo la persona.
+
 ## 1.4.6 (tablero)
 
 - **Windows sin `HOME`:** Sesiones, Conversaciones, la statusline, Config y Aduana usan `USERPROFILE` cuando falta `HOME`. Antes escribían en `undefined/.claude/tablero/…` dentro de la carpeta del proyecto.

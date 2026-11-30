@@ -52,7 +52,7 @@ export const resumenUsos = (u: Usos): string => {
   return partes.join(' · ')
 }
 // Versión del mod que muestra la cabecera. Debe ser la de .claude-plugin/plugin.json.
-export const MOD_VERSION = '1.4.6'
+export const MOD_VERSION = '1.5.0'
 
 // ---------------------------------------------------------------- defaults
 
@@ -144,6 +144,8 @@ export type Config = {
   extras: ReadonlySet<Fuente>
   /** Tope de gasto diario en USD; 0 oculta la fila Hoy. */
   presupuestoDiario: number
+  /** USD por hora de trabajo a partir de los que el tablero avisa del gasto de la sesión; 0 lo apaga. */
+  avisoPorHora: number
 }
 
 const safeRegExp = (source: string, fallback: string) => {
@@ -190,6 +192,7 @@ export const parseConfig = (o: Readonly<Record<string, unknown>>): Config => {
         .filter((f): f is Fuente => (FUENTES as readonly string[]).includes(f)),
     ),
     presupuestoDiario: typeof o.presupuestoDiario === 'number' && o.presupuestoDiario > 0 ? o.presupuestoDiario : 0,
+    avisoPorHora: typeof o.avisoPorHora === 'number' && Number.isFinite(o.avisoPorHora) && o.avisoPorHora >= 0 ? o.avisoPorHora : 20,
   }
 }
 

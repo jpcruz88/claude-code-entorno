@@ -6,7 +6,7 @@ import { CAIDA_MS, aplicar, filaPlan, resumen as resumenPlan, visibles as planes
 import { etiquetaCaveman } from './caveman'
 import { filasAduana, vigente as aduanaVigente } from './aduana'
 import { textoCache } from './cache'
-import { gastoDelDia, porHora } from './gasto-dia'
+import { avisoGasto, gastoDelDia, porHora } from './gasto-dia'
 import { siguienteModo, type Modo } from './caveman'
 import { leerLinea } from './linea-sesion'
 import type { EstadoAduana, Extra, Fuentes } from '../types'
@@ -1305,6 +1305,7 @@ export const register: Register = (on, options) => {
     const cacheNow = cfg.extras.has('cache') ? textoCache(lineaNow?.prompt_cache ?? null, now / 1000) : null
     const trabajoMs = extraNow.trabajoMs + (m.isRunning && t.startedAt > 0 ? Math.max(0, now - t.startedAt) : 0)
     const porHoraNow = u.costUsd !== null ? porHora(u.costUsd, trabajoMs) : null
+    const avisoGastoNow = avisoGasto(modelName, m.effort, porHoraNow, cfg.avisoPorHora)
     const hoyNow = cfg.extras.has('presupuesto') && cfg.presupuestoDiario > 0 && u.costUsd !== null && extraNow.dia
       ? gastoDelDia({ id: lineaNow?.session_id ?? '', costo: u.costUsd, base: extraNow.base, dia: extraNow.dia }, otrasNow, extraNow.dia)
       : null
@@ -1391,6 +1392,12 @@ export const register: Register = (on, options) => {
                     room,
                   ),
                 )}
+              </Text>
+            ) : null}
+            {avisoGastoNow ? (
+              <Text wrap="truncate" color={C.amber}>
+                {etq('Aviso')}
+                {avisoGastoNow}
               </Text>
             ) : null}
             {hoyNow !== null

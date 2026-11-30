@@ -83,3 +83,32 @@ test('en la lista, la cabecera es una línea sobria: sin emoji ni leyenda de col
   expect(await ui.find({ text: /[⏱🕐■]/ })).toBeUndefined()
   await ui.unmount()
 })
+
+// Una hora de turno en marcha con el costo de `medir` ($1.37): $1.37/h trabajando.
+const unaHoraTrabajando = async ($: Parameters<Parameters<typeof test>[2]>[0], on: On) => {
+  const reloj = mock.clock(on)
+  on('ui.status', () => ({ value: undefined }))
+  on('session.cwd', () => ({ value: '/x/mi-carpeta' }))
+  on('session.measure', (_$, e) => ({ changed: e.changed }))
+  on('turn.start', (_$, e) => ({ turnId: e.turnId }))
+  await reloj.advance(1_000)
+  await $.turn.start({ text: 'go', turnId: 'T1' })
+  await reloj.advance(3_600_000)
+  await medir($)
+}
+
+test('la fila Aviso sale cuando la sesión pasa de avisoPorHora USD por hora y nombra /model', { options: { avisoPorHora: 1 } }, async ($, on) => {
+  await unaHoraTrabajando($, on)
+  const ui = await $.ui.mount(pane(140))
+  expect(await ui.find({ text: /^Costo +\$1\.37.*\$1\.37\/h trabajando/ })).toBeDefined()
+  expect(await ui.find({ text: /^Aviso +.*gasta \$1\.37\/h · si no hace falta, bájalo con \/model/ })).toBeDefined()
+  await ui.unmount()
+})
+
+test('bajo el umbral (20 USD/h por omisión) no hay fila Aviso', async ($, on) => {
+  await unaHoraTrabajando($, on)
+  const ui = await $.ui.mount(pane(140))
+  expect(await ui.find({ text: /^Costo +\$1\.37.*\/h trabajando/ })).toBeDefined()
+  expect(await ui.find({ text: /^Aviso/ })).toBeUndefined()
+  await ui.unmount()
+})
