@@ -5,6 +5,8 @@ repo no tiene versiones numeradas: cada entrada es un cambio fechado.
 
 ## Sin publicar
 
+- Hook `guard-rm.py`: rechaza un `rm` relativo que acaba en `/*` después de un `cd` y le dice a Claude que use la ruta absoluta. Claude Code pide aprobación para esa forma aunque la sesión tenga bypass, y un subagente estuvo parado 33 minutos esperándola.
+- Avisos de herdr: si nadie contesta a un agente bloqueado, insisten cada 10 minutos («Informes: Claude espera tu respuesta hace 20 min»). Se cambia con `HERDR_AVISOS_REAVISO` (segundos; 0 no insiste).
 - tablero 1.6.0: sección «Tiempo», que reparte el tiempo de los turnos entre esperar tu respuesta, herramientas, Claude pensando, y hooks y lo demás.
 - Hook `jev-sesion.py`: modo sombra de Jev para la sesión principal. En cada mensaje anota qué modelo y esfuerzo elegiría, sin cambiar nada y en segundo plano. Apagado por omisión, porque manda tus mensajes a Jev por OpenRouter; se activa con `"sesion": "sombra"` en `~/.claude/jev/config.json`. Quita el texto pegado y tapa las claves reconocibles.
 - tablero 1.5.0: fila «Aviso» en la sección Sesión cuando la sesión principal gasta más de `avisoPorHora` USD por hora de trabajo (20 por omisión), con el modelo y el esfuerzo, para decidir si bajarlo con `/model`. Solo avisa.

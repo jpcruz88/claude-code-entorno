@@ -14,8 +14,11 @@ Cada pocos segundos lee los agentes de esta Mac y de las máquinas guardadas en 
 (`herdr machine list`). Como herdr, solo avisa si el agente sigue terminado o
 bloqueado tras la espera: si lo miras antes, herdr lo marca como visto y no avisa.
 
+Si nadie contesta a un agente bloqueado, insiste cada 10 minutos.
+
 Uso: avisos.py <ruta de herdr>
-Variables: HERDR_AVISOS_ESPERA (segundos, 30) y HERDR_AVISOS_INTERVALO (segundos, 5).
+Variables, en segundos: HERDR_AVISOS_ESPERA (30), HERDR_AVISOS_INTERVALO (5) y
+HERDR_AVISOS_REAVISO (600; 0 no insiste).
 """
 import json
 import os
@@ -29,9 +32,10 @@ ESTA_MAC = "Esta Mac"
 
 
 class Vigia:
-    def __init__(self, espera=30):
+    def __init__(self, espera=30, reaviso=600):
         self.espera = espera
-        self.vistos = {}  # (máquina, panel) -> {"estado", "desde", "avisado"}
+        self.reaviso = reaviso
+        self.vistos = {}  # (máquina, panel) -> {"estado", "desde", "aviso": cuándo se avisó}
 
     def paso(self, ahora, agentes, respondieron):
         """Devuelve los agentes de los que toca avisar ahora."""
@@ -43,13 +47,17 @@ class Vigia:
             previo = self.vistos.get(clave)
             if previo is None:
                 # Lo que ya estaba terminado al arrancar no es noticia.
-                self.vistos[clave] = {"estado": a["estado"], "desde": ahora, "avisado": True}
+                self.vistos[clave] = {"estado": a["estado"], "desde": ahora, "aviso": ahora}
             elif previo["estado"] != a["estado"]:
-                self.vistos[clave] = {"estado": a["estado"], "desde": ahora, "avisado": False}
-            elif (not previo["avisado"] and a["estado"] in VERBOS
+                self.vistos[clave] = {"estado": a["estado"], "desde": ahora, "aviso": None}
+            elif (previo["aviso"] is None and a["estado"] in VERBOS
                   and ahora - previo["desde"] >= self.espera):
-                previo["avisado"] = True
+                previo["aviso"] = ahora
                 avisos.append(a)
+            elif (previo["aviso"] is not None and a["estado"] == "blocked" and self.reaviso > 0
+                  and ahora - previo["aviso"] >= self.reaviso):
+                previo["aviso"] = ahora
+                avisos.append(dict(a, minutos=int((ahora - previo["desde"]) // 60)))
         # Olvida los paneles cerrados, solo de las máquinas que respondieron.
         for clave in list(self.vistos):
             if clave[0] in respondieron and clave not in presentes:
@@ -59,7 +67,10 @@ class Vigia:
 
 def texto(a):
     nombre = NOMBRES.get(a["agente"], a["agente"].capitalize())
-    titulo = "%s: %s %s" % (a["pestana"], nombre, VERBOS[a["estado"]])
+    verbo = VERBOS[a["estado"]]
+    if a.get("minutos"):
+        verbo = "espera tu respuesta hace %d min" % a["minutos"]
+    titulo = "%s: %s %s" % (a["pestana"], nombre, verbo)
     subtitulo = "%s › %s" % (a["maquina"] or ESTA_MAC, a["espacio"])
     return titulo, subtitulo, a["tarea"] or nombre
 
@@ -127,7 +138,8 @@ def main():
         print("uso: avisos.py <ruta de herdr>", file=sys.stderr)
         return 2
     herdr = sys.argv[1]
-    vigia = Vigia(espera=float(os.environ.get("HERDR_AVISOS_ESPERA", "30")))
+    vigia = Vigia(espera=float(os.environ.get("HERDR_AVISOS_ESPERA", "30")),
+                  reaviso=float(os.environ.get("HERDR_AVISOS_REAVISO", "600")))
     intervalo = float(os.environ.get("HERDR_AVISOS_INTERVALO", "5"))
     while True:
         agentes, respondieron = leer(herdr)

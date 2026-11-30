@@ -81,6 +81,34 @@ class Vigia(unittest.TestCase):
         self.assertEqual(len(avisos), 1)
 
 
+    def test_insiste_cada_10_min_mientras_siga_sin_respuesta(self):
+        avisos = self.pasos((0, [agente("working")]), (5, [agente("blocked")]), (40, [agente("blocked")]),
+                            (600, [agente("blocked")]), (640, [agente("blocked")]),
+                            (700, [agente("blocked")]), (1240, [agente("blocked")]))
+        self.assertEqual([a.get("minutos") for a in avisos], [None, 10, 20])
+
+    def test_deja_de_insistir_cuando_contestas_y_empieza_de_cero_en_la_siguiente(self):
+        avisos = self.pasos((0, [agente("working")]), (5, [agente("blocked")]), (40, [agente("blocked")]),
+                            (100, [agente("working")]), (700, [agente("working")]),
+                            (705, [agente("blocked")]), (740, [agente("blocked")]), (1300, [agente("blocked")]))
+        self.assertEqual([a.get("minutos") for a in avisos], [None, None])
+
+    def test_lo_terminado_no_insiste(self):
+        avisos = self.pasos((0, [agente("working")]), (5, [agente("done")]), (40, [agente("done")]),
+                            (5000, [agente("done")]))
+        self.assertEqual(len(avisos), 1)
+
+    def test_lo_que_ya_esperaba_al_arrancar_insiste_a_los_10_min(self):
+        avisos = self.pasos((0, [agente("blocked")]), (300, [agente("blocked")]), (600, [agente("blocked")]))
+        self.assertEqual([a.get("minutos") for a in avisos], [10])
+
+    def test_con_reaviso_cero_no_insiste(self):
+        self.v = self.m.Vigia(espera=30, reaviso=0)
+        avisos = self.pasos((0, [agente("working")]), (5, [agente("blocked")]), (40, [agente("blocked")]),
+                            (5000, [agente("blocked")]))
+        self.assertEqual(len(avisos), 1)
+
+
 class Texto(unittest.TestCase):
     def setUp(self):
         self.m = cargar()
@@ -96,6 +124,10 @@ class Texto(unittest.TestCase):
                                                    pestana="Mod"))
         self.assertEqual(titulo, "Mod: Claude necesita tu respuesta")
         self.assertEqual(subtitulo, "Esta Mac › Personal")
+
+    def test_al_insistir_dice_cuanto_lleva_esperando(self):
+        titulo, _, _ = self.m.texto(dict(agente("blocked"), minutos=20))
+        self.assertEqual(titulo, "Colabora: Claude espera tu respuesta hace 20 min")
 
     def test_nombres_de_otros_agentes(self):
         titulo, _, _ = self.m.texto(agente("done", nombre="opencode"))
