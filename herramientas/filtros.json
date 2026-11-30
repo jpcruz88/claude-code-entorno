@@ -18,6 +18,9 @@
       "guard-kill.py": {
         "matcher": "Bash|PowerShell"
       },
+      "guard-rm.py": {
+        "matcher": "Bash"
+      },
       "cbm-code-discovery-gate": {},
       "cbm-session-reminder": {},
       "guard-subagentes.py": {
