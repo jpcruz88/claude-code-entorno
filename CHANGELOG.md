@@ -5,6 +5,7 @@ repo no tiene versiones numeradas: cada entrada es un cambio fechado.
 
 ## Sin publicar
 
+- tablero 1.7.0: vista «Pecera» (tecla `p` o `/tablero pecera`), una escena ASCII animada con un pez por la sesión principal y uno por subagente. Cerrada por omisión.
 - Hook `guard-fable.py`: también bloquea elegir Fable como asesor o como respaldo desde un archivo de ajustes (`advisorModel`, `fallbackModel`), con `claude config set` o con `/advisor` y `/model` en un comando. Antes solo veía `--advisor`.
 - Hook `guard-rm.py`: rechaza un `rm` relativo que acaba en `/*` después de un `cd` y le dice a Claude que use la ruta absoluta. Claude Code pide aprobación para esa forma aunque la sesión tenga bypass, y un subagente estuvo parado 33 minutos esperándola.
 - Avisos de herdr: si nadie contesta a un agente bloqueado, insisten cada 10 minutos («Informes: Claude espera tu respuesta hace 20 min»). Se cambia con `HERDR_AVISOS_REAVISO` (segundos; 0 no insiste).
