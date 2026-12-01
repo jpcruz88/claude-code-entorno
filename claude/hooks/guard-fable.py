@@ -45,15 +45,17 @@ import re
 import shlex
 import sys
 
-# `model: fable`, `"model": "claude-fable-5-1"`, `model='fable'`, `model = fable`
-MODELO_FABLE = re.compile(r"""["'\\]*\bmodel["'\\]*\s*[:=]\s*["'\\]*[\w./:-]*fable""", re.I)
+# `model: fable`, `"model": "claude-fable-5-1"`, `model='fable'`, `model = fable`, y también `advisorModel` y `fallbackModel`
+MODELO_FABLE = re.compile(r"""["'\\]*\b(?:advisor|fallback)?model["'\\]*\s*[:=]\s*["'\\]*[\w./:-]*fable""", re.I)
 # `--model fable`, `--model=claude-fable-5-1`, `--fallback-model fable`, `--advisor fable`
 OPCION_FABLE = re.compile(r"""--(?:model|fallback-model|advisor-model|advisor)(?:\s+|=)["'\\]*[\w./:-]*fable""", re.I)
 # `ANTHROPIC_MODEL=fable`, `ANTHROPIC_DEFAULT_OPUS_MODEL=…fable`, `CLAUDE_CODE_SUBAGENT_MODEL=fable`
 # También en JSON o YAML: la clave entre comillas y `:` en vez de `=`.
 VARIABLE_FABLE = re.compile(r"""\b(?:ANTHROPIC_[A-Z_]*MODEL|CLAUDE_CODE_[A-Z_]*MODEL)["'\\]*\s*[:=]\s*["'\\]*[\w./:-]*fable""", re.I)
 # `claude config set [-g|--global] model <nombre>`
-CONFIG_FABLE = re.compile(r"""\bconfig\s+set\s+(?:-{1,2}\w+\s+)*model\s+["'\\]*[\w./:-]*fable""", re.I)
+CONFIG_FABLE = re.compile(r"""\bconfig\s+set\s+(?:-{1,2}\w+\s+)*(?:advisor|fallback)?model\s+["'\\]*[\w./:-]*fable""", re.I)
+# `claude -p "/advisor <nombre>"`, `claude -p "/model <nombre>"` (los guardan en los ajustes)
+BARRA_FABLE = re.compile(r"""(?<![\w./-])/(?:advisor|model)\s+["'\\]*[\w./:-]*fable""", re.I)
 # Un texto que es solo el nombre de un modelo: `opus`, `"claude-sonnet-5-5"`, `haiku[1m]`.
 SOLO_MODELO = re.compile(r"""^\s*["'\\]*(?:claude-[\w.-]+|haiku|sonnet|opus|default|opusplan)(?:\[\w+\])?["'\\]*\s*$""", re.I)
 # Rutas donde se escribe SOBRE Fable sin elegirlo.
@@ -195,7 +197,7 @@ def revisar_workflow(entrada):
 def revisar_comando(entrada):
     cmd = texto(entrada.get("command"))
     if (OPCION_FABLE.search(cmd) or VARIABLE_FABLE.search(cmd) or MODELO_FABLE.search(cmd)
-            or CONFIG_FABLE.search(cmd)):
+            or CONFIG_FABLE.search(cmd) or BARRA_FABLE.search(cmd)):
         deny("El comando elige el modelo Fable.")
 
 

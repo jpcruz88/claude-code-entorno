@@ -140,6 +140,37 @@ class FalsosNegativos(unittest.TestCase):
     def test_claude_config_set_otro_modelo_pasa(self):
         self.assertEqual(correr(bash("claude config set model sonnet")), "")
 
+    def test_clave_de_asesor_o_respaldo_en_un_archivo_se_bloquea(self):
+        for clave in ("advisorModel", "fallbackModel"):
+            for modelo in (MAS_CAPAZ, "claude-%s-5-2" % MAS_CAPAZ):
+                with self.subTest(clave=clave, modelo=modelo):
+                    escribir = {"tool_name": "Write", "tool_input": {
+                        "file_path": str(self.carpeta / "settings.json"),
+                        "content": '{"%s": "%s"}' % (clave, modelo)}}
+                    self.assertTrue(negado(correr(escribir)))
+
+    def test_edit_que_cambia_el_asesor_se_bloquea(self):
+        ruta = self.archivo("settings.json", '{"advisorModel": "opus", "theme": "dark"}')
+        self.assertTrue(negado(correr(self.editar(ruta, '"opus", "theme"', '"%s", "theme"' % MAS_CAPAZ))))
+
+    def test_comando_que_fija_el_asesor_se_bloquea(self):
+        for comando in ("claude config set -g advisorModel %s" % MAS_CAPAZ,
+                        "claude -p '/advisor %s'" % MAS_CAPAZ,
+                        "claude -p \"/model claude-%s-5-2\"" % MAS_CAPAZ,
+                        "jq '.advisorModel = \"%s\"' settings.json" % MAS_CAPAZ):
+            with self.subTest(comando=comando):
+                self.assertTrue(negado(correr(bash(comando))))
+
+    def test_asesor_con_otro_modelo_pasa(self):
+        escribir = {"tool_name": "Write", "tool_input": {
+            "file_path": str(self.carpeta / "settings.json"),
+            "content": '{"advisorModel": "opus", "fallbackModel": "sonnet"}'}}
+        self.assertEqual(correr(escribir), "")
+        for comando in ("claude --model sonnet --advisor opus", "claude -p '/advisor opus'",
+                        "claude config set advisorModel opus", "ls docs/advisor %s.md" % MAS_CAPAZ):
+            with self.subTest(comando=comando):
+                self.assertEqual(correr(bash(comando)), "")
+
 
 class ConfiguracionDeJev(unittest.TestCase):
     """Solo el usuario cambia ~/.claude/jev/config.json y ~/.claude/jev/clave."""
