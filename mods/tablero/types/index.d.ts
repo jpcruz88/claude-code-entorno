@@ -128,7 +128,7 @@ export type Receipt = {
 
 export type Layout = 'auto' | 'compact' | 'wide' | 'mini' | 'diagrama' | 'mapa'
 
-export type View = { expanded: string | null; gateOpen: Bucket | null; layout: Layout | null }
+export type View = { expanded: string | null; gateOpen: Bucket | null; layout: Layout | null; pecera: boolean }
 
 export type Roster = { architectTypes: string[] }
 

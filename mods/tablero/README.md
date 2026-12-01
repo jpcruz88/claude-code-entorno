@@ -15,6 +15,7 @@ La vista por defecto es una lista de secciones con título, sin cajas:
 - **Sesiones:** plegada, se abre con `v`.
 - **Conversaciones:** quién le habla a quién entre sesiones (`SendMessage` y `herdr agent prompt|send-keys|wait`, `herdr pane run`) y quién espera respuesta. Plegada, se abre con `c`; solo sale con mensajes de la última media hora o una espera abierta. Si el destino es una sesión sin este mod, no avisa cuando termina: su espera dura hasta 30 min. De `send-keys` no guarda lo tecleado.
 - **Permisos.**
+- **Pecera:** con `p` (o `/tablero pecera`) ocupa el panel entero con un pez por la sesión principal y uno por subagente en curso, hasta ocho. El color es el modelo; nada si trabaja, se queda quieto con `!` si te espera y se va al terminar. Solo en la terminal y desde 40×13. En reposo está quieta.
 
 Con el panel sin colocar, un resumen de hasta 8 filas va sobre el prompt. El mapa de cajas de versiones anteriores sigue en `/tablero layout mapa`.
 

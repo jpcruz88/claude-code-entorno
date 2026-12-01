@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.0 (tablero)
+
+- **Pecera:** con `p` (o `/tablero pecera`) el panel enseña, en lugar de la lista, una escena ASCII con un pez por la sesión principal y uno por subagente en curso, hasta ocho. El color es el modelo; nada si trabaja, se queda quieto con `!` si te espera y se va al terminar. Solo en la terminal. Se repinta con `Raster` y `$.ui.blit` a unos 8 cuadros por segundo con trabajo; en reposo o con `animacion` apagada está quieta, y tapada por otra pestaña baja a un intento por segundo.
+
 ## 1.6.0 (tablero)
 
 - **Tiempo:** sección nueva (plegada, se abre con `t`) que reparte el tiempo de los turnos de la sesión principal: esperando tu respuesta (preguntas y permisos), herramientas, Claude pensando, y hooks y lo demás, con las herramientas y modelos que más tardaron. Nada se cuenta dos veces y lo que pasa entre turnos no cuenta. Se apaga quitando `tiempo` de `extras`.

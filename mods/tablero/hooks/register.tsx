@@ -4,6 +4,7 @@ import type { EngineInterface, Register, RenderChildren } from 'claude-code'
 import type { AgentCard, Architect, Bucket, Check, Gate, JevEstado, Layout, Loop, Main, Plan, Receipt, Roster, Tiempo, Turn, Usage, View } from '../types'
 import { CAIDA_MS, aplicar, filaPlan, resumen as resumenPlan, visibles as planesVisibles } from './planes'
 import { etiquetaCaveman } from './caveman'
+import { COLOR_PEZ, aBase64, animada, avanzarPecera, cuadroPecera, pecesDe, type Nadador } from './pecera'
 import { filasAduana, vigente as aduanaVigente } from './aduana'
 import { textoCache } from './cache'
 import { avisoGasto, gastoDelDia, porHora } from './gasto-dia'
@@ -121,6 +122,7 @@ import { anchoDe, filaDeMarcas, linea, type Piece } from './linea'
 
 const PANE = 'tablero'
 const TITLE = 'Tablero'
+const PECERA_MIN = { columnas: 40, filas: 12 }
 
 
 // ---------------------------------------------------------------- state
@@ -517,6 +519,13 @@ async function openPane($: EngineInterface, cfg: Config) {
   return r
 }
 
+/** Pone o quita la pecera en el panel. Solo corre un reloj: el de lo que se ve. */
+async function ponerPecera($: EngineInterface, pecera: boolean) {
+  if (pecera) detenerReloj()
+  else detenerPecera()
+  await update($, view, v => ({ ...normalize(DEFAULT_VIEW, v), pecera }))
+}
+
 async function resetAll($: EngineInterface) {
   await update($, main, m => ({ ...DEFAULT_MAIN, model: normalize(DEFAULT_MAIN, m).model, mode: normalize(DEFAULT_MAIN, m).mode }))
   await update($, architect, () => DEFAULT_ARCHITECT)
@@ -588,6 +597,75 @@ async function entradaDe($: EngineInterface): Promise<BandaEntrada> {
   }
 }
 
+// La pecera (pecera.ts): corre solo mientras su panel está abierto. Se repinta con `$.ui.blit`, sin redibujar el panel.
+const PERIODO_PECERA_MS = { rapido: 120, lento: 1000 } as const
+const acuario = {
+  ns: [] as Nadador[],
+  t: 0,
+  antes: 0,
+  tam: null as { W: number; H: number } | null,
+  reloj: null as { cancel: () => void } | null,
+  ritmo: 'lento' as keyof typeof PERIODO_PECERA_MS,
+  /** Lo último pintado que no depende del movimiento: quién hay y en qué está. */
+  clave: '',
+  oculta: false,
+  ocupado: false,
+}
+
+/** Pone al día a los peces y dice si el agua se mueve. */
+async function nadar($: EngineInterface, cfg: Config) {
+  const [m, g, cards, t, ahora] = await Promise.all([getMain($), getGate($), getCards($), read($, tiempo).then(x => normalize(DEFAULT_TIEMPO, x)), $.clock.now()])
+  const pendientes = g.recent.filter(c => c.verdict === 'ask')
+  const lead = {
+    modelo: m.model,
+    trabaja: m.isRunning,
+    espera: pendientes.some(c => !c.inSubagent) || t.activos.some(a => a.clase === 'espera'),
+  }
+  const peces = pecesDe({ lead, cards, pendientes: pendientes.flatMap(c => c.agente ?? []) })
+  // Tras una pausa no da un salto. Sin animación, nadie nada y quien entra o sale lo hace de una vez.
+  const dt = cfg.animacion ? Math.min(0.25, Math.max(0, ahora - acuario.antes) / 1000) : 5
+  acuario.antes = ahora
+  acuario.ns = avanzarPecera(acuario.ns, cfg.animacion ? peces : peces.map(p => (p.estado === 'trabaja' ? { ...p, estado: 'descansa' as const } : p)), dt)
+  const mueve = animada(acuario.ns)
+  if (mueve && cfg.animacion) acuario.t += dt
+  return mueve
+}
+
+async function cuadroDePecera($: EngineInterface, cfg: Config) {
+  if (acuario.ocupado || !acuario.tam) return
+  acuario.ocupado = true
+  try {
+    const mueve = await nadar($, cfg)
+    const clave = JSON.stringify(acuario.ns.map(n => [n.id, n.nombre, n.modelo, n.estado]))
+    if (mueve || clave !== acuario.clave || acuario.oculta) {
+      const { W, H } = acuario.tam
+      const r = await $.ui.blit({ requestId: PANE, key: 'agua', cells: aBase64(cuadroPecera(acuario.ns, acuario.t, W, H)), columns: W, rows: H })
+      // Rechazado: está detrás de otra pestaña. Se vuelve a intentar despacio.
+      acuario.oculta = 'deny' in r
+      if (!acuario.oculta) acuario.clave = clave
+    }
+    // Se cerró mientras tanto: no vuelve a arrancar.
+    if (!acuario.reloj) return
+    const ritmo = mueve && !acuario.oculta ? 'rapido' : 'lento'
+    if (ritmo !== acuario.ritmo) ritmoPecera($, cfg, ritmo)
+  } finally {
+    acuario.ocupado = false
+  }
+}
+
+function ritmoPecera($: EngineInterface, cfg: Config, ritmo: keyof typeof PERIODO_PECERA_MS) {
+  acuario.reloj?.cancel()
+  acuario.ritmo = ritmo
+  acuario.reloj = $.clock.every(PERIODO_PECERA_MS[ritmo], () => void cuadroDePecera($, cfg).catch(() => undefined))
+}
+
+function detenerPecera() {
+  acuario.reloj?.cancel()
+  acuario.reloj = null
+  acuario.tam = null
+  acuario.ns = []
+}
+
 /** Un cuadro hacia los valores reales; sin animación, los alcanza de una vez. */
 function suavizar(cfg: Config, e: BandaEntrada): BandaEntrada {
   const paso = (actual: number | undefined, objetivo: number) =>
@@ -646,7 +724,7 @@ export const register: Register = (on, options) => {
     await $.command.register({
       name: 'tablero',
       description: 'Tablero: abre, cierra, reinicia o cambia la distribución del panel completo',
-      argumentHint: '[abrir|cerrar|reiniciar|layout auto|compact|wide|mini|diagrama|mapa]',
+      argumentHint: '[abrir|cerrar|reiniciar|pecera|layout auto|compact|wide|mini|diagrama|mapa]',
     })
     await migrate($)
     // Lo que quedó a medias en un cierre brusco no suma el tiempo que la sesión estuvo cerrada.
@@ -759,6 +837,7 @@ export const register: Register = (on, options) => {
 
   on('session.end', async ($, e, next) => {
     detenerReloj()
+    detenerPecera()
     relojAduana?.cancel()
     relojAduana = null
     relojFuentes?.cancel()
@@ -779,9 +858,17 @@ export const register: Register = (on, options) => {
       await resetAll($)
       return { text: 'Tablero reiniciado.' }
     }
+    if (verb === 'pecera') {
+      const pecera = !(await getView($)).pecera
+      await ponerPecera($, pecera)
+      const r = await openPane($, cfg)
+      if (!r.isPlaced) return { text: `Tablero aún no se muestra: ${r.reason}` }
+      return { text: pecera ? 'Pecera abierta.' : 'Pecera cerrada.' }
+    }
     if (verb === 'layout') {
       const layout: Layout | null = arg === 'compact' || arg === 'wide' || arg === 'auto' || arg === 'mini' || arg === 'diagrama' || arg === 'mapa' ? arg : null
       if (!layout) return { text: 'Uso: /tablero layout auto|compact|wide|mini|diagrama|mapa' }
+      await ponerPecera($, false)
       await update($, view, v => ({ ...normalize(DEFAULT_VIEW, v), layout }))
       const opened = await openPane($, cfg)
       return { text: opened.isPlaced ? `Distribución de Tablero: ${layout}.` : `Distribución ${layout} guardada; el panel aún no se muestra: ${opened.reason}` }
@@ -1172,6 +1259,7 @@ export const register: Register = (on, options) => {
       detenerReloj()
       mapaVisible = false
       panelColocado = false
+      detenerPecera()
     }
     return r
   })
@@ -1192,6 +1280,44 @@ export const register: Register = (on, options) => {
   on('ui.render', async ($, entrada, next) => {
     const esPanel = entrada.component === 'Pane' && entrada.requestId === PANE
     if (!esPanel && entrada.component !== 'AbovePrompt') return next(entrada)
+    // La pecera ocupa el panel entero: un `Raster`, que solo tiene la terminal, y su leyenda debajo.
+    if (esPanel && entrada.component === 'Pane' && entrada.surface === 'terminal' && (await getView($)).pecera) {
+      const { Box, Text, Button, Raster } = $.ui.resolve(entrada)
+      const W = Math.min(512, entrada.props.bodyColumns)
+      const H = Math.min(256, (entrada.props.scroll?.bodyRows ?? 24) - 1)
+      const cabe = W >= PECERA_MIN.columnas && H >= PECERA_MIN.filas
+      detenerReloj()
+      mapaVisible = false
+      if (!cabe) detenerPecera()
+      else {
+        acuario.tam = { W, H }
+        if (!acuario.reloj) {
+          await nadar($, cfg)
+          ritmoPecera($, cfg, 'rapido')
+        }
+      }
+      const hex = (c: readonly [number, number, number]) => `#${c.map(v => v.toString(16).padStart(2, '0')).join('')}`
+      return (
+        <Box flexDirection="column" width={W}>
+          {cabe ? <Raster key="agua" columns={W} rows={H} cells={aBase64(cuadroPecera(acuario.ns, acuario.t, W, H))} /> : null}
+          <Box justifyContent="space-between">
+            {cabe ? (
+              <Text wrap="truncate">
+                <Text color={hex(COLOR_PEZ.haiku)}>Haiku </Text>
+                <Text color={hex(COLOR_PEZ.sonnet)}>Sonnet </Text>
+                <Text color={hex(COLOR_PEZ.opus)}>Opus </Text>
+                <Text color={C.amber}>! te espera</Text>
+              </Text>
+            ) : (
+              <Text dimColor wrap="truncate">{`La pecera no cabe (${PECERA_MIN.columnas}×${PECERA_MIN.filas + 1})`}</Text>
+            )}
+            <Box flexShrink={0}>
+              <Button key="pecera-cerrar" plain hotkey="p" label="volver" dimColor onPress={() => ponerPecera($, false)} />
+            </Box>
+          </Box>
+        </Box>
+      )
+    }
     const debajo = esPanel ? null : await next(entrada)
     if (!esPanel && (panelColocado || entrada.props.isCollapsed || entrada.props.hasSurvey)) return debajo
     // Sobre el prompt se dibuja lo mismo que en un Pane colocado ahí (inline): el resumen de hasta 8 filas.
@@ -2456,6 +2582,14 @@ export const register: Register = (on, options) => {
           !isEmpty.loops && cfg.panels.includes('loops') ? loopsPanel(W) : null,
           !isEmpty.gate && cfg.panels.includes('gate') ? gatePanel(W) : null,
           !isEmpty.receipt && cfg.panels.includes('receipt') ? receiptPanel(W) : null,
+          isTerminal && W >= PECERA_MIN.columnas ? (
+            <Box key="pecera" width={W} justifyContent="space-between">
+              <Text dimColor wrap="truncate">Pecera  los agentes como peces</Text>
+              <Box flexShrink={0}>
+                <Button key="pecera-abrir" plain hotkey="p" label="abrir" dimColor onPress={() => ponerPecera($, true)} />
+              </Box>
+            </Box>
+          ) : null,
         ].filter(Boolean)}
       </Box>
     )
