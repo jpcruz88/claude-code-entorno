@@ -95,6 +95,13 @@ class ConfiguracionCompleta(unittest.TestCase):
         self.assertIn("te aviso", texto)
         self.assertIn("avisos.md", self.filtros["reglas_permitidas"])
 
+    def test_regla_sugiere_comandos_en_su_momento(self):
+        """El usuario olvida que los comandos existen: la regla dice cuándo sugerir cada uno."""
+        texto = (RAIZ / "claude" / "rules" / "sugerir-comandos.md").read_text(encoding="utf-8")
+        for comando in ("/code-review", "/simplify", "/compact", "/init", "/fewer-permission-prompts", "/loop"):
+            self.assertIn(comando, texto)
+        self.assertIn("sugerir-comandos.md", self.filtros["reglas_permitidas"])
+
     def test_herdr_espera_antes_de_avisar(self):
         """Un aviso solo si el agente sigue terminado o bloqueado 30 s después."""
         import tomllib
