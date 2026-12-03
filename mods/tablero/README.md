@@ -104,7 +104,7 @@ Antes de lanzar un subagente, el guardián calcula un **tope** de modelo y de es
 
 El uso es **de la cuenta**, no de la sesión. Si tienes varios proyectos abiertos, todos usan el mismo dato, y el tope se recalcula en cada subagente.
 
-**El archivo `~/.claude/jev/limites.json`.** Con el tablero activo lo escribe el tablero (como mucho una vez por minuto, o cuando cambia un cupo); sin él, la statusline. Se escribe de forma atómica, con el uso y la hora de reinicio de la ventana de 5 horas y de la semana. Su forma es:
+**El archivo `~/.claude/jev/limites.json`.** Con el tablero activo lo escribe el tablero (como mucho una vez por minuto, o cuando cambia un cupo); sin él, la statusline. Guarda el uso y la hora de reinicio de la ventana de 5 horas y de la semana. Se escribe directo, sin temporal (pesa unos 120 bytes), y quien lo lee tolera un JSON a medio escribir. Su forma es:
 
 ```text
 {"actualizado": <epoch s>, "five_hour": {"usado": n, "reinicio": <epoch s>}, "seven_day": {"usado": n, "reinicio": <epoch s>}}

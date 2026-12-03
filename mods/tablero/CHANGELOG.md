@@ -6,7 +6,7 @@
 
 ## 1.9.0 (tablero)
 
-- **Cupos:** el tablero escribe `~/.claude/jev/limites.json` con el uso de la cuenta (5 h y semana), con la misma mezcla que la statusline: así el guardián de subagentes ve el uso aunque no haya statusline. Escribe al cambiar un cupo y, si no, como mucho una vez por minuto.
+- **Cupos:** el tablero escribe `~/.claude/jev/limites.json` con el uso de la cuenta (5 h y semana), con la misma mezcla que la statusline: así el guardián de subagentes ve el uso aunque no haya statusline. Escribe al cambiar un cupo y, si no, como mucho una vez por minuto. Lo escribe directo, sin temporal ni `$.fs.rename` (no existe en Claude Code 2.1.331).
 
 ## 1.8.1 (tablero)
 
