@@ -116,6 +116,25 @@ class TiempoAgotado(ConFondo):
         self.assertEqual(r.returncode, 124)
         self.assertEqual(r.stdout, "")
 
+    def test_tiempo_agotado_no_espera_a_los_nietos(self):
+        import time
+        pidfile = self.tmp / "nieto.pid"
+        codigo = (
+            "import subprocess, sys, time\n"
+            "n = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(30)'])\n"
+            "open(sys.argv[1], 'w').write(str(n.pid))\n"
+            "time.sleep(30)\n")
+        t0 = time.time()
+        try:
+            r = mm._correr([sys.executable, "-c", codigo, str(pidfile)], 2)
+        finally:
+            if pidfile.exists():
+                pid = pidfile.read_text().strip()
+                subprocess.run(["taskkill", "/PID", pid, "/F"] if os.name == "nt"
+                               else ["kill", "-9", pid], capture_output=True)
+        self.assertEqual(r.returncode, 124)
+        self.assertLess(time.time() - t0, 10)
+
     def test_toda_llamada_de_los_hooks_lleva_timeout(self):
         import ast
         arbol = ast.parse(HOOK.read_text(encoding="utf-8"))

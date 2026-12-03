@@ -26,6 +26,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 NOMBRE_REPO = "memoria-maestra"
@@ -34,7 +35,7 @@ CLON_POR_OMISION = Path.home() / NOMBRE_REPO
 TRAILER = "Co-Authored-By: Claude <noreply@anthropic.com>"
 TIEMPO_LOCAL = 5  # segundos para un git local
 TIEMPO_RED = 15  # segundos para pull, push y fetch
-TOPE_ESCANEO =2 * 1024 * 1024  # bytes que se leen de cada archivo al buscar claves
+TOPE_ESCANEO = 2 * 1024 * 1024  # bytes que se leen de cada archivo al buscar claves
 # Patrones de claves y tokens. El nombre es lo único que se muestra: nunca el secreto.
 SECRETOS = [
     ("clave sk-", re.compile(r"\bsk-[A-Za-z0-9_-]{20,}")),
@@ -84,13 +85,29 @@ def slug_proyecto(cwd):
     return limpio or "proyecto"
 
 
+def _correr(cmd, timeout):
+    """Corre `cmd` con tope de tiempo; devuelve returncode 124 si se agota, sin lanzar.
+
+    La salida va a archivos temporales y no a tuberías: al agotarse el tiempo, run() mata
+    solo el proceso hijo, y si los nietos (git-remote-https, ssh) siguen vivos con las
+    tuberías heredadas, communicate() esperaría a que las cierren y el hook se colgaría.
+    """
+    env = dict(os.environ, GIT_TERMINAL_PROMPT="0")
+    with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
+        try:
+            codigo = subprocess.run(cmd, stdout=out, stderr=err, timeout=timeout, env=env).returncode
+        except subprocess.TimeoutExpired:
+            codigo = 124
+        textos = []
+        for f in (out, err):
+            f.seek(0)
+            textos.append(f.read().decode("utf-8", "replace"))
+    return subprocess.CompletedProcess(cmd, codigo, textos[0], textos[1])
+
+
 def git(cwd, *args, timeout=TIEMPO_LOCAL):
     """Corre git con tope de tiempo. Si se agota devuelve returncode 124 (como timeout(1)), sin lanzar."""
-    try:
-        return subprocess.run(["git", "-C", str(cwd)] + list(args), capture_output=True,
-                              text=True, timeout=timeout)
-    except subprocess.TimeoutExpired:
-        return subprocess.CompletedProcess(args, 124, "", "")
+    return _correr(["git", "-C", str(cwd)] + list(args), timeout)
 
 
 def _identidad(cwd):
