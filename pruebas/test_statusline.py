@@ -1,7 +1,8 @@
 """Pruebas de claude/statusline.sh: le da JSON como el que manda Claude Code.
 
-Necesitan bash y jq (en Windows, desde Git Bash). Si faltan, se omiten.
+Necesitan bash y jq (en Windows, el bash de Git for Windows). Si faltan, se omiten.
 """
+import contextlib
 import json
 import os
 import re
@@ -16,7 +17,31 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parent.parent
 SCRIPT = RAIZ / "claude" / "statusline.sh"
 EJEMPLO = RAIZ / "pruebas" / "datos" / "statusline-ejemplo.json"
-BASH = shutil.which("bash")
+
+
+def buscar_bash():
+    """El bash con el que se corre el script.
+
+    En Windows, el de Git for Windows (el que usa Claude Code): el primer `bash` del
+    PATH suele ser el lanzador de WSL (C:\\Windows\\System32\\bash.exe), que no entiende
+    rutas de Windows.
+    """
+    if os.name != "nt":
+        return shutil.which("bash")
+    raices = []
+    git = shutil.which("git")
+    if git:
+        raices += list(Path(git).parents)[1:3]  # …\Git\cmd\git.exe o …\Git\mingw64\bin\git.exe
+    raices += [Path(os.environ[v], "Git") for v in ("ProgramW6432", "ProgramFiles")
+               if os.environ.get(v)]
+    for raiz in raices:
+        bash = raiz / "bin" / "bash.exe"
+        if bash.is_file():
+            return str(bash)
+    return None
+
+
+BASH = buscar_bash()
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 DIAS = ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"]  # time.gmtime: lunes = 0
 
@@ -36,6 +61,29 @@ def correr(datos, home=None, **entorno):
         if propio:
             propio.cleanup()
     return r.returncode, ANSI.sub("", r.stdout.decode("utf-8"))
+
+
+@contextlib.contextmanager
+def entorno_sin_jq():
+    """Variables para correr el script sin jq en el PATH, pero con cat y tr.
+
+    LOCALAPPDATA y HOME apuntan a carpetas vacías: ahí busca el script el jq de
+    winget y ahí está el ~/bin que el bash de Git agrega al PATH.
+    """
+    with tempfile.TemporaryDirectory() as tmp:
+        if os.name == "nt":
+            # El bash.exe de Git antepone sus carpetas al PATH (/usr/bin trae cat y tr,
+            # no jq), y en Windows los enlaces simbólicos piden permisos especiales.
+            path = str(Path(BASH).parents[1] / "usr" / "bin")
+        else:
+            bin_ = Path(tmp, "bin")
+            bin_.mkdir()
+            for prog in ("cat", "tr"):
+                os.symlink(shutil.which(prog), str(bin_ / prog))
+            path = str(bin_)
+        local = Path(tmp, "local")
+        local.mkdir()
+        yield {"PATH": path, "LOCALAPPDATA": str(local), "HOME": tmp}
 
 
 @unittest.skipUnless(BASH and shutil.which("jq"), "hace falta bash y jq")
@@ -285,12 +333,22 @@ class Statusline(unittest.TestCase):
 
     def test_sin_jq(self):
         """Sin jq avisa en lugar de fallar."""
-        with tempfile.TemporaryDirectory() as bin_:
-            for prog in ("cat", "tr"):
-                os.symlink(shutil.which(prog), os.path.join(bin_, prog))
-            codigo, salida = correr("{}", PATH=bin_)
+        with entorno_sin_jq() as entorno:
+            codigo, salida = correr("{}", **entorno)
             self.assertEqual(codigo, 0)
             self.assertIn("falta jq", salida)
+
+    def test_jq_de_winget_fuera_del_path(self):
+        """Una terminal abierta antes de instalar jq con winget no lo tiene en el PATH:
+        el script lo busca donde lo deja winget."""
+        with entorno_sin_jq() as entorno:
+            paquete = Path(entorno["LOCALAPPDATA"], "Microsoft", "WinGet", "Packages",
+                           "jqlang.jq_Microsoft.Winget.Source_prueba")
+            paquete.mkdir(parents=True)
+            shutil.copy2(shutil.which("jq"), str(paquete / "jq.exe"))
+            codigo, salida = correr("{}", **entorno)
+            self.assertEqual(codigo, 0)
+            self.assertTrue(salida.startswith("? · ctx –"), salida)
 
 
 @unittest.skipUnless(BASH and shutil.which("jq"), "hace falta bash y jq")
@@ -343,8 +401,34 @@ class LineaParaTablero(unittest.TestCase):
         codigo, salida = correr(datos, home=self.home)
         self.assertEqual(codigo, 0)
         self.assertEqual(salida, "")
+        self.assertFalse((self.home / ".claude" / "jev" / "limites.json").exists())
+        self.assertTrue((self.linea / "abc.json").exists())
+
+    def test_sin_tablero_escribe_limites(self):
+        self.con_tablero(False)
+        datos = dict(self.ENTRADA, rate_limits={"five_hour": {"used_percentage": 10, "resets_at": 1900000000}})
+        codigo, _ = correr(datos, home=self.home)
+        self.assertEqual(codigo, 0)
         self.assertTrue((self.home / ".claude" / "jev" / "limites.json").exists())
         self.assertTrue((self.linea / "abc.json").exists())
+
+    def test_enabledplugins_raro_cuenta_como_sin_tablero(self):
+        """Una lista o un texto en enabledPlugins no debe tirar toda la línea."""
+        for raro in ([], "x", 5):
+            with self.subTest(enabledPlugins=raro):
+                home = self.home / ("h%s" % type(raro).__name__)
+                ajustes = home / ".claude" / "settings.json"
+                ajustes.parent.mkdir(parents=True, exist_ok=True)
+                ajustes.write_text(json.dumps({"enabledPlugins": raro}), encoding="utf-8")
+                datos = dict(self.ENTRADA, rate_limits={"five_hour": {"used_percentage": 10, "resets_at": 1900000000}})
+                env = dict(os.environ, TZ="UTC", HOME=str(home))
+                r = subprocess.run([BASH, str(SCRIPT)], input=json.dumps(datos).encode("utf-8"),
+                                   stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, timeout=120)
+                salida = ANSI.sub("", r.stdout.decode("utf-8"))
+                self.assertEqual(r.returncode, 0)
+                self.assertNotIn("no pude leer", salida)
+                self.assertTrue((home / ".claude" / "tablero" / "linea" / "abc.json").exists())
+                self.assertTrue((home / ".claude" / "jev" / "limites.json").exists())
 
     def test_imprime_sin_tablero(self):
         self.con_tablero(False)
@@ -361,6 +445,119 @@ class LineaParaTablero(unittest.TestCase):
         correr(dict(self.ENTRADA, session_id="../x"), home=self.home)
         self.assertFalse((self.home / ".claude" / "tablero" / "x.json").exists())
         self.assertFalse(self.linea.exists() and any(self.linea.iterdir()))
+
+
+@unittest.skipUnless(BASH and shutil.which("jq") and shutil.which("git"), "hace falta bash, jq y git")
+class ProgramasLanzados(unittest.TestCase):
+    """Cada programa que se lanza cuesta caro en Windows: cuenta cuántos usa la statusline.
+
+    Un `bin` temporal con envoltorios que anotan su nombre en $HOME/llamadas.txt y luego
+    ejecutan el programa real. BASH_ENV lo antepone al PATH ya dentro de bash, porque el
+    bash de Git for Windows antepone sus propias carpetas (git, cat, tr…) al PATH de fuera.
+    """
+
+    PROGRAMAS = ("jq", "git", "mv", "cat", "tr", "mktemp")
+    # Estas pruebas lanzan procesos de verdad: con antivirus lentos 30 s no alcanzan.
+    LIMITE = 120
+
+    @staticmethod
+    def posix(ruta):
+        """Ruta de Windows a la forma que entiende bash (de C:/a/b a /c/a/b)."""
+        ruta = str(ruta)
+        if os.name == "nt":
+            ruta = ruta.replace("\\", "/")
+            if ruta[1:3] == ":/":
+                ruta = "/" + ruta[0].lower() + ruta[2:]
+        return ruta
+
+    def real(self, prog):
+        if os.name == "nt" and prog not in ("jq", "git"):
+            return str(Path(BASH).parents[1] / "usr" / "bin" / (prog + ".exe"))
+        return shutil.which(prog)
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.home = Path(self.tmp.name, "home")
+        self.home.mkdir()
+        bin_ = Path(self.tmp.name, "bin")
+        bin_.mkdir()
+        for prog in self.PROGRAMAS:
+            envoltorio = bin_ / prog
+            envoltorio.write_text(
+                '#!/bin/sh\necho %s >>"$HOME/llamadas.txt"\nexec "%s" "$@"\n'
+                % (prog, self.posix(self.real(prog))), encoding="utf-8", newline="\n")
+            envoltorio.chmod(0o755)
+        antepone = Path(self.tmp.name, "antepone.sh")
+        antepone.write_text('PATH="%s:$PATH"\n' % self.posix(bin_), encoding="utf-8", newline="\n")
+        self.antepone = antepone
+
+    def repo(self):
+        repo = Path(self.tmp.name, "repo")
+        repo.mkdir()
+        git = ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.com"]
+        for orden in (["init", "-q", "-b", "main"], ["commit", "-q", "--allow-empty", "-m", "x"]):
+            subprocess.run(git + orden, check=True, capture_output=True)
+        return repo
+
+    def correr(self, repo=None, tablero=False):
+        datos = json.loads(EJEMPLO.read_text(encoding="utf-8"))
+        if repo:
+            datos["workspace"]["current_dir"] = str(repo)
+        if tablero:
+            ajustes = self.home / ".claude" / "settings.json"
+            ajustes.parent.mkdir(parents=True, exist_ok=True)
+            ajustes.write_text(json.dumps({"enabledPlugins": {"tablero@claude-code-entorno": True}}),
+                               encoding="utf-8")
+        env = dict(os.environ, TZ="UTC", HOME=str(self.home), BASH_ENV=self.posix(self.antepone))
+        r = subprocess.run([BASH, str(SCRIPT)], input=json.dumps(datos).encode("utf-8"),
+                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env,
+                           timeout=self.LIMITE)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return ANSI.sub("", r.stdout.decode("utf-8"))
+
+    def llamadas(self):
+        archivo = self.home / "llamadas.txt"
+        lineas = archivo.read_text(encoding="utf-8").split() if archivo.exists() else []
+        return {p: lineas.count(p) for p in self.PROGRAMAS}
+
+    def test_sin_tablero_un_jq_y_un_git(self):
+        self.correr(repo=self.repo())
+        llamadas = self.llamadas()
+        self.assertEqual(llamadas["jq"], 1, llamadas)
+        self.assertEqual(llamadas["git"], 1, llamadas)
+        for prog in ("cat", "tr", "mktemp"):
+            self.assertEqual(llamadas[prog], 0, llamadas)
+
+    def test_con_tablero_sin_git(self):
+        self.correr(repo=self.repo(), tablero=True)
+        llamadas = self.llamadas()
+        self.assertEqual(llamadas["jq"], 1, llamadas)
+        self.assertEqual(llamadas["git"], 0, llamadas)
+
+    def test_con_tablero_un_jq_y_un_mv(self):
+        self.correr(tablero=True)
+        llamadas = self.llamadas()
+        self.assertEqual(llamadas["jq"], 1, llamadas)
+        self.assertEqual(llamadas["mv"], 1, llamadas)
+
+    def test_borra_temporales_huerfanos(self):
+        jev = self.home / ".claude" / "jev"
+        jev.mkdir(parents=True)
+        (jev / "limites.json").write_text("{}", encoding="utf-8")
+        huerfano = jev / ".limites.1.2"
+        huerfano.write_text("{", encoding="utf-8")
+        antiguo = time.time() - 100
+        os.utime(huerfano, (antiguo, antiguo))
+        self.correr()
+        self.assertFalse(huerfano.exists())
+        self.assertTrue((jev / "limites.json").exists())
+
+    def test_head_separado_sin_rama(self):
+        repo = self.repo()
+        subprocess.run(["git", "-C", str(repo), "checkout", "-q", "--detach"],
+                       check=True, capture_output=True)
+        self.assertNotIn("⎇", self.correr(repo=repo))
 
 
 if __name__ == "__main__":

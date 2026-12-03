@@ -20,6 +20,12 @@
       "version": "0.1.0"
     },
     {
+      "name": "jev-reintento",
+      "source": "./mods/jev-reintento",
+      "description": "Si una herramienta falla dos veces seguidas con el mismo error, pregunta a Jev si reintentar, cambiar de enfoque o parar",
+      "version": "0.1.0"
+    },
+    {
       "name": "secret-guard",
       "source": "./mods/secret-guard",
       "description": "Bloquea escribir secretos en archivos y comandos y pregunta antes de leer archivos sensibles",
@@ -41,7 +47,7 @@
       "name": "tablero",
       "source": "./mods/tablero",
       "description": "Tablero: panel en español junto al chat con el estado de la sesión (costo, cupos, permisos, errores), el lead, las decisiones de Jev y los subagentes. Derivado de Flightdeck (scasella, MIT)",
-      "version": "1.8.1"
+      "version": "1.9.1"
     },
     {
       "name": "tdd-gate",

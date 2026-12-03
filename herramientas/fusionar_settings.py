@@ -35,6 +35,10 @@ from pathlib import Path
 
 PREFIJO_CLAUDE = "~/.claude/"
 
+# Hooks que ya no se registran en settings: los reemplaza otro (guardias.py corre
+# guard-kill, guard-rm y guard-fable en un solo proceso). Se quitan al fusionar.
+HOOKS_RETIRADOS = {"guard-kill.py", "guard-rm.py", "guard-fable.py", "jev-reintento.py"}
+
 
 # ------------------------------------------------------------ comandos y hooks
 
@@ -136,6 +140,27 @@ def preparar_base(base, plataforma="unix", python_hooks=None, sin_codebase_memor
 
 # ------------------------------------------------------------ fusión
 
+def _retirar_hooks(destino_hooks, cambios):
+    """Quita de `destino_hooks` los hooks de HOOKS_RETIRADOS y los grupos y eventos que queden vacíos."""
+    for evento in list(destino_hooks):
+        grupos = []
+        for grupo in destino_hooks[evento]:
+            quedan = []
+            for h in grupo.get("hooks", []):
+                cmd = h.get("command", "")
+                if h.get("type") == "command" and clave_hook(cmd) in HOOKS_RETIRADOS:
+                    cambios.append("retira hook %s [%s]: %s"
+                                   % (evento, grupo.get("matcher") or "todos", cmd))
+                else:
+                    quedan.append(h)
+            if quedan:
+                grupos.append(dict(grupo, hooks=quedan))
+        if grupos:
+            destino_hooks[evento] = grupos
+        else:
+            del destino_hooks[evento]
+
+
 def _fusionar_hooks(destino, base, cambios):
     for evento, grupos in base.items():
         grupos_dest = destino.setdefault(evento, [])
@@ -195,6 +220,7 @@ def fusionar(base, destino, env_extra=None):
     if hooks_base:
         if not isinstance(resultado.get("hooks"), dict):
             resultado["hooks"] = {}
+        _retirar_hooks(resultado["hooks"], cambios)
         _fusionar_hooks(resultado["hooks"], hooks_base, cambios)
     if env_extra:
         _fusionar_dict(resultado, {"env": env_extra}, "", cambios, avisos)

@@ -113,6 +113,7 @@ import { gitdirDe, ramaDeHead } from './rama'
 import { filaRitmo, textoRitmoMapa, leerDecisiones, leerLimites, marcaTarjeta, resumenJev, ritmoSemana, topeAhora } from './jev-modelo'
 import { anotarCosto, type MuestraCosto } from './costo-min'
 import type { DecisionJev } from './jev-modelo'
+import { mezclarLimites, type CupoMotor } from './limites-escritura'
 import { panelJev } from './panel-jev'
 import { DIAGRAMA_MIN, anchosDiagrama, disposicionDiagrama } from './diagrama'
 import { MAPA_ANCHO, MAPA_MIN, SPARK_ANCHO } from './mapa'
@@ -150,7 +151,7 @@ let relojAduana: { cancel: () => void } | null = null
 let aduanaAvisada = 0
 // El modo caveman (antes caveman-badge): lo cambian «/caveman lite|full|ultra», «stop caveman» y «modo normal».
 const caveman = atom({ plugin: 'tablero', key: 'caveman' } as const, 'full' as Modo)
-// Las fuentes externas: git cada 10 s, el CI del PR cada 60 s y la página de estado y la config cada 5 min.
+// Las fuentes externas: git cada 30 s, el CI del PR cada 60 s y la página de estado y la config cada 5 min.
 const DEFAULT_FUENTES: Fuentes = { git: null, ci: null, servicio: null, config: null }
 const fuentes = atom({ plugin: 'tablero', key: 'fuentes' } as const, DEFAULT_FUENTES)
 let relojFuentes: { cancel: () => void } | null = null
@@ -192,6 +193,29 @@ const guardarMensaje = ($: EngineInterface, m: Mensaje) => {
     await $.fs.write(`${await carpetaConversaciones($)}/${m.de}.json`, JSON.stringify(mias)).catch(() => undefined)
   })
   colaConversaciones = paso.catch(() => undefined)
+  return paso
+}
+// El uso de la cuenta se anota en ~/.claude/jev/limites.json para quien lo lee sin statusline: en fila (cada
+// escritura lee el previo) y como mucho una vez por minuto salvo que un cupo se haya movido.
+let colaLimites: Promise<unknown> = Promise.resolve()
+let ultimaEscrituraLimites = -Infinity
+const escribirLimites = ($: EngineInterface, cupos: readonly CupoMotor[], forzar: boolean) => {
+  const paso = colaLimites.then(async () => {
+    const ahora = await $.clock.now()
+    if (!forzar && ahora - ultimaEscrituraLimites < 60_000) return
+    ultimaEscrituraLimites = ahora
+    const hogar = await casa($)
+    if (!hogar) return
+    // `$.fs.write` crea las carpetas que falten, así que ~/.claude/jev no necesita mkdir.
+    const carpeta = `${hogar}/.claude/jev`
+    const previo = await $.fs.read(`${carpeta}/limites.json`).catch(() => null)
+    const texto = mezclarLimites(previo, cupos, Math.floor(ahora / 1000))
+    if (texto === null) return
+    const temporal = `${carpeta}/.limites.${await $.session.id()}.tmp`
+    await $.fs.write(temporal, texto)
+    await $.fs.rename(temporal, `${carpeta}/limites.json`)
+  }).catch(() => undefined)
+  colaLimites = paso
   return paso
 }
 /** A qué sesión va un envío: herdr lo sabe por `agent get` (como mucho 2 s); SendMessage, por el registro de Sesiones. */
@@ -765,7 +789,7 @@ export const register: Register = (on, options) => {
       const vueltaSegura = async () => {
         const n = vueltaFuentes++
         const tareas: Promise<unknown>[] = []
-        if (cfg.extras.has('git')) tareas.push(leerGit($))
+        if (cfg.extras.has('git') && n % 3 === 0) tareas.push(leerGit($))
         // El CI se mira en cuanto aparece un PR nuevo y después como mucho una vez por minuto, aunque gh falle.
         const pr = normalize(DEFAULT_EXTRA, await read($, extra)).linea?.pr?.number ?? null
         const ahoraCi = await $.clock.now()
@@ -817,6 +841,7 @@ export const register: Register = (on, options) => {
     // measurement. Any other start forgets the last reading (the setting may have changed) for that one to read.
     const resumedWindow = u && u.context.tokens !== undefined && u.context.window > 0 ? u.context.window : 0
     if (u) {
+      void escribirLimites($, u.rateLimits, true)
       await update($, usage, x => ({
         ...normalize(DEFAULT_USAGE, x),
         pct: u.context.percent ?? null,
@@ -998,6 +1023,7 @@ export const register: Register = (on, options) => {
         limits: e.rateLimits.map(limitOf),
       }
     })
+    void escribirLimites($, e.rateLimits, e.changed.includes('rateLimits'))
     const done = await next(e)
     if (isStale) {
       await readCompactWindow($, e.context.window)
