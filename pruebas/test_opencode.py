@@ -164,7 +164,9 @@ class ArchivoOpenCode(unittest.TestCase):
             env.update(dict.fromkeys(vars_de_entorno, "<de-mentira>"))
             comando = ('shopt -s expand_aliases; . "%s"; '
                        'alias cl-go >/dev/null 2>&1 && echo "cl-go DEFINIDA"; '
-                       'alias cl-or >/dev/null 2>&1 && echo "cl-or DEFINIDA"' % INIT)
+                       'alias cl-or >/dev/null 2>&1 && echo "cl-or DEFINIDA"; '
+                       'alias cl-ds >/dev/null 2>&1 && echo "cl-ds DEFINIDA"; '
+                       'alias cl-ds 2>/dev/null' % INIT)
             r = subprocess.run(["bash", "-ic", comando], stdout=subprocess.PIPE,
                                stderr=subprocess.DEVNULL, env=env, timeout=60)
             return r.stdout.decode("utf-8", "replace")
@@ -184,6 +186,15 @@ class ArchivoOpenCode(unittest.TestCase):
         salida = self.cargar("OPENROUTER_API_KEY")
         self.assertIn("cl-or DEFINIDA", salida)
         self.assertNotIn("cl-go DEFINIDA", salida)
+
+    def test_con_deepseek_define_solo_cl_ds_contra_su_api(self):
+        salida = self.cargar("DEEPSEEK_API_KEY")
+        self.assertIn("cl-ds DEFINIDA", salida)
+        self.assertNotIn("cl-or DEFINIDA", salida)
+        self.assertIn("https://api.deepseek.com/anthropic", salida)
+        # /model y los subagentes piden haiku, sonnet u opus: los tres deben ir a DeepSeek
+        for alias in ("OPUS", "SONNET", "HAIKU"):
+            self.assertIn("ANTHROPIC_DEFAULT_%s_MODEL=\"deepseek-" % alias, salida)
 
 
 INIT_PS1 = RAIZ / "opencode" / "opencode.ps1"
@@ -262,7 +273,7 @@ class PasoOpenCodeWindows(unittest.TestCase):
 class ArchivoOpenCodePs1(unittest.TestCase):
     """opencode/opencode.ps1: el formato que PowerShell 5.1 lee bien y, con pwsh, su efecto."""
 
-    PREGUNTA = ("foreach ($n in 'cl-go','cl-or') { if (Get-Command $n -ErrorAction SilentlyContinue)"
+    PREGUNTA = ("foreach ($n in 'cl-go','cl-or','cl-ds') { if (Get-Command $n -ErrorAction SilentlyContinue)"
                 " { \"$n DEFINIDA\" } }")
 
     def test_bom_y_crlf(self):
@@ -276,6 +287,7 @@ class ArchivoOpenCodePs1(unittest.TestCase):
         self.assertNotIn("sk-or-v1-", texto)
         self.assertIn("$env:OPENCODE_API_KEY", texto)
         self.assertIn("$env:OPENROUTER_API_KEY", texto)
+        self.assertIn("$env:DEEPSEEK_API_KEY", texto)
 
     def cargar(self, comando, **variables):
         pwsh = shutil.which("pwsh") or shutil.which("powershell")
@@ -293,7 +305,8 @@ class ArchivoOpenCodePs1(unittest.TestCase):
                                  encoding="utf-8")
                 falso.chmod(0o755)
             env = dict(os.environ, PATH=os.pathsep.join([str(tmp), os.environ.get("PATH", "")]))
-            for k in ("OPENCODE_API_KEY", "OPENROUTER_API_KEY", "ANTHROPIC_BASE_URL"):
+            for k in ("OPENCODE_API_KEY", "OPENROUTER_API_KEY", "DEEPSEEK_API_KEY",
+                      "ANTHROPIC_BASE_URL"):
                 env.pop(k, None)
             env.update(variables)
             guion = '. "%s"; %s' % (INIT_PS1, comando)
@@ -324,3 +337,15 @@ class ArchivoOpenCodePs1(unittest.TestCase):
         self.assertIn("--dangerously-skip-permissions", salida)
         self.assertIn("-p hola", salida)
         self.assertIn("DESPUES=[]", salida)
+
+    def test_con_deepseek_define_solo_cl_ds(self):
+        salida = self.cargar(self.PREGUNTA, DEEPSEEK_API_KEY="<de-mentira>")
+        self.assertIn("cl-ds DEFINIDA", salida)
+        self.assertNotIn("cl-or DEFINIDA", salida)
+
+    def test_cl_ds_lanza_claude_con_su_url_y_luego_la_quita(self):
+        salida = self.cargar('cl-ds -p hola; "DESPUES=[$env:ANTHROPIC_BASE_URL]"',
+                             DEEPSEEK_API_KEY="<de-mentira>")
+        self.assertIn("URL=https://api.deepseek.com/anthropic", salida)
+        self.assertIn("DESPUES=[]", salida)
+

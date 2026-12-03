@@ -746,10 +746,11 @@ class Instalador:
                 f.write("%s\n# OpenCode como respaldo de Claude Code (ver README)\n%s\n"
                         % (separador, linea))
             self.info("agregado a %s" % rc)
-            self.pendientes.append("Abre una terminal nueva para usar cl-go y cl-or.")
+            self.pendientes.append("Abre una terminal nueva para usar cl-go, cl-or y cl-ds.")
         self.pendientes.append(
             "cl-go necesita OPENCODE_API_KEY (clave de https://opencode.ai/console) y "
-            "cl-or necesita OPENROUTER_API_KEY; las defines tú en esta computadora, "
+            "cl-or necesita OPENROUTER_API_KEY y cl-ds necesita DEEPSEEK_API_KEY (clave de "
+            "https://platform.deepseek.com/api_keys); las defines tú en esta computadora, "
             "nunca en el repo. Sin ellas las aliases no se crean. La clave también la "
             "usa /go-modelos dentro de Claude Code.")
 
@@ -769,9 +770,10 @@ class Instalador:
         linea = ('if (Test-Path "$HOME\\.config\\claude-code-entorno\\opencode.ps1") '
                  '{ . "$HOME\\.config\\claude-code-entorno\\opencode.ps1" }')
         if self.agregar_a_perfiles_ps(linea, "OpenCode como respaldo de Claude Code (ver README)"):
-            self.pendientes.append("Abre una terminal de PowerShell nueva para usar cl-go y cl-or.")
+            self.pendientes.append("Abre una terminal de PowerShell nueva para usar cl-go, cl-or y cl-ds.")
         self.pendientes.append(
-            "cl-go necesita OPENCODE_API_KEY y cl-or necesita OPENROUTER_API_KEY: "
+            "cl-go necesita OPENCODE_API_KEY, cl-or necesita OPENROUTER_API_KEY y cl-ds "
+            "necesita DEEPSEEK_API_KEY: "
             "defínelas como variables de usuario de Windows, nunca en el repo. "
             "Sin ellas los comandos no se crean.")
 

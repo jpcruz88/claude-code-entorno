@@ -54,15 +54,16 @@ ahora.
    - Solo en Mac: ¿esta Mac se queda siempre encendida (una Mac mini, no un
      portátil)? Solo si dice que sí: `--servidor` (no duerme, se enciende tras un
      corte de luz y abre Ghostty al iniciar sesión).
-3. **Las claves externas y el token del bot de Telegram nunca pasan por ti.** Tres
+3. **Las claves externas y el token del bot de Telegram nunca pasan por ti.** Cuatro
    claves van en variables de entorno de cada computadora, **nunca en el repo ni en
-   el chat**: `CONTEXT7_API_KEY`, `OPENCODE_API_KEY` (para la alias `cl-go`) y
-   `OPENROUTER_API_KEY` (para `cl-or`). Sin ellas el instalador no falla: `context7`
+   el chat**: `CONTEXT7_API_KEY`, `OPENCODE_API_KEY` (para la alias `cl-go`),
+   `OPENROUTER_API_KEY` (para `cl-or`) y `DEEPSEEK_API_KEY` (para `cl-ds`). Sin ellas el instalador no falla: `context7`
    marca error en `/mcp` y las aliases simplemente no se crean. No pidas ninguna
    clave, no la escribas en archivos ni en comandos y no la enseñes. Si el usuario
    pega una igual, no la uses y recomiéndale revocarla: la de Context7 en
    <https://context7.com/dashboard>, la de OpenCode en <https://opencode.ai/console>,
-   la de OpenRouter en <https://openrouter.ai/keys>. El token del bot de Telegram
+   la de OpenRouter en <https://openrouter.ai/keys>, la de DeepSeek en
+   <https://platform.deepseek.com/api_keys>. El token del bot de Telegram
    lo pega el usuario en la ventana de configuración del plugin (README, «herdr y
    Telegram»); si lo pega en el chat, no lo uses y recomiéndale revocarlo en
    @BotFather (`/revoke`).
