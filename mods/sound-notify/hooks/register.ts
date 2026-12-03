@@ -1,3 +1,4 @@
+import { read } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 import { debeSonarPermiso, debeSonarTurno } from './reglas'
 
@@ -7,11 +8,12 @@ async function avisar($: EngineInterface, texto: string) {
 }
 
 export const register: Register = on => {
-  // El modo de permisos de la sesión, como lo traen el prompt del usuario y el lanzamiento de un agente del lead.
+  // El modo de permisos de la sesión, como lo publica el motor al enviar un prompt y lo trae el lanzamiento de un
+  // agente del lead. No se usa `classic.UserPromptSubmit`: el plugin de seguridad de la organización se lo salta.
   let modo: string | undefined
 
-  on('classic.UserPromptSubmit', async (_$, e, next) => {
-    if (e.permission_mode) modo = e.permission_mode
+  on('prompt.submit', async ($, e, next) => {
+    modo = (await read($, { plugin: 'engine', key: 'mode' } as const)) ?? modo
     return next(e)
   })
 

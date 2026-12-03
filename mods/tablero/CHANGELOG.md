@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.10.0 (tablero)
+
+- **Cuentas de organización:** el plugin de seguridad de la organización se salta los hooks `classic.*`, `prompt.compose` y `session.append` de los mods de usuario. Antes el tablero perdía el modo de permisos y las reglas de `plan_progress`.
+- **Modo de permisos:** se lee de `engine/mode` (`$.state`) en `prompt.submit`, que sí corre. Se quita `classic.UserPromptSubmit`. Sin ese estado se queda el último modo conocido y `agent.spawn` lo sigue anotando.
+- **Reglas de planes:** mientras `prompt.compose` no haya corrido, viajan como `context` del prompt (`prompt.submit`). Si `prompt.compose` corre, ya van en el system prompt y no se repiten.
+- **Límite conocido:** `session.append` (consultas a un asesor de servidor, `server_tool_use`) no tiene evento alternativo; en esas cuentas esa caja no se llena. Ver el README.
 ## 1.9.2 (tablero)
 
 - **SECURITY.md:** dice lo que el mod hace de verdad: la consulta de estado de Claude, los procesos git, gh y herdr, y los archivos que escribe y lee.
