@@ -31,9 +31,11 @@ class ConfiguracionCompleta(unittest.TestCase):
 
     def test_hook_fable_en_el_repo_registrado_y_exportado(self):
         self.assertTrue((RAIZ / "claude" / "hooks" / "guard-fable.py").is_file())
-        self.assertIn("guard-fable.py", self.filtros["settings"]["hooks_permitidos"])
+        permitidos = self.filtros["settings"]["hooks_permitidos"]
+        self.assertIn("guardias.py", permitidos)
+        self.assertNotIn("guard-fable.py", permitidos)
         comandos = [h["command"] for g in self.base["hooks"]["PreToolUse"] for h in g["hooks"]]
-        self.assertIn("python3 ~/.claude/hooks/guard-fable.py", comandos)
+        self.assertIn("~/.claude/hooks/guardias.py", comandos)
 
     def test_reintento_en_fallos_y_en_exitos(self):
         for evento in ("PostToolUseFailure", "PostToolUse"):

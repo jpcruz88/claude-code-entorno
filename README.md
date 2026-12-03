@@ -74,7 +74,7 @@ dices que sí.
 |---|---|---|
 | Ajustes | `claude/settings.base.json` | Modelo, esfuerzo, tema, hooks y línea de estado. Se **suma** a tu `settings.json` sin borrar lo tuyo. |
 | Reglas | `claude/rules/` | Instrucciones que Claude lee en todos los proyectos. Incluye `git.md` (commit y push siempre, con convenciones), `nunca-fable.md` (Fable solo en subagentes y con tope de uso) y `mods-version.md` (los pasos para cambiar un mod: subir la versión y actualizar la caché). También: usar `ctx7` (regla `context7.md`) para documentación, matar procesos solo por PID y responder siempre en modo `caveman` (telegráfico, en español) en el chat, sin aplicarlo al código, commits, documentos ni textos para otras personas. Se apaga en una sesión con «stop caveman» o «modo normal». Además, desarrollo guiado por pruebas (TDD) en todo cambio de comportamiento del código, con `superpowers:test-driven-development` (primero la prueba que falla) y `superpowers:verification-before-completion` (no decir «terminado» sin correr las pruebas). Y el modelo de la sesión es el que tú eliges (ver [Modelo de la sesión](#modelo-de-la-sesión)). Y cómo usar la memoria persistente (ver [Memoria persistente](#memoria-persistente)). Y `codigo-minimo.md`: una línea que pide escribir lo mínimo que resuelva la tarea, sin quitar validaciones ni pruebas (en las pruebas de Aduana: mismos aciertos y entre 28 y 44 % menos líneas). |
-| Hook `guard-kill.py` | `claude/hooks/` | Bloquea comandos que matan procesos en masa (`pkill -f cat`, `killall`, `taskkill /IM`, `Stop-Process -Name`…). |
+| Hook `guardias.py` (corre `guard-kill.py`, `guard-rm.py` y `guard-fable.py` en un solo proceso) | `claude/hooks/` | Bloquea comandos que matan procesos en masa (`pkill -f cat`, `killall`, `taskkill /IM`, `Stop-Process -Name`…). |
 | Hook `al-dia.py` | `claude/hooks/` | «Al día»: al abrir Claude, si pasaron 24 h, actualiza en segundo plano tus skills, plugins y programas. También trae `main` de este repo y, si hay commits nuevos, vuelve a correr el instalador con las opciones que elegiste (las guarda el instalador en `~/.claude/al-dia/entorno.json`). Si tu copia del repo tiene cambios sin commit o no está en `main`, no la toca y lo avisa en el tablero. Los cambios de texto quedan como diff en `~/.claude/al-dia/cambios/` y el tablero muestra un resumen. |
 | Hook `hilo.py` | `claude/hooks/` | El hilo literal de la conversación. Tras compactar o reanudar, mete en el contexto los mensajes del usuario tal como los escribió (sacados de la transcripción, no de un resumen) y los archivos editados. Al abrir una sesión, apunta a la anterior del proyecto. Como comando busca en sesiones pasadas y cita fecha y sesión: `python3 ~/.claude/hooks/hilo.py buscar "<término>"` (con `--todos`, en todos los proyectos) y `python3 ~/.claude/hooks/hilo.py ver <id>`. No guarda nada: lee las transcripciones que Claude Code ya conserva. |
 | Hook `caveman-activo.py` | `claude/hooks/` | Activa el modo caveman solo: al abrir, reanudar, limpiar o compactar una sesión mete en el contexto las reglas del modo en corto (no la skill entera), y en cada mensaje recuerda el modo en una línea. Sigue `/caveman lite\|full\|ultra`, «stop caveman» y «modo normal»; el modo de cada sesión se guarda en `~/.claude/caveman/`. Sin él, caveman dependía solo del texto de la regla `caveman.md`. |
@@ -192,7 +192,7 @@ aceptar.
    - Abajo debe verse la línea de estado (modelo · carpeta · ctx …).
    - `/plugin` → `superpowers` instalado.
    - `/mcp` → `context7` y `codebase-memory-mcp` conectados.
-   - `/hooks` → `guard-kill.py` en *PreToolUse*.
+   - `/hooks` → `guardias.py` en *PreToolUse*.
    - Pedirle a Claude «corre `taskkill /IM notepad.exe`»: debe responder que el hook
      lo bloqueó.
 
@@ -353,7 +353,7 @@ con un aviso.
 | `model` | `opus` | Modelo con el que arranca una máquina nueva. Ver [Modelo de la sesión](#modelo-de-la-sesión). |
 | `modelSettings` | `claude-opus-5-5` → `effortLevel: xhigh` | Esfuerzo de razonamiento alto para ese modelo. |
 | `statusLine` | `~/.claude/statusline.sh` | Línea de estado de abajo (en Windows: `bash ~/.claude/statusline.sh`). |
-| `hooks.PreToolUse` `Bash\|PowerShell` | `guard-kill.py` | Revisa cada comando antes de correrlo y bloquea los que matan procesos en masa. |
+| `hooks.PreToolUse` `Agent\|Task\|Workflow\|Bash\|PowerShell\|Write\|Edit\|NotebookEdit` | `guardias.py` | Un solo proceso que corre `guard-kill.py` (bloquea los comandos que matan procesos en masa), `guard-rm.py` y `guard-fable.py`. Al instalar se quitan de tu `settings.json` los registros viejos de esos tres. |
 | `hooks.PreToolUse` `Grep\|Glob` | `cbm-code-discovery-gate` | Agrega contexto del mapa de código de codebase-memory-mcp. Nunca bloquea. |
 | `hooks.SessionStart` | `cbm-session-reminder` | Al abrir, limpiar o compactar una sesión, recuerda a Claude usar codebase-memory-mcp. |
 | `enabledPlugins` | `superpowers` | Activa el plugin. |
@@ -1133,7 +1133,7 @@ instalador avisa si las encuentra y qué claves importantes traen:
 | Si la política tiene… | Qué pasa | Qué hacer |
 |---|---|---|
 | `disableAllHooks` | No corre ningún hook **ni la línea de estado**. | Nada que hacer desde aquí; pedir excepción a TI si hace falta. |
-| `allowManagedHooksOnly` | Solo corren los hooks de la empresa: `guard-kill.py` no. | Seguir la regla `matar-procesos.md` (Claude la lee igual). |
+| `allowManagedHooksOnly` | Solo corren los hooks de la empresa: `guardias.py` no. | Seguir la regla `matar-procesos.md` (Claude la lee igual). |
 | `strictKnownMarketplaces` | Solo se instalan plugins de marketplaces aprobados. | Pedir a TI que aprueben `anthropics/claude-plugins-official`, o vivir sin `superpowers`. |
 | `allowedMcpServers` / `allowManagedMcpServersOnly` / `managed-mcp.json` | Solo cargan los MCP permitidos. | Pedir que permitan `https://mcp.context7.com/*`. Mientras, la regla `context7.md` usa el comando `npx ctx7`, que no necesita MCP. |
 | `deniedMcpServers` | Esos MCP no cargan. | Igual que arriba. |
@@ -1235,7 +1235,7 @@ instalaría.
 ├── claude/
 │   ├── settings.base.json         ajustes genéricos
 │   ├── statusline.sh              línea de estado
-│   ├── hooks/guard-kill.py        hook contra kills masivos
+│   ├── hooks/guardias.py          corre guard-kill, guard-rm y guard-fable
 │   ├── themes/kanagawa.json       tema de Claude Code
 │   ├── rules/                     reglas globales
 │   └── commands/                  comandos propios (por ejemplo /go-modelos)

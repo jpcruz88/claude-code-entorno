@@ -12,8 +12,10 @@ sys.path.insert(0, str(RAIZ / "herramientas"))
 import fusionar_settings as fs  # noqa: E402
 
 BASE = RAIZ / "claude" / "settings.base.json"
-TODOS = {"guard-kill.py", "cbm-code-discovery-gate", "cbm-session-reminder",
-         "guard-fable.py", "guard-subagentes.py", "memoria-maestra.py", "jev-reintento.py"}
+TODOS = {"guardias.py", "cbm-code-discovery-gate", "cbm-session-reminder", "guard-subagentes.py", "memoria-maestra.py", "jev-reintento.py"}
+
+
+UNION = "Agent|Task|Workflow|Bash|PowerShell|Write|Edit|NotebookEdit"
 
 
 def comandos(settings, evento):
@@ -48,7 +50,7 @@ class Fusion(unittest.TestCase):
         self.assertEqual(codigo, 0)
         primero = self.leer()
         self.assertEqual(primero["model"], json.loads(BASE.read_text(encoding="utf-8"))["model"])
-        self.assertIn(("Bash|PowerShell", "python3 ~/.claude/hooks/guard-kill.py"),
+        self.assertIn((UNION, "python3 ~/.claude/hooks/guardias.py"),
                       comandos(primero, "PreToolUse"))
         self.assertEqual(len(comandos(primero, "SessionStart")), 5)  # 4 de codebase-memory y la de memoria
         self.assertEqual(self.respaldos(), [])  # no había nada que respaldar
@@ -76,16 +78,61 @@ class Fusion(unittest.TestCase):
         self.assertEqual(json.loads(self.respaldos()[0].read_text()), propio)
 
     def test_no_duplica_hook_escrito_distinto(self):
-        """guard-kill ya instalado para Bash: solo falta cubrir PowerShell."""
+        """guardias ya instalado para Bash: solo falta cubrir el resto de herramientas."""
         propio = {"hooks": {"PreToolUse": [{"matcher": "Bash", "hooks": [
-            {"type": "command", "command": "~/.claude/hooks/guard-kill.py", "timeout": 10}]}]}}
+            {"type": "command", "command": "~/.claude/hooks/guardias.py", "timeout": 15}]}]}}
         self.destino.write_text(json.dumps(propio), encoding="utf-8")
         self.aplicar(python_hooks="python3")
-        guard = [c for c in comandos(self.leer(), "PreToolUse") if "guard-kill" in c[1]]
-        self.assertEqual(guard, [("Bash", "~/.claude/hooks/guard-kill.py"),
-                                 ("PowerShell", "python3 ~/.claude/hooks/guard-kill.py")])
+        guard = [c for c in comandos(self.leer(), "PreToolUse") if "guardias" in c[1]]
+        self.assertEqual(guard, [("Bash", "~/.claude/hooks/guardias.py"),
+                                 ("Agent|Task|Workflow|PowerShell|Write|Edit|NotebookEdit",
+                                  "python3 ~/.claude/hooks/guardias.py")])
         _, salida = self.aplicar(python_hooks="python3")
         self.assertIn("ya estaba al día", salida)
+
+    def test_base_usa_guardias(self):
+        base, _ = fs.preparar_base(json.loads(BASE.read_text(encoding="utf-8")),
+                                   python_hooks="python3")
+        pre = comandos(base, "PreToolUse")
+        self.assertIn((UNION, "python3 ~/.claude/hooks/guardias.py"), pre)
+        for viejo in ("guard-kill.py", "guard-fable.py", "guard-rm.py"):
+            self.assertFalse([c for _, c in pre if viejo in c], viejo)
+
+    def test_retira_guardias_viejos_y_conserva_ajenos(self):
+        propio = {"hooks": {"PreToolUse": [
+            {"matcher": "Bash|PowerShell", "hooks": [
+                {"type": "command", "command": "~/.claude/hooks/guard-kill.py", "timeout": 10},
+                {"type": "command", "command": "~/.orca/x.cmd"}]},
+            {"matcher": "Agent|Task|Workflow", "hooks": [
+                {"type": "command", "command": "python3 ~/.claude/hooks/guard-fable.py"}]},
+            {"matcher": "Bash", "hooks": [
+                {"type": "command", "command": "python3 ~/.claude/hooks/guard-rm.py"}]}]}}
+        self.destino.write_text(json.dumps(propio), encoding="utf-8")
+        _, salida = self.aplicar(python_hooks="python3")
+        pre = comandos(self.leer(), "PreToolUse")
+        for viejo in ("guard-kill.py", "guard-fable.py", "guard-rm.py"):
+            self.assertFalse([c for _, c in pre if viejo in c], viejo)
+        self.assertIn(("Bash|PowerShell", "~/.orca/x.cmd"), pre)
+        self.assertIn((UNION, "python3 ~/.claude/hooks/guardias.py"), pre)
+        self.assertEqual(salida.count("retira hook PreToolUse"), 3, salida)
+
+    def test_retirar_es_idempotente(self):
+        propio = {"hooks": {"PreToolUse": [{"matcher": "Bash", "hooks": [
+            {"type": "command", "command": "~/.claude/hooks/guard-kill.py"}]}]}}
+        self.destino.write_text(json.dumps(propio), encoding="utf-8")
+        self.aplicar(python_hooks="python3")
+        _, salida = self.aplicar(python_hooks="python3")
+        self.assertIn("ya estaba al día", salida)
+
+    def test_grupo_vacio_se_borra(self):
+        destino = {"PreToolUse": [{"matcher": "Bash", "hooks": [
+            {"type": "command", "command": "python3 ~/.claude/hooks/guard-rm.py"}]}],
+            "Stop": [{"hooks": [{"type": "command", "command": "mi-script"}]}]}
+        cambios = []
+        fs._retirar_hooks(destino, cambios)
+        self.assertEqual(list(destino), ["Stop"])
+        self.assertEqual(len(cambios), 1)
+        self.assertTrue(cambios[0].startswith("retira hook PreToolUse"), cambios)
 
     def test_windows(self):
         self.aplicar(plataforma="windows", python_hooks="py -3",
@@ -93,7 +140,7 @@ class Fusion(unittest.TestCase):
         r = self.leer()
         self.assertEqual(r["statusLine"]["command"], "bash ~/.claude/statusline.sh")
         pre = comandos(r, "PreToolUse")
-        self.assertIn(("Bash|PowerShell", "py -3 ~/.claude/hooks/guard-kill.py"), pre)
+        self.assertIn((UNION, "py -3 ~/.claude/hooks/guardias.py"), pre)
         self.assertIn(("Grep|Glob", "bash ~/.claude/hooks/cbm-code-discovery-gate"), pre)
         self.assertEqual(r["env"]["CLAUDE_CODE_GIT_BASH_PATH"], "D:\\Git\\bin\\bash.exe")
 
@@ -102,10 +149,10 @@ class Fusion(unittest.TestCase):
         r = self.leer()
         self.assertNotIn("cbm-session-reminder", [c for _, c in comandos(r, "SessionStart")])
         self.assertEqual([m for m, _ in comandos(r, "PreToolUse")],
-                         ["Bash|PowerShell", "Agent|Task|Workflow", "Agent|Task|Workflow|Bash|PowerShell|Write|Edit|NotebookEdit"])
+                         ["Agent|Task|Workflow", UNION])
 
     def test_omite_hooks_sin_script(self):
-        _, salida = self.aplicar(python_hooks="python3", scripts_disponibles={"guard-kill.py"})
+        _, salida = self.aplicar(python_hooks="python3", scripts_disponibles={"guardias.py"})
         self.assertNotIn("SessionStart", self.leer()["hooks"])
         self.assertIn("no existe ~/.claude/hooks/cbm-session-reminder", salida)
 

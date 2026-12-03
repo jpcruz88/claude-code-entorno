@@ -16,7 +16,7 @@ instalado, qué hace cada pieza y qué esperar de ella.
 | Pieza | Cuándo actúa | Qué esperar |
 |---|---|---|
 | Reglas (`~/.claude/rules/`) | Siempre, en todas las sesiones | Claude las lee al empezar. Son instrucciones, no garantías. |
-| Hook `guard-kill.py` | Antes de cada comando de Bash o PowerShell | Bloquea matar procesos en masa por nombre. Mata solo por PID. |
+| Hook `guardias.py` (corre `guard-kill.py`) | Antes de cada comando de Bash o PowerShell | Bloquea matar procesos en masa por nombre. Mata solo por PID. |
 | Mod `secret-guard` | Al escribir archivos o comandos | Bloquea secretos en claro y pregunta antes de leer archivos sensibles. |
 | Mod `tdd-gate` | Al editar código de producción | Pregunta una vez por sesión si no se ha tocado una prueba. |
 | Mod `spec-gate` | Al editar código de producción | Pregunta una vez por sesión si no hay una spec reciente. |
@@ -28,7 +28,7 @@ instalado, qué hace cada pieza y qué esperar de ella.
 | Hook `caveman-activo.py` | Siempre | Activa el modo caveman al abrir la sesión y lo recuerda en cada mensaje. |
 | Mod `tablero` | Siempre | Panel con costo, contexto, subagentes y permisos. |
 | Hook `guard-subagentes.py` | Antes de cada Agent, Task o Workflow | Solo deja `haiku`, `sonnet`, `opus` o `fable`, con esfuerzo `low`, `medium`, `high` o `xhigh`. Jev puede elegir el modelo y el esfuerzo, y el tope de uso de la cuenta puede bajarlos (§3). |
-| Hook `guard-rm.py` | Antes de cada comando de Bash | Rechaza un `rm` relativo con `/*` después de un `cd`, que haría preguntar a Claude Code aun con bypass, y pide la ruta absoluta. |
+| Hook `guard-rm.py` (lo corre `guardias.py`) | Antes de cada comando de Bash | Rechaza un `rm` relativo con `/*` después de un `cd`, que haría preguntar a Claude Code aun con bypass, y pide la ruta absoluta. |
 | Hook `jev-reintento.py` | Después de un fallo de herramienta | Al segundo fallo seguido con el mismo error, pregunta a Jev si reintentar, cambiar de enfoque o parar. Su sugerencia llega como nota. |
 | Hook `jev-sesion.py` | En cada mensaje, solo si lo activas | Modo sombra: anota qué modelo elegiría Jev para la sesión principal, sin cambiarlo (§3). |
 | Memoria persistente | Al empezar y al guardar un dato | Ver §5. |

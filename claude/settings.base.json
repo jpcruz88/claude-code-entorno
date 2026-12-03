@@ -102,16 +102,6 @@
         ]
       },
       {
-        "matcher": "Bash|PowerShell",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "~/.claude/hooks/guard-kill.py",
-            "timeout": 10
-          }
-        ]
-      },
-      {
         "matcher": "Agent|Task|Workflow",
         "hooks": [
           {
@@ -126,18 +116,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 ~/.claude/hooks/guard-fable.py",
-            "timeout": 10
-          }
-        ]
-      },
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python3 ~/.claude/hooks/guard-rm.py",
-            "timeout": 10
+            "command": "~/.claude/hooks/guardias.py",
+            "timeout": 15
           }
         ]
       }

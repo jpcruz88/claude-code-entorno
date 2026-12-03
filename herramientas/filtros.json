@@ -19,19 +19,13 @@
     },
     "_hooks": "Hooks que se exportan, por nombre de su script. Los demás se quedan fuera. 'matcher' reemplaza al de esta Mac.",
     "hooks_permitidos": {
-      "guard-kill.py": {
-        "matcher": "Bash|PowerShell"
-      },
-      "guard-rm.py": {
-        "matcher": "Bash"
+      "guardias.py": {
+        "matcher": "Agent|Task|Workflow|Bash|PowerShell|Write|Edit|NotebookEdit"
       },
       "cbm-code-discovery-gate": {},
       "cbm-session-reminder": {},
       "guard-subagentes.py": {
         "matcher": "Agent|Task|Workflow"
-      },
-      "guard-fable.py": {
-        "matcher": "Agent|Task|Workflow|Bash|PowerShell|Write|Edit|NotebookEdit"
       },
       "memoria-maestra.py": {},
       "al-dia.py": {},

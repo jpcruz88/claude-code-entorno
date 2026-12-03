@@ -20,7 +20,7 @@ SETTINGS = {
     "enabledPlugins": {"superpowers@claude-plugins-official": True, "otro@claude-plugins-official": True},
     "hooks": {
         "PreToolUse": [{"matcher": "Bash", "hooks": [
-            {"type": "command", "command": "~/.claude/hooks/guard-kill.py", "timeout": 10}]}],
+            {"type": "command", "command": "~/.claude/hooks/guardias.py", "timeout": 15}]}],
         "SessionStart": [{"matcher": "startup", "hooks": [
             {"type": "command", "command": "/opt/cliente/bin/herramienta-privada contexto"},
             {"type": "command", "command": "~/.claude/hooks/cbm-session-reminder"}]}],
@@ -95,7 +95,8 @@ class Exportar(unittest.TestCase):
         self.assertEqual(base["model"], "sonnet")
         self.assertEqual(base["enabledPlugins"], {"superpowers@claude-plugins-official": True})
         self.assertNotIn("herramienta-privada", json.dumps(base))
-        self.assertEqual(base["hooks"]["PreToolUse"][0]["matcher"], "Bash|PowerShell")
+        self.assertEqual(base["hooks"]["PreToolUse"][0]["matcher"],
+                         "Agent|Task|Workflow|Bash|PowerShell|Write|Edit|NotebookEdit")
         self.assertNotIn("Stop", base["hooks"])
         reglas = sorted(p.name for p in (self.repo / "claude/rules").iterdir())
         self.assertEqual(reglas, ["context7.md", "matar-procesos.md"])
