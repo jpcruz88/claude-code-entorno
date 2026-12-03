@@ -103,6 +103,57 @@ class Sincronizar(ConFondo):
         self.assertIn("memoria/principal/nuevo.md", ls)
 
 
+class TiempoAgotado(ConFondo):
+    def test_git_con_tiempo_agotado_falla_sin_lanzar(self):
+        def agotado(cmd, **kw):
+            raise subprocess.TimeoutExpired(cmd, 5)
+        original = mm.subprocess.run
+        mm.subprocess.run = agotado
+        try:
+            r = mm.git(self.tmp, "status")
+        finally:
+            mm.subprocess.run = original
+        self.assertEqual(r.returncode, 124)
+        self.assertEqual(r.stdout, "")
+
+    def test_toda_llamada_de_los_hooks_lleva_timeout(self):
+        import ast
+        arbol = ast.parse(HOOK.read_text(encoding="utf-8"))
+        sin_timeout = []
+        for funcion in arbol.body:
+            if isinstance(funcion, ast.FunctionDef) and funcion.name == "modo_configurar":
+                continue
+            for nodo in ast.walk(funcion):
+                if (isinstance(nodo, ast.Call) and isinstance(nodo.func, ast.Attribute)
+                        and nodo.func.attr == "run" and getattr(nodo.func.value, "id", "") == "subprocess"
+                        and "timeout" not in [k.arg for k in nodo.keywords]):
+                    sin_timeout.append(nodo.lineno)
+        self.assertEqual(sin_timeout, [])
+
+    def test_pull_y_push_usan_tiempo_de_red(self):
+        clon = self.tmp / "clon"
+        subprocess.run(["git", "clone", "-q", str(self.remoto), str(clon)], check=True)
+        (clon / "memoria").mkdir()
+        (clon / "memoria" / "a.md").write_text("dato\n", encoding="utf-8")
+        llamadas = []
+        original = mm.subprocess.run
+
+        def espia(cmd, **kw):
+            sub = [c for c in cmd[3:] if not c.startswith("-") and "=" not in c]
+            llamadas.append((sub[0], kw.get("timeout")))
+            return original(cmd, **kw)
+        mm.subprocess.run = espia
+        try:
+            mm.sincronizar(clon)
+        finally:
+            mm.subprocess.run = original
+        subcomandos = [n for n, _ in llamadas]
+        for esperado in ("commit", "pull", "push"):
+            self.assertIn(esperado, subcomandos)
+        for nombre, tiempo in llamadas:
+            self.assertEqual(tiempo, 15 if nombre in ("pull", "push", "fetch") else 5, nombre)
+
+
 def _secretos_de_prueba():
     """Claves falsas armadas por partes: así el repo no lleva ninguna literal."""
     a, d = "A" * 40, "1" * 40
