@@ -965,6 +965,11 @@ una terminal nueva):
 Ponlas en un archivo que no esté en el repo (`~/.config/secrets.env`, por ejemplo)
 y cárgalas desde tu `.zshrc`; nunca dentro de este repo.
 
+**El orden importa:** las claves tienen que cargarse **antes** de la línea de
+`.zshrc` que carga `opencode.sh`. Cada alias se crea al cargar ese archivo y solo si
+su clave ya existe; un `export` que va después (por ejemplo, añadido al final con
+`>> ~/.zshrc`) deja la terminal sin el alias: `command not found: cl-ds`.
+
 Dentro de Claude Code, `/go-modelos` enumera los modelos que trae tu plan de Go
 con sus capacidades y costos, para elegir con `/model <modelo>`.
 
