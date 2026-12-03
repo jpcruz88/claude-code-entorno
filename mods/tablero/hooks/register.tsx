@@ -151,7 +151,7 @@ let relojAduana: { cancel: () => void } | null = null
 let aduanaAvisada = 0
 // El modo caveman (antes caveman-badge): lo cambian «/caveman lite|full|ultra», «stop caveman» y «modo normal».
 const caveman = atom({ plugin: 'tablero', key: 'caveman' } as const, 'full' as Modo)
-// Las fuentes externas: git cada 10 s, el CI del PR cada 60 s y la página de estado y la config cada 5 min.
+// Las fuentes externas: git cada 30 s, el CI del PR cada 60 s y la página de estado y la config cada 5 min.
 const DEFAULT_FUENTES: Fuentes = { git: null, ci: null, servicio: null, config: null }
 const fuentes = atom({ plugin: 'tablero', key: 'fuentes' } as const, DEFAULT_FUENTES)
 let relojFuentes: { cancel: () => void } | null = null
@@ -789,7 +789,7 @@ export const register: Register = (on, options) => {
       const vueltaSegura = async () => {
         const n = vueltaFuentes++
         const tareas: Promise<unknown>[] = []
-        if (cfg.extras.has('git')) tareas.push(leerGit($))
+        if (cfg.extras.has('git') && n % 3 === 0) tareas.push(leerGit($))
         // El CI se mira en cuanto aparece un PR nuevo y después como mucho una vez por minuto, aunque gh falle.
         const pr = normalize(DEFAULT_EXTRA, await read($, extra)).linea?.pr?.number ?? null
         const ahoraCi = await $.clock.now()

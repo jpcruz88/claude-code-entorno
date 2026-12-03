@@ -32,7 +32,7 @@ Qué lee, qué lanza y qué escribe. Cada fuente se apaga con la opción `extras
   - los mensajes de la propia sesión, para Gasto.
 
   Cada lectura de archivo tiene un tope de 2 000 000 de caracteres.
-- **Lanza:** `git diff --shortstat` y `git rev-list` cada 10 s, `gh pr checks` cada minuto si hay PR, y `herdr agent get <destino>` cuando la sesión envía algo por herdr (tope de 2 s). Cada uno con tope de tiempo.
+- **Lanza:** `git diff --shortstat` y `git rev-list` cada 30 s, `gh pr checks` cada minuto si hay PR, y `herdr agent get <destino>` cuando la sesión envía algo por herdr (tope de 2 s). Cada uno con tope de tiempo.
 - **Red:** `https://status.claude.com/api/v2/status.json` cada 5 min.
 - **Escribe:** su propio `~/.claude/tablero/sesiones/<sesión>.json`, con su estado y el fin de su último turno, para las demás sesiones y el presupuesto, y `~/.claude/tablero/conversaciones/<sesión>.json` con sus últimos 20 envíos a otras sesiones.
 
