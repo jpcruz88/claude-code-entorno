@@ -37,6 +37,17 @@ class AjustesBase(unittest.TestCase):
     def test_modelo_es_un_alias_conocido(self):
         self.assertIn(self.ajustes["model"], ("haiku", "sonnet", "opus"))
 
+    def test_modelo_por_omision_es_sonnet(self):
+        # Un modelo mayor por omisión gasta varias veces más en cada sesión nueva.
+        self.assertEqual(self.ajustes["model"], "sonnet")
+
+    def test_avisa_del_modelo_al_arrancar_y_reanudar(self):
+        for origen in ("startup", "resume"):
+            comandos = [h["command"] for g in self.ajustes["hooks"]["SessionStart"]
+                        if g.get("matcher") == origen for h in g["hooks"]]
+            with self.subTest(origen=origen):
+                self.assertTrue(any("aviso-modelo.py" in c for c in comandos))
+
 
 @unittest.skipUnless(shutil.which("claude"), "hace falta el CLI de Claude Code")
 class ValidacionDeClaude(unittest.TestCase):

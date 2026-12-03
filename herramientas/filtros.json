@@ -13,6 +13,10 @@
       "cleanupPeriodDays",
       "agentPushNotifEnabled"
     ],
+    "_valores_fijos": "Claves que se publican con este valor, tenga lo que tenga esta Mac. /model guarda el modelo de la sesión como el de todas las nuevas sin que se note.",
+    "valores_fijos": {
+      "model": "sonnet"
+    },
     "_hooks": "Hooks que se exportan, por nombre de su script. Los demás se quedan fuera. 'matcher' reemplaza al de esta Mac.",
     "hooks_permitidos": {
       "guard-kill.py": {
@@ -36,7 +40,8 @@
       "jev-sesion.py": {},
       "jev-reintento.py": {
         "matcher": "*"
-      }
+      },
+      "aviso-modelo.py": {}
     },
     "_plugins": "enabledPlugins se recorta a los que estén en plugins.txt."
   },

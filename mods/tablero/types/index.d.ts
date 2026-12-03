@@ -182,6 +182,8 @@ export type RegistroSesion = {
   turnoFin?: number
   /** Cuándo empezó su último turno (ms epoch): un turno que ya corría al recibir un mensaje no es su respuesta. */
   turnoInicio?: number
+  /** Lo gastado hoy (`dia`) por modelo y esfuerzo, p. ej. { "Opus 5.5 · xhigh": 3.2 }. */
+  porModelo?: Record<string, number>
 }
 
 export type Extra = {

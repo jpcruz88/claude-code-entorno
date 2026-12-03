@@ -91,6 +91,8 @@ class Exportar(unittest.TestCase):
         salida = self.correr()
         base = json.loads((self.repo / "claude/settings.base.json").read_text(encoding="utf-8"))
         self.assertEqual(list(base), ["model", "statusLine", "hooks", "enabledPlugins", "theme"])
+        # /model guarda el modelo de esta Mac sin que se note: el repo publica siempre el fijo.
+        self.assertEqual(base["model"], "sonnet")
         self.assertEqual(base["enabledPlugins"], {"superpowers@claude-plugins-official": True})
         self.assertNotIn("herramienta-privada", json.dumps(base))
         self.assertEqual(base["hooks"]["PreToolUse"][0]["matcher"], "Bash|PowerShell")

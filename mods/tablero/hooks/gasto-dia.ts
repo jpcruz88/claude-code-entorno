@@ -30,3 +30,41 @@ export const avisoGasto = (modelo: string, esfuerzo: string | null | undefined, 
   umbral > 0 && usdHora !== null && usdHora >= umbral
     ? `${modelo}${esfuerzo ? ` · ${esfuerzo}` : ''} gasta ${fmtUsd(usdHora)}/h · si no hace falta, bájalo con /model`
     : null
+
+/** Lo gastado hoy por esta sesión, por modelo y esfuerzo (`clave`, p. ej. «Opus 5.5 · xhigh»). */
+export type PorModelo = Record<string, number>
+
+/**
+ * Suma a `clave` (el modelo y esfuerzo de ahora) lo que subió el costo desde el registro anterior.
+ * Sin registro anterior, o de otro día, lo gastado hoy hasta ahora va entero a `clave`.
+ */
+export const acumularPorModelo = (
+  prev: { dia: string; costo: number; porModelo?: PorModelo } | null,
+  actual: { dia: string; costo: number; base: number; clave: string },
+): PorModelo => {
+  if (!prev || prev.dia !== actual.dia) return { [actual.clave]: Math.max(0, actual.costo - actual.base) }
+  const sube = Math.max(0, actual.costo - prev.costo)
+  const porModelo = { ...prev.porModelo }
+  porModelo[actual.clave] = (porModelo[actual.clave] ?? 0) + sube
+  return porModelo
+}
+
+/** Lo gastado hoy entre todas las sesiones por modelo y esfuerzo, de mayor a menor. La propia va con su dato vivo. */
+export const gastoPorModelo = (
+  propio: { id: string; dia: string; porModelo?: PorModelo },
+  otros: { id: string; dia: string; porModelo?: PorModelo }[],
+  hoy: string,
+): { clave: string; usd: number }[] => {
+  const suma = new Map<string, number>()
+  for (const r of [propio, ...otros.filter(o => o.id !== propio.id)]) {
+    if (r.dia !== hoy) continue
+    for (const [clave, usd] of Object.entries(r.porModelo ?? {})) suma.set(clave, (suma.get(clave) ?? 0) + usd)
+  }
+  return [...suma].map(([clave, usd]) => ({ clave, usd })).filter(f => f.usd >= 0.01).sort((a, b) => b.usd - a.usd)
+}
+
+/** «Opus 5.5 · xhigh $7.50 (75 %) · Sonnet 5.5 · medium $2.50 (25 %)». */
+export const textoPorModelo = (filas: { clave: string; usd: number }[]): string => {
+  const total = filas.reduce((s, f) => s + f.usd, 0)
+  return filas.map(f => `${f.clave} ${fmtUsd(f.usd)} (${Math.round((f.usd / total) * 100)} %)`).join(' · ')
+}
