@@ -65,3 +65,9 @@ test('turnoFin es opcional: con número se conserva, sin él vale, con otro tipo
     ['c', undefined],
   ])
 })
+
+test('el gasto por modelo se lee si es válido y descarta el registro si no', () => {
+  const con = (porModelo: unknown) => JSON.stringify({ ...JSON.parse(reg('a', 'inactiva')), porModelo })
+  expect(leerSesiones([{ nombre: 'a.json', texto: con({ 'Opus 5.5 · xhigh': 2 }) }], 'yo', AHORA)[0].porModelo).toEqual({ 'Opus 5.5 · xhigh': 2 })
+  expect(leerSesiones([{ nombre: 'a.json', texto: con({ 'Opus 5.5 · xhigh': 'mucho' }) }], 'yo', AHORA)).toEqual([])
+})

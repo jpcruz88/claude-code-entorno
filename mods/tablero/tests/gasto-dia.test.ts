@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 import type { RegistroSesion } from '../types'
-import { avisoGasto, gastoDelDia, porHora } from '../hooks/gasto-dia'
+import { acumularPorModelo, avisoGasto, gastoDelDia, gastoPorModelo, porHora, textoPorModelo } from '../hooks/gasto-dia'
 import { pronosticoCupo } from '../hooks/uso'
 
 const reg = (id: string, costo: number, base: number, dia: string): RegistroSesion => ({
@@ -61,4 +61,41 @@ test('aviso de gasto: nada bajo el umbral, sin dato de $/h o con el umbral en 0'
   expect(avisoGasto('Opus 5.5', 'xhigh', 19.99, 20)).toBeNull()
   expect(avisoGasto('Opus 5.5', 'xhigh', null, 20)).toBeNull()
   expect(avisoGasto('Opus 5.5', 'xhigh', 500, 0)).toBeNull()
+})
+
+test('por modelo: lo de hoy hasta ahora va al modelo actual si no hay registro previo', () => {
+  expect(acumularPorModelo(null, { dia: '2026-12-02', costo: 5, base: 2, clave: 'Opus 5.5 · xhigh' })).toEqual({ 'Opus 5.5 · xhigh': 3 })
+})
+
+test('por modelo: cada aumento del costo va al modelo y esfuerzo de ese momento', () => {
+  const prev = { dia: '2026-12-02', costo: 5, porModelo: { 'Opus 5.5 · xhigh': 3 } }
+  expect(acumularPorModelo(prev, { dia: '2026-12-02', costo: 6.5, base: 2, clave: 'Sonnet 5.5 · medium' })).toEqual({
+    'Opus 5.5 · xhigh': 3,
+    'Sonnet 5.5 · medium': 1.5,
+  })
+})
+
+test('por modelo: un día nuevo empieza de cero', () => {
+  const prev = { dia: '2026-12-01', costo: 9, porModelo: { 'Opus 5.5 · xhigh': 9 } }
+  expect(acumularPorModelo(prev, { dia: '2026-12-02', costo: 10, base: 9, clave: 'Opus 5.5 · xhigh' })).toEqual({ 'Opus 5.5 · xhigh': 1 })
+})
+
+test('por modelo: suma todas las sesiones de hoy, de mayor a menor, sin las de ayer', () => {
+  const propio = { id: 'a', dia: '2026-12-02', porModelo: { 'Opus 5.5 · xhigh': 3, 'Sonnet 5.5 · medium': 1 } }
+  const otros = [
+    { ...reg('b', 0, 0, '2026-12-02'), porModelo: { 'Sonnet 5.5 · medium': 4 } },
+    { ...reg('c', 0, 0, '2026-12-01'), porModelo: { 'Opus 5.5 · xhigh': 50 } },
+    { ...reg('a', 0, 0, '2026-12-02'), porModelo: { 'Opus 5.5 · xhigh': 99 } },
+  ]
+  expect(gastoPorModelo(propio, otros, '2026-12-02')).toEqual([
+    { clave: 'Sonnet 5.5 · medium', usd: 5 },
+    { clave: 'Opus 5.5 · xhigh', usd: 3 },
+  ])
+})
+
+test('por modelo: texto corto con el porcentaje de cada uno', () => {
+  expect(textoPorModelo([{ clave: 'Opus 5.5 · xhigh', usd: 7.5 }, { clave: 'Sonnet 5.5 · medium', usd: 2.5 }])).toBe(
+    'Opus 5.5 · xhigh $7.50 (75 %) · Sonnet 5.5 · medium $2.50 (25 %)',
+  )
+  expect(textoPorModelo([])).toBe('')
 })

@@ -22,7 +22,10 @@ const valido = (v: unknown): v is RegistroSesion => {
     num('desde') && num('costo') && num('base') && num('actualizado') &&
     typeof r.dia === 'string' &&
     (r.turnoFin === undefined || num('turnoFin')) &&
-    (r.turnoInicio === undefined || num('turnoInicio'))
+    (r.turnoInicio === undefined || num('turnoInicio')) &&
+    (r.porModelo === undefined ||
+      (!!r.porModelo && typeof r.porModelo === 'object' &&
+        Object.values(r.porModelo).every(v => typeof v === 'number' && Number.isFinite(v))))
   )
 }
 

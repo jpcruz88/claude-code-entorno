@@ -7,7 +7,7 @@ import { etiquetaCaveman } from './caveman'
 import { COLOR_PEZ, aBase64, animada, avanzarPecera, cuadroPecera, pecesDe, type Nadador } from './pecera'
 import { filasAduana, vigente as aduanaVigente } from './aduana'
 import { textoCache } from './cache'
-import { avisoGasto, gastoDelDia, porHora } from './gasto-dia'
+import { acumularPorModelo, avisoGasto, gastoDelDia, gastoPorModelo, porHora, textoPorModelo } from './gasto-dia'
 import { siguienteModo, type Modo } from './caveman'
 import { leerLinea } from './linea-sesion'
 import type { EstadoAduana, Extra, Fuentes } from '../types'
@@ -252,6 +252,8 @@ const leerTodasConversaciones = async ($: EngineInterface) => {
 }
 // Desde cuándo esta sesión está en su estado actual, para el reloj de Sesiones de las otras.
 let estadoPropio: { estado: RegistroSesion['estado']; desde: number } | null = null
+// El último registro escrito por esta sesión: de ahí sale cuánto subió el costo y a qué modelo cargarlo.
+let registroPrevio: RegistroSesion | null = null
 const carpetaSesiones = async ($: EngineInterface) => `${await casa($)}/.claude/tablero/sesiones`
 /** Escribe el registro de esta sesión para las demás y para el presupuesto. Sin rename en la API: quien lee
  *  ignora un archivo a medio escribir. */
@@ -276,6 +278,8 @@ const escribirRegistro = async ($: EngineInterface) => {
     planEspera: listOf<Plan>(ps).some(p => p.estado === 'needs_input'),
   })
   if (estadoPropio?.estado !== estado) estadoPropio = { estado, desde: ahora }
+  const clave = `${prettyModel(m.model)}${m.effort ? ` · ${m.effort}` : ''}`
+  const porModelo = acumularPorModelo(registroPrevio, { dia: x.dia, costo: costo ?? 0, base: x.base, clave })
   const registro: RegistroSesion = {
     id,
     nombre: x.linea?.session_name ?? null,
@@ -288,7 +292,9 @@ const escribirRegistro = async ($: EngineInterface) => {
     actualizado: ahora,
     ...(c.turnoFin !== null ? { turnoFin: c.turnoFin } : {}),
     ...(c.turnoInicio !== null ? { turnoInicio: c.turnoInicio } : {}),
+    porModelo,
   }
+  registroPrevio = registro
   await $.fs.write(`${await carpetaSesiones($)}/${id}.json`, JSON.stringify(registro))
 }
 const leerOtras = async ($: EngineInterface) => {
@@ -1483,6 +1489,10 @@ export const register: Register = (on, options) => {
     const hoyNow = cfg.extras.has('presupuesto') && cfg.presupuestoDiario > 0 && u.costUsd !== null && extraNow.dia
       ? gastoDelDia({ id: lineaNow?.session_id ?? '', costo: u.costUsd, base: extraNow.base, dia: extraNow.dia }, otrasNow, extraNow.dia)
       : null
+    // Sin depender del presupuesto: sirve para ver qué modelo y esfuerzo se lleva el gasto del día.
+    const porModeloNow = (cfg.extras.has('sesiones') || cfg.extras.has('presupuesto')) && extraNow.dia
+      ? textoPorModelo(gastoPorModelo({ id: registroPrevio?.id ?? lineaNow?.session_id ?? '', dia: extraNow.dia, porModelo: registroPrevio?.porModelo }, otrasNow, extraNow.dia))
+      : ''
     const REVISION: Record<string, string> = { approved: 'aprobado', pending: 'en revisión', changes_requested: 'con cambios pedidos', draft: 'borrador' }
     const etq = (x: string) => <Text dimColor>{x.padEnd(ETIQUETA)}</Text>
     // Una fila en trozos: entran por orden mientras caben en `room`; lo opcional va al final y es lo primero que cae.
@@ -1577,6 +1587,12 @@ export const register: Register = (on, options) => {
             {hoyNow !== null
               ? filaBarra('hoy', 'Hoy', (hoyNow / cfg.presupuestoDiario) * 100, ancho, '', undefined, `${fmtUsd(hoyNow)} de ${fmtUsd(cfg.presupuestoDiario)}`)
               : null}
+            {porModeloNow ? (
+              <Text wrap="truncate">
+                {etq('Por modelo')}
+                <Text dimColor>{porModeloNow}</Text>
+              </Text>
+            ) : null}
             {u.limits.slice(0, 2).map(l => {
               const ventana = /five/i.test(l.kind) ? 5 * 3_600_000 : 7 * 86_400_000
               const fraccion = l.resetsAt == null ? null : Math.min(1, Math.max(0, 1 - (l.resetsAt - now) / ventana))

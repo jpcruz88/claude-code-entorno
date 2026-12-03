@@ -143,7 +143,7 @@ class Exportador:
         for clave in conf["claves"]:
             if clave not in real:
                 continue
-            valor = real[clave]
+            valor = conf.get("valores_fijos", {}).get(clave, real[clave])
             if clave == "hooks":
                 valor = self.filtrar_hooks(valor, permitidos)
             elif clave == "enabledPlugins":

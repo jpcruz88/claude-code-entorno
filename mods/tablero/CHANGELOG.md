@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.0 (tablero)
+
+- **Por modelo:** la sección Sesión enseña una fila «Por modelo» con lo gastado hoy entre todas las sesiones, repartido por modelo y esfuerzo: «Opus 5.5 · xhigh $12.30 (70 %) · Sonnet 5.5 · medium $5.20 (30 %)». Cada sesión carga cada aumento de su costo al modelo y esfuerzo que tenía en ese momento y lo guarda en su registro (`porModelo` en `~/.claude/tablero/sesiones`). No depende del presupuesto diario; se apaga quitando `sesiones` y `presupuesto` de `extras`. Lo gastado antes de cargar el panel va al modelo de ese momento.
+
 ## 1.7.0 (tablero)
 
 - **Pecera:** con `p` (o `/tablero pecera`) el panel enseña, en lugar de la lista, una escena ASCII con un pez por la sesión principal y uno por subagente en curso, hasta ocho. El color es el modelo; nada si trabaja, se queda quieto con `!` si te espera y se va al terminar. Solo en la terminal. Se repinta con `Raster` y `$.ui.blit` a unos 8 cuadros por segundo con trabajo; en reposo o con `animacion` apagada está quieta, y tapada por otra pestaña baja a un intento por segundo.
