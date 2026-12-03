@@ -118,6 +118,12 @@ entrada que el hook de settings (`session_id`, `tool_name`, `error`,
 `is_interrupt`) y aceptan `additionalContext` en la respuesta. Así el
 comportamiento se porta sin reinterpretarlo.
 
+> Nota (implementación): el mod usa `tool.call` en lugar de `classic.*`, porque en
+> cuentas de organización el plugin de seguridad se salta los hooks `classic.*` de
+> los mods de usuario. El comportamiento es el mismo; donde abajo dice
+> `classic.PostToolUse` y `classic.PostToolUseFailure`, léase el resultado de
+> `tool.call` (éxito o `isError`).
+
 - **Éxito** (`classic.PostToolUse`): si la cuenta de esa sesión es de la misma
   herramienta, la pone en 0. Sin procesos, sin archivos.
 - **Fallo** (`classic.PostToolUseFailure`): con `is_interrupt === true` no hace

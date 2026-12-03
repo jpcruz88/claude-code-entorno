@@ -5,11 +5,11 @@ repo no tiene versiones numeradas: cada entrada es un cambio fechado.
 
 ## Sin publicar
 
-- Menos procesos por herramienta y por statusline. En una laptop con dos antivirus cada proceso nuevo cuesta mucho, y la statusline pasó de unos 46 s a unos 16 s y después a unos 6 s por ejecución. Las piezas:
+- Menos procesos por herramienta y por statusline. En una laptop con dos antivirus cada proceso nuevo cuesta mucho, y la statusline pasó de unos 46 s a unos 16 s y después a entre 6 y 10 s por ejecución. Las piezas:
   - Statusline mínima: un solo `jq` bajo `timeout` y un solo `git`; con el tablero activo no escribe `limites.json` ni llama a git. En Windows usa el `jq` de WinGet si aún no está en el PATH.
   - tablero 1.9.0: escribe `~/.claude/jev/limites.json` con los datos del motor (`$.session.usage()`), que antes escribía la statusline. tablero 1.9.1: sondea git cada 30 s.
   - `claude/hooks/guardias.py`: un solo proceso corre `guard-kill.py`, `guard-rm.py` y `guard-fable.py` en cada herramienta. Los tres siguen copiándose porque `guardias.py` los carga.
-  - Mod `jev-reintento` 0.1.0: sustituye al hook `jev-reintento.py` de `settings.json`. Usa `tool.call` porque, en cuentas de organización, el plugin `cc-plugin-sec-default` se salta los hooks `classic.*` de los mods de usuario. No lanza procesos cuando la herramienta funciona; llama a `jev-reintento.py --consultar` cuando el mismo error se repite dos veces.
+  - Mod `jev-reintento` 0.1.0: sustituye al hook `jev-reintento.py` de `settings.json`. Usa `tool.call` porque, en cuentas de organización, el plugin de seguridad de la organización se salta los hooks `classic.*` de los mods de usuario. No lanza procesos cuando la herramienta funciona; llama a `jev-reintento.py --consultar` cuando el mismo error se repite dos veces.
   - `memoria-maestra.py`: tope de tiempo en cada `git` (5 s en local, 15 s en red), con la salida en archivos temporales para no esperar a los nietos de git y con `GIT_TERMINAL_PROMPT=0`.
   - Migración automática de `settings.json`: el instalador retira los hooks `guard-kill.py`, `guard-rm.py`, `guard-fable.py` y `jev-reintento.py` (`HOOKS_RETIRADOS` en `herramientas/fusionar_settings.py`) y conserva los hooks ajenos. Como siempre, antes de escribir guarda `settings.json.bak-AAAAMMDD-HHMMSS` (se conservan las 3 más recientes). Corre el instalador una vez en cada máquina.
 - tablero 1.8.1: «Por modelo» no carga gasto a «—» antes de saber el modelo de la sesión.
