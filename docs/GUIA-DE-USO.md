@@ -29,7 +29,7 @@ instalado, qué hace cada pieza y qué esperar de ella.
 | Mod `tablero` | Siempre | Panel con costo, contexto, subagentes y permisos. |
 | Hook `guard-subagentes.py` | Antes de cada Agent, Task o Workflow | Solo deja `haiku`, `sonnet`, `opus` o `fable`, con esfuerzo `low`, `medium`, `high` o `xhigh`. Jev puede elegir el modelo y el esfuerzo, y el tope de uso de la cuenta puede bajarlos (§3). |
 | Hook `guard-rm.py` (lo corre `guardias.py`) | Antes de cada comando de Bash | Rechaza un `rm` relativo con `/*` después de un `cd`, que haría preguntar a Claude Code aun con bypass, y pide la ruta absoluta. |
-| Hook `jev-reintento.py` | Después de un fallo de herramienta | Al segundo fallo seguido con el mismo error, pregunta a Jev si reintentar, cambiar de enfoque o parar. Su sugerencia llega como nota. |
+| Mod `jev-reintento` | Después de un fallo de herramienta | Al segundo fallo seguido con el mismo error, pregunta a Jev si reintentar, cambiar de enfoque o parar. Su sugerencia llega como nota. |
 | Hook `jev-sesion.py` | En cada mensaje, solo si lo activas | Modo sombra: anota qué modelo elegiría Jev para la sesión principal, sin cambiarlo (§3). |
 | Memoria persistente | Al empezar y al guardar un dato | Ver §5. |
 
@@ -66,7 +66,7 @@ de una lista y una confianza.
   Si la confianza de Jev llega a 0,80, su elección reemplaza la de Claude. Si no
   llega, la decisión se registra y no cambia nada.
 - **Reintento.** Si la misma herramienta falla dos veces seguidas con el mismo error,
-  `jev-reintento.py` pregunta a Jev si reintentar tal cual, cambiar de enfoque o
+  el mod `jev-reintento` pregunta a Jev si reintentar tal cual, cambiar de enfoque o
   parar y preguntar. Su respuesta llega a Claude como nota, no como orden.
 - **Sesión principal, en modo sombra.** Con `"sesion": "sombra"` en `config.json`,
   `jev-sesion.py` pregunta a Jev en cada mensaje qué modelo y esfuerzo usaría y lo
