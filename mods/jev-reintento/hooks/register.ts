@@ -44,17 +44,23 @@ const consultar = async ($: EngineInterface, estado: Estado, sesion: string, her
 export const register: Register = on => {
   const estado: Estado = { cuentas: new Map() }
 
-  on('classic.PostToolUse', (_$, e, next) => {
-    reiniciar(estado.cuentas, e.session_id, e.tool_name)
-    return next(e)
-  }).catch(($, e, next) => next(e))
-
-  on('classic.PostToolUseFailure', async ($, e, next) => {
+  // Los hooks classic.* de un mod de usuario los salta el plugin de organización: se usa tool.call.
+  on('tool.call', async ($, e, next) => {
     const r = await next(e)
-    if (e.is_interrupt) return r
-    if (registrarFallo(estado.cuentas, e.session_id, e.tool_name, normalizarError(e.error)) !== 2) return r
-    const nota = await consultar($, estado, e.session_id, e.tool_name, e.error)
-    if (!nota) return r
-    return { ...r, additionalContext: [...(r.additionalContext ?? []), nota] }
+    // Solo cuentan las llamadas del motor (el modelo o un subagente), no las que hace otro plugin con $.tool.call.
+    if (next.origin.plugin !== 'engine' || r.deny !== undefined) return r
+    // Una llamada que el usuario interrumpió llega con la señal abortada: no es un fallo repetido.
+    if (next.signal.aborted) return r
+    const sesion = await $.session.id().catch(() => 'sin-sesion')
+    // Cada subagente cuenta aparte del lead.
+    const clave = `${sesion}/${e.agentId ?? ''}`
+    if (!r.isError) {
+      reiniciar(estado.cuentas, clave, e.tool)
+      return r
+    }
+    const error = r.text ?? ''
+    if (registrarFallo(estado.cuentas, clave, e.tool, normalizarError(error)) !== 2) return r
+    const nota = await consultar($, estado, sesion, e.tool, error)
+    return nota ? { ...r, context: [...(r.context ?? []), nota] } : r
   }).catch(($, e, next) => next(e))
 }
