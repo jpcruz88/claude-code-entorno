@@ -1,4 +1,4 @@
-import { expect, test } from 'claude-code/testing'
+import { expect, mock, test } from 'claude-code/testing'
 
 const NOTA =
   'Jev (p=0.88): parar y preguntar al usuario. Mismo error dos veces en Bash.'
@@ -6,18 +6,23 @@ const SALIDA = JSON.stringify({
   hookSpecificOutput: { hookEventName: 'PostToolUseFailure', additionalContext: NOTA },
 })
 
-type Opciones = { fallan?: number; todosFallan?: boolean }
+type Opciones = { fallan?: number; todosFallan?: boolean; stdout?: string; exitCode?: number; timeout?: boolean }
 
 function preparar(on: any, o: Opciones = {}) {
+  const reloj = mock.clock(on)
   const llamadas: { argv: string[]; stdin?: string }[] = []
   on('classic.PostToolUseFailure', () => ({ value: {} }))
   on('classic.PostToolUse', () => ({ value: {} }))
   on('env.get', () => ({ value: '/h' }))
   on('fs.stat', () => ({ value: { size: 1, mtimeMs: 0, kind: 'file', isLink: false } }))
-  on('process.run', (_$: unknown, e: { argv: string[]; init?: { stdin?: string } }) => {
+  on('process.run', async (_$: unknown, e: { argv: string[]; init?: { stdin?: string } }) => {
     llamadas.push({ argv: [...e.argv], stdin: e.init?.stdin })
+    if (o.timeout) {
+      await reloj.advance(10_000)
+      throw new Error('timed out')
+    }
     if (o.todosFallan || llamadas.length <= (o.fallan ?? 0)) throw new Error('ENOENT')
-    return { value: { exitCode: 0, stdout: SALIDA, stderr: '' } }
+    return { value: { exitCode: o.exitCode ?? 0, stdout: o.stdout ?? SALIDA, stderr: '' } }
   })
   return llamadas
 }
@@ -87,5 +92,44 @@ test('sin intérprete calla', async ($, on) => {
   await $.classic.PostToolUseFailure(fallo('s5'))
   const r = await $.classic.PostToolUseFailure(fallo('s5'))
 
+  expect(r.additionalContext).toBeUndefined()
+})
+
+test('código 0 con stdout vacío: una sola consulta y sin nota', async ($, on) => {
+  const llamadas = preparar(on, { stdout: '' })
+
+  await $.classic.PostToolUseFailure(fallo('s6'))
+  const r = await $.classic.PostToolUseFailure(fallo('s6'))
+
+  expect(llamadas).toHaveLength(1)
+  expect(r.additionalContext).toBeUndefined()
+})
+
+test('un timeout no prueba otro intérprete', async ($, on) => {
+  const llamadas = preparar(on, { timeout: true })
+
+  await $.classic.PostToolUseFailure(fallo('s7'))
+  const r = await $.classic.PostToolUseFailure(fallo('s7'))
+
+  expect(llamadas).toHaveLength(1)
+  expect(r.additionalContext).toBeUndefined()
+})
+
+test('un código distinto de 0 sin stdout sí prueba el siguiente intérprete', async ($, on) => {
+  const llamadas = preparar(on, { stdout: '', exitCode: 9009 })
+
+  await $.classic.PostToolUseFailure(fallo('s8'))
+  await $.classic.PostToolUseFailure(fallo('s8'))
+
+  expect(llamadas.map(l => l.argv[0])).toEqual(['python3', 'py', 'python'])
+})
+
+test('un JSON inválido no prueba otro intérprete', async ($, on) => {
+  const llamadas = preparar(on, { stdout: 'no es json' })
+
+  await $.classic.PostToolUseFailure(fallo('s9'))
+  const r = await $.classic.PostToolUseFailure(fallo('s9'))
+
+  expect(llamadas).toHaveLength(1)
   expect(r.additionalContext).toBeUndefined()
 })
