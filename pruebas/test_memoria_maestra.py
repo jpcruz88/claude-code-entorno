@@ -170,7 +170,24 @@ class TiempoAgotado(ConFondo):
         for esperado in ("commit", "pull", "push"):
             self.assertIn(esperado, subcomandos)
         for nombre, tiempo in llamadas:
-            self.assertEqual(tiempo, 15 if nombre in ("pull", "push", "fetch") else 5, nombre)
+            self.assertEqual(tiempo, 15 if nombre in ("pull", "push", "fetch", "add", "commit") else 5, nombre)
+
+    def test_git_corre_sin_locks_opcionales(self):
+        """git status toma index.lock; si el tope lo mata, el lock queda huérfano."""
+        entornos = []
+        original = mm.subprocess.run
+
+        def espia(cmd, **kw):
+            entornos.append(kw.get("env"))
+            return original(cmd, **kw)
+        mm.subprocess.run = espia
+        try:
+            mm.git(self.tmp, "status", "--short")
+        finally:
+            mm.subprocess.run = original
+        self.assertEqual(len(entornos), 1)
+        self.assertEqual(entornos[0].get("GIT_OPTIONAL_LOCKS"), "0")
+        self.assertEqual(entornos[0].get("GIT_TERMINAL_PROMPT"), "0")
 
 
 def _secretos_de_prueba():

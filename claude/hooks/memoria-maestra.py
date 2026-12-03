@@ -92,7 +92,7 @@ def _correr(cmd, timeout):
     solo el proceso hijo, y si los nietos (git-remote-https, ssh) siguen vivos con las
     tuberías heredadas, communicate() esperaría a que las cierren y el hook se colgaría.
     """
-    env = dict(os.environ, GIT_TERMINAL_PROMPT="0")
+    env = dict(os.environ, GIT_TERMINAL_PROMPT="0", GIT_OPTIONAL_LOCKS="0")
     with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
         try:
             codigo = subprocess.run(cmd, stdout=out, stderr=err, timeout=timeout, env=env).returncode
@@ -153,12 +153,12 @@ def _rebase_en_curso(clon):
 
 def _commit_y_subir(clon, mensaje):
     """Comitea y sube la memoria. Devuelve la lista de avisos para el usuario ([] si todo bien)."""
-    if git(clon, "add", "-A", "--", "memoria").returncode != 0:
+    if git(clon, "add", "-A", "--", "memoria", timeout=TIEMPO_RED).returncode != 0:
         return ["no pude preparar los cambios. Revisa la carpeta %s (git status)." % clon]
     avisos = _apartar_secretos(clon)
     if git(clon, "diff", "--cached", "--quiet").returncode == 0:
         return avisos
-    if git(clon, *_identidad(clon), "commit", "-q", "-m", mensaje, "-m", TRAILER).returncode != 0:
+    if git(clon, *_identidad(clon), "commit", "-q", "-m", mensaje, "-m", TRAILER, timeout=TIEMPO_RED).returncode != 0:
         return avisos + ["no pude hacer commit. Revisa la carpeta %s (git status)." % clon]
     if git(clon, "pull", "-q", "--rebase", "origin", "HEAD", timeout=TIEMPO_RED).returncode != 0:
         if _rebase_en_curso(clon):
