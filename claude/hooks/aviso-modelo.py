@@ -10,10 +10,12 @@ Avisa (con `systemMessage`, que ve el usuario, no Claude) en tres casos:
   en cualquier sesión («saved as your default for new sessions») sin que se note.
 - Al reanudar, volver a cachear el contexto cuesta al menos `RECACHE_USD` dólares.
 
-No avisa en subagentes ni al compactar o limpiar. Cualquier fallo propio sale con
+No avisa en subagentes ni al compactar o limpiar, ni con un proveedor que no es
+Anthropic (`ANTHROPIC_BASE_URL` de cl-ds, cl-go o cl-or): ahí no cuentan sus precios. Cualquier fallo propio sale con
 código 0 y sin texto: este hook nunca bloquea.
 """
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -56,9 +58,16 @@ def _esfuerzo_de_transcripcion(ruta):
     return esfuerzo
 
 
-def main(entrada, home):
+def _proveedor_externo(env):
+    url = (env.get("ANTHROPIC_BASE_URL") or "").strip()
+    return bool(url) and "anthropic.com" not in url
+
+
+def main(entrada, home, env=None):
     origen = entrada.get("source")
     if origen not in ("startup", "resume") or entrada.get("agent_type"):
+        return None
+    if _proveedor_externo(os.environ if env is None else env):
         return None
     ajustes = _ajustes(home)
     modelo = entrada.get("model") or ""

@@ -5,6 +5,7 @@ repo no tiene versiones numeradas: cada entrada es un cambio fechado.
 
 ## Sin publicar
 
+- Hook `aviso-modelo.py`: no avisa con un proveedor que no es Anthropic (`ANTHROPIC_BASE_URL` de `cl-ds`, `cl-go` o `cl-or`). Antes decía que `deepseek-flash` «gasta varias veces más que Sonnet».
 - tablero 1.10.0 y sound-notify 0.2.0: en cuentas de organización el plugin de seguridad de la organización se salta los hooks `classic.*`, `prompt.compose` y `session.append` de los mods de usuario. Ahora el modo de permisos se lee de `engine/mode` en `prompt.submit` (sin `classic.UserPromptSubmit`) y las reglas de planes del tablero viajan como `context` del prompt cuando `prompt.compose` no corre. Queda sin alternativa la detección del asesor del lado del servidor (`session.append`); está en el README del tablero.
 - Alias `cl-ds` (Mac, Linux y Windows): Claude Code contra la API de DeepSeek, pagando por uso, con `DEEPSEEK_API_KEY`. `opus` va a `deepseek-v4-pro` y `sonnet` y `haiku` a `deepseek-flash`. Como `cl-go` y `cl-or`, solo existe si la variable está definida; `claude` sigue usando la suscripción.
 - Menos procesos por herramienta y por statusline. En una laptop con dos antivirus cada proceso nuevo cuesta mucho, y la statusline pasó de unos 46 s a unos 16 s y después a entre 6 y 10 s por ejecución. Las piezas:

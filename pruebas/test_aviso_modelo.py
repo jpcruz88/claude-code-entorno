@@ -43,10 +43,10 @@ class ConCarpeta(unittest.TestCase):
         ruta.write_text("".join(json.dumps(l) + "\n" for l in lineas), encoding="utf-8")
         return str(ruta)
 
-    def aviso(self, **entrada):
+    def aviso(self, env=None, **entrada):
         datos = {"hook_event_name": "SessionStart", "source": "startup"}
         datos.update(entrada)
-        salida = am.main(datos, self.home)
+        salida = am.main(datos, self.home, env or {})
         return salida["systemMessage"] if salida else ""
 
 
@@ -111,6 +111,19 @@ class Exportacion(unittest.TestCase):
     def test_se_exporta(self):
         filtros = json.loads((RAIZ / "herramientas" / "filtros.json").read_text(encoding="utf-8"))
         self.assertIn("aviso-modelo.py", filtros["settings"]["hooks_permitidos"])
+
+
+class ProveedorExterno(ConCarpeta):
+    """Con cl-ds, cl-go o cl-or los precios de Anthropic no cuentan: no se avisa."""
+
+    def test_deepseek_no_avisa(self):
+        self.ajustes({"model": "opus"})
+        env = {"ANTHROPIC_BASE_URL": "https://api.deepseek.com/anthropic"}
+        self.assertEqual(self.aviso(env=env, model="deepseek-flash"), "")
+
+    def test_url_de_anthropic_si_avisa(self):
+        env = {"ANTHROPIC_BASE_URL": "https://api.anthropic.com"}
+        self.assertIn("Opus", self.aviso(env=env, model="claude-opus-5-5"))
 
 
 class Otros(ConCarpeta):
