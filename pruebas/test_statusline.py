@@ -1,7 +1,8 @@
 """Pruebas de claude/statusline.sh: le da JSON como el que manda Claude Code.
 
-Necesitan bash y jq (en Windows, desde Git Bash). Si faltan, se omiten.
+Necesitan bash y jq (en Windows, el bash de Git for Windows). Si faltan, se omiten.
 """
+import contextlib
 import json
 import os
 import re
@@ -16,7 +17,31 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parent.parent
 SCRIPT = RAIZ / "claude" / "statusline.sh"
 EJEMPLO = RAIZ / "pruebas" / "datos" / "statusline-ejemplo.json"
-BASH = shutil.which("bash")
+
+
+def buscar_bash():
+    """El bash con el que se corre el script.
+
+    En Windows, el de Git for Windows (el que usa Claude Code): el primer `bash` del
+    PATH suele ser el lanzador de WSL (C:\\Windows\\System32\\bash.exe), que no entiende
+    rutas de Windows.
+    """
+    if os.name != "nt":
+        return shutil.which("bash")
+    raices = []
+    git = shutil.which("git")
+    if git:
+        raices += list(Path(git).parents)[1:3]  # …\Git\cmd\git.exe o …\Git\mingw64\bin\git.exe
+    raices += [Path(os.environ[v], "Git") for v in ("ProgramW6432", "ProgramFiles")
+               if os.environ.get(v)]
+    for raiz in raices:
+        bash = raiz / "bin" / "bash.exe"
+        if bash.is_file():
+            return str(bash)
+    return None
+
+
+BASH = buscar_bash()
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 DIAS = ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"]  # time.gmtime: lunes = 0
 
@@ -36,6 +61,29 @@ def correr(datos, home=None, **entorno):
         if propio:
             propio.cleanup()
     return r.returncode, ANSI.sub("", r.stdout.decode("utf-8"))
+
+
+@contextlib.contextmanager
+def entorno_sin_jq():
+    """Variables para correr el script sin jq en el PATH, pero con cat y tr.
+
+    LOCALAPPDATA y HOME apuntan a carpetas vacías: ahí busca el script el jq de
+    winget y ahí está el ~/bin que el bash de Git agrega al PATH.
+    """
+    with tempfile.TemporaryDirectory() as tmp:
+        if os.name == "nt":
+            # El bash.exe de Git antepone sus carpetas al PATH (/usr/bin trae cat y tr,
+            # no jq), y en Windows los enlaces simbólicos piden permisos especiales.
+            path = str(Path(BASH).parents[1] / "usr" / "bin")
+        else:
+            bin_ = Path(tmp, "bin")
+            bin_.mkdir()
+            for prog in ("cat", "tr"):
+                os.symlink(shutil.which(prog), str(bin_ / prog))
+            path = str(bin_)
+        local = Path(tmp, "local")
+        local.mkdir()
+        yield {"PATH": path, "LOCALAPPDATA": str(local), "HOME": tmp}
 
 
 @unittest.skipUnless(BASH and shutil.which("jq"), "hace falta bash y jq")
@@ -285,12 +333,22 @@ class Statusline(unittest.TestCase):
 
     def test_sin_jq(self):
         """Sin jq avisa en lugar de fallar."""
-        with tempfile.TemporaryDirectory() as bin_:
-            for prog in ("cat", "tr"):
-                os.symlink(shutil.which(prog), os.path.join(bin_, prog))
-            codigo, salida = correr("{}", PATH=bin_)
+        with entorno_sin_jq() as entorno:
+            codigo, salida = correr("{}", **entorno)
             self.assertEqual(codigo, 0)
             self.assertIn("falta jq", salida)
+
+    def test_jq_de_winget_fuera_del_path(self):
+        """Una terminal abierta antes de instalar jq con winget no lo tiene en el PATH:
+        el script lo busca donde lo deja winget."""
+        with entorno_sin_jq() as entorno:
+            paquete = Path(entorno["LOCALAPPDATA"], "Microsoft", "WinGet", "Packages",
+                           "jqlang.jq_Microsoft.Winget.Source_prueba")
+            paquete.mkdir(parents=True)
+            shutil.copy2(shutil.which("jq"), str(paquete / "jq.exe"))
+            codigo, salida = correr("{}", **entorno)
+            self.assertEqual(codigo, 0)
+            self.assertTrue(salida.startswith("? · ctx –"), salida)
 
 
 @unittest.skipUnless(BASH and shutil.which("jq"), "hace falta bash y jq")

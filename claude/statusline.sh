@@ -13,6 +13,19 @@
 
 entrada=$(cat)
 
+# Windows: winget agrega jq al PATH del usuario, pero lo que ya estaba abierto al
+# instalarlo (una terminal, herdr…) sigue con el PATH viejo hasta reiniciarse.
+# Mientras tanto, se usa el jq de la carpeta donde lo deja winget.
+if ! command -v jq >/dev/null 2>&1 && [ -n "${LOCALAPPDATA:-}" ]; then
+  for f in "${LOCALAPPDATA//\\//}"/Microsoft/WinGet/{Links,Packages/jqlang.jq_*}/jq.exe; do
+    if [ -x "$f" ]; then
+      jq_winget=$f
+      jq() { "$jq_winget" "$@"; }
+      break
+    fi
+  done
+fi
+
 if ! command -v jq >/dev/null 2>&1; then
   printf '%s\n' "statusline: falta jq (macOS: brew install jq · Windows: winget install jqlang.jq)"
   exit 0
