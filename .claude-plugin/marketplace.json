@@ -20,6 +20,12 @@
       "version": "0.1.0"
     },
     {
+      "name": "jev-reintento",
+      "source": "./mods/jev-reintento",
+      "description": "Si una herramienta falla dos veces seguidas con el mismo error, pregunta a Jev si reintentar, cambiar de enfoque o parar",
+      "version": "0.1.0"
+    },
+    {
       "name": "secret-guard",
       "source": "./mods/secret-guard",
       "description": "Bloquea escribir secretos en archivos y comandos y pregunta antes de leer archivos sensibles",

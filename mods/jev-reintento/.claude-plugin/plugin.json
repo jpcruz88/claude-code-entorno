@@ -1,0 +1,5 @@
+{
+  "name": "jev-reintento",
+  "version": "0.1.0",
+  "description": "Si una herramienta falla dos veces seguidas con el mismo error, pregunta a Jev si reintentar, cambiar de enfoque o parar"
+}
