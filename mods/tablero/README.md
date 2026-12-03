@@ -200,3 +200,7 @@ Cada subagente se ve en la caja AGENTES del panel con su nombre, modelo, estado 
 ## El asesor
 
 La caja ASESOR aparece solo cuando Claude consulta a un asesor: un subagente cuyo tipo coincide con `architectPattern` (por omisión `advisor|architect`) o la herramienta de servidor `advisor`. Sin consultas no ocupa sitio.
+
+### Cuentas de organización
+
+En una cuenta de organización, el plugin de seguridad de la organización se salta los hooks `session.append` de los mods de usuario. Sin ellos el tablero no ve las filas del asistente y no detecta las consultas a un asesor de servidor (`server_tool_use`): la caja ASESOR no aparece con esa herramienta. No hay otro evento que vea esas filas.

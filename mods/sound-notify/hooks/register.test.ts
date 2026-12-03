@@ -113,3 +113,38 @@ test('en modo automático una llamada con ask no notifica: lo decide el clasific
 
   expect(avisos).toEqual([])
 })
+
+// En cuentas de organización `classic.UserPromptSubmit` no corre: el modo sale de `engine/mode` en prompt.submit.
+test('el modo de engine/mode (auto) leído en prompt.submit apaga el aviso de permiso', async ($, on) => {
+  const avisos: string[] = []
+  on('ui.notify', (_, e) => (
+    avisos.push(e.text),
+    { value: { isSent: true, channel: 'terminal_bell' } }
+  ))
+  on('state.get', { plugin: 'engine', key: 'mode' }, () => ({ value: { value: 'auto', version: 1 } }))
+  on('prompt.submit', (_, e) => ({ text: e.text }))
+  on('tool.check', () => ({ decision: 'ask' }))
+  on('tool.call', () => ({ result: {} }))
+
+  await $.prompt.submit({ text: 'hola' })
+  await $.tool.call({ tool: 'Bash', command: 'ls' })
+
+  expect(avisos).toEqual([])
+})
+
+test('el modo de engine/mode (default) leído en prompt.submit deja sonar el aviso de permiso', async ($, on) => {
+  const avisos: string[] = []
+  on('ui.notify', (_, e) => (
+    avisos.push(e.text),
+    { value: { isSent: true, channel: 'terminal_bell' } }
+  ))
+  on('state.get', { plugin: 'engine', key: 'mode' }, () => ({ value: { value: 'default', version: 1 } }))
+  on('prompt.submit', (_, e) => ({ text: e.text }))
+  on('tool.check', () => ({ decision: 'ask' }))
+  on('tool.call', () => ({ result: {} }))
+
+  await $.prompt.submit({ text: 'hola' })
+  await $.tool.call({ tool: 'Bash', command: 'ls' })
+
+  expect(avisos).toEqual(['Claude espera un permiso'])
+})

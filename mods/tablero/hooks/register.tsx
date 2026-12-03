@@ -911,20 +911,20 @@ export const register: Register = (on, options) => {
   // Un panel que el mod abre solo, al iniciar, espera sin dibujar por debajo de 144 columnas. El primer
   // prompt de la sesión sí cuenta como pedido de la persona y se coloca a cualquier ancho.
   let openedOnPrompt = false
+  // Verdadero cuando `prompt.compose` ya corrió: las reglas de planes ya van en el system prompt. En cuentas de
+  // organización el plugin de seguridad se lo salta, y entonces viajan como `context` del prompt.
+  let composeVisto = false
   on('prompt.submit', async ($, e, next) => {
     await update($, caveman, m => siguienteModo(m === 'lite' || m === 'ultra' || m === 'normal' ? m : 'full', e.text))
+    // El modo lo publica el motor; `classic.UserPromptSubmit`, que lo traía, también se lo salta la organización.
+    await noteMode($, await read($, { plugin: 'engine', key: 'mode' } as const))
     // A branch switched since the last prompt shows now; a failed read leaves the last one.
     void refrescarRama($).catch(() => undefined)
     if (cfg.openOnStart && !openedOnPrompt) {
       openedOnPrompt = true
       void openPane($, cfg).catch(() => undefined)
     }
-    return next(e)
-  })
-
-  on('classic.UserPromptSubmit', async ($, e, next) => {
-    await noteMode($, e.permission_mode)
-    return next(e)
+    return next(composeVisto ? e : { ...e, context: [...(e.context ?? []), REGLAS_PLANES] })
   })
 
   on('agent.offer', async ($, e, next) => {
@@ -1067,6 +1067,7 @@ export const register: Register = (on, options) => {
   })
 
   on('prompt.compose', async ($, e, next) => {
+    composeVisto = true
     const result = await next(e)
     return { sections: [...result.sections, { id: 'tablero:planes', text: REGLAS_PLANES, scope: 'session' as const }] }
   })
