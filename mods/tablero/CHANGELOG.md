@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.9.2 (tablero)
+
+- **SECURITY.md:** dice lo que el mod hace de verdad: la consulta de estado de Claude, los procesos git, gh y herdr, y los archivos que escribe y lee.
+
 ## 1.9.1 (tablero)
 
 - **Git:** se mira cada 30 s en vez de cada 10 s: 4 procesos por minuto en vez de 12.
