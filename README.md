@@ -102,8 +102,8 @@ dices que sí.
 
 - Proyectos, memorias de proyecto, historial ni conversaciones.
 - Claves, tokens o contraseñas. Las claves externas —la de Context7
-  (`CONTEXT7_API_KEY`), la de OpenCode (`OPENCODE_API_KEY`) y la de OpenRouter
-  (`OPENROUTER_API_KEY`)— se guardan **en cada computadora** como variables de
+  (`CONTEXT7_API_KEY`), la de OpenCode (`OPENCODE_API_KEY`), la de OpenRouter
+  (`OPENROUTER_API_KEY`) y la de DeepSeek (`DEEPSEEK_API_KEY`)— se guardan **en cada computadora** como variables de
   entorno, nunca en el repo. El verificador de privacidad las rechaza si alguna
   vez se cuela.
 - Hooks y skills de trabajos privados o personales, plugins que solo uso en la
@@ -930,14 +930,16 @@ o Anthropic tiene un mal día. Este paso deja Claude Code listo para seguir
 trabajando contra otro proveedor sin cambiar de herramienta ni perder el contexto
 de lo que estabas haciendo.
 
-`opencode/opencode.sh` se carga en cada terminal nueva y define dos aliases:
+`opencode/opencode.sh` se carga en cada terminal nueva y define tres aliases:
 
 | Escribe | Qué hace |
 |---|---|
 | `cl-go` | Claude Code contra [OpenCode Go](https://opencode.ai/console), con tus modelos incluidos. |
 | `cl-or` | Claude Code contra OpenRouter, con su catálogo completo. |
+| `cl-ds` | Claude Code contra la [API de DeepSeek](https://api-docs.deepseek.com/quick_start/agent_integrations/claude_code/), pagando por uso. `opus` va a `deepseek-v4-pro`, `sonnet` y `haiku` a `deepseek-flash`. |
 
-`cl-go` necesita `OPENCODE_API_KEY` y `cl-or` necesita `OPENROUTER_API_KEY`. **Las
+`cl-go` necesita `OPENCODE_API_KEY`, `cl-or` necesita `OPENROUTER_API_KEY` y `cl-ds`
+necesita `DEEPSEEK_API_KEY`. **Las
 claves no están en el repo**: cada alias se define solo si su variable existe en
 esa computadora, así que sin clave no hay alias y nada se rompe. Las pones tú, en
 cada máquina:
@@ -945,6 +947,7 @@ cada máquina:
 ```bash
 export OPENCODE_API_KEY="…"    # de https://opencode.ai/console
 export OPENROUTER_API_KEY="…"  # de https://openrouter.ai/keys
+export DEEPSEEK_API_KEY="…"    # de https://platform.deepseek.com/api_keys
 ```
 
 En Windows, `opencode/opencode.ps1` hace lo mismo en PowerShell: `instalar.ps1` lo
@@ -954,6 +957,7 @@ una terminal nueva):
 ```powershell
 [Environment]::SetEnvironmentVariable('OPENCODE_API_KEY', '…', 'User')
 [Environment]::SetEnvironmentVariable('OPENROUTER_API_KEY', '…', 'User')
+[Environment]::SetEnvironmentVariable('DEEPSEEK_API_KEY', '…', 'User')
 ```
 
 `/go-modelos` y la config de OpenCode (abajo) siguen siendo solo de Mac y Linux.

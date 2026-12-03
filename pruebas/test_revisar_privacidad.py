@@ -38,6 +38,8 @@ class Privacidad(unittest.TestCase):
             "clave tipo oc_sk-": "oc" + "_sk_" + "a1b2c3d4e5f6g7h8i9j0k1l2m3n4",
             "OPENCODE_API_KEY con valor": "export OPENCODE_API_KEY=" + "'"
             + "oc" + "_sk_" + "a1b2c3d4e5f6g7h8i9j0k1l2m3n4" + "'",
+            "DEEPSEEK_API_KEY con valor": "export DEEPSEEK_API_" + "KEY=" + "'"
+            + "a1b2c3d4e5f6g7h8i9j0k1l2m3n4" + "'",
             "ANTHROPIC_AUTH_TOKEN con valor": "ANTHROPIC_AUTH" + "_TOKEN=\"oc"
             + "_sk_a1b2c3d4e5f6g7h8i9j0k1l2m3n4\"",
             "OPENAI_API_KEY con valor": "export OPENAI_API_" + "KEY=" + "sk-proj-abc123",

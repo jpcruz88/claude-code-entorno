@@ -15,7 +15,7 @@ Busca dos tipos de cosas:
    CONTEXT7_API_KEY con valor, IPs, correos, nombres de equipo internos y
    perfiles de AWS con valor. Variables vigiladas con valor: CONTEXT7_API_KEY,
    AWS_*, ANTHROPIC_API_KEY, ANTHROPIC_AUTH_TOKEN, OPENCODE_API_KEY,
-   OPENAI_API_KEY, OPENROUTER_API_KEY, GITHUB_TOKEN.
+   OPENAI_API_KEY, OPENROUTER_API_KEY, DEEPSEEK_API_KEY, GITHUB_TOKEN.
 2. Términos privados: nombres de clientes, teléfonos… Esos NO se escriben en el
    repo (sería publicarlos). Viven en un archivo aparte, fuera del repo:
      - el que diga la variable ENTORNO_TERMINOS_PRIVADOS, o
@@ -58,7 +58,7 @@ PATRONES = [
 # (no cuenta si es una referencia: ${VAR}, $VAR o $env:VAR)
 VARIABLES = re.compile(r"(?<![${:])\b(CONTEXT7_API_KEY|AWS_PROFILE|AWS_ACCESS_KEY_ID|AWS_SECRET_ACCESS_KEY"
                        r"|ANTHROPIC_API_KEY|ANTHROPIC_AUTH_TOKEN|OPENCODE_API_KEY"
-                       r"|OPENAI_API_KEY|OPENROUTER_API_KEY|GITHUB_TOKEN)['\"]?\s*[=:]\s*['\"]?([^\s'\"]*)")
+                       r"|OPENAI_API_KEY|OPENROUTER_API_KEY|DEEPSEEK_API_KEY|GITHUB_TOKEN)['\"]?\s*[=:]\s*['\"]?([^\s'\"]*)")
 IPS_PERMITIDAS = {"127.0.0.1", "0.0.0.0", "255.255.255.255"}
 CORREOS_PERMITIDOS = re.compile(r"(noreply@anthropic\.com|@ejemplo\.(com|org|invalid)"
                                 r"|@example\.(com|org)|^git@github\.com$)", re.I)

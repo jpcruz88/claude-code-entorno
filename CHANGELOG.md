@@ -5,6 +5,7 @@ repo no tiene versiones numeradas: cada entrada es un cambio fechado.
 
 ## Sin publicar
 
+- Alias `cl-ds` (Mac, Linux y Windows): Claude Code contra la API de DeepSeek, pagando por uso, con `DEEPSEEK_API_KEY`. `opus` va a `deepseek-v4-pro` y `sonnet` y `haiku` a `deepseek-flash`. Como `cl-go` y `cl-or`, solo existe si la variable está definida; `claude` sigue usando la suscripción.
 - Menos procesos por herramienta y por statusline. En una laptop con dos antivirus cada proceso nuevo cuesta mucho, y la statusline pasó de unos 46 s a unos 16 s y después a entre 6 y 10 s por ejecución. Las piezas:
   - Statusline mínima: un solo `jq` bajo `timeout` y un solo `git`; con el tablero activo no escribe `limites.json` ni llama a git. En Windows usa el `jq` de WinGet si aún no está en el PATH.
   - tablero 1.9.0: escribe `~/.claude/jev/limites.json` con los datos del motor (`$.session.usage()`), que antes escribía la statusline, directo y sin temporal ni rename (`$.fs.rename` no existe en Claude Code 2.1.331). tablero 1.9.1: sondea git cada 30 s.

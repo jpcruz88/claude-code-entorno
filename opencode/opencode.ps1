@@ -4,12 +4,14 @@
 #
 #   cl-go    Claude Code contra OpenCode Go; usa OPENCODE_API_KEY
 #   cl-or    Claude Code contra OpenRouter; usa OPENROUTER_API_KEY
+#   cl-ds    Claude Code contra la API de DeepSeek; usa DEEPSEEK_API_KEY
 #
 # Ninguna clave vive aquí: cada comando se define solo si su variable de entorno
 # existe. La pones tú en cada computadora, nunca en el repo:
 #
 #   [Environment]::SetEnvironmentVariable('OPENCODE_API_KEY', '…', 'User')
 #   [Environment]::SetEnvironmentVariable('OPENROUTER_API_KEY', '…', 'User')
+#   [Environment]::SetEnvironmentVariable('DEEPSEEK_API_KEY', '…', 'User')
 #
 # Las variables solo valen mientras corre Claude: al salir se restauran las que
 # había. Arrancan Claude sin el aviso de permisos; si prefieres que lo pregunte,
@@ -52,6 +54,20 @@ if (Get-Command claude -ErrorAction SilentlyContinue) {
         ANTHROPIC_BASE_URL   = 'https://openrouter.ai/api'
         ANTHROPIC_AUTH_TOKEN = $env:OPENROUTER_API_KEY
         ANTHROPIC_API_KEY    = $null
+      } $args
+    }
+  }
+
+  if ($env:DEEPSEEK_API_KEY) {
+    # /model y los subagentes piden haiku, sonnet u opus: los tres van a DeepSeek.
+    function cl-ds {
+      Invoke-ClaudeConEntorno @{
+        ANTHROPIC_BASE_URL             = 'https://api.deepseek.com/anthropic'
+        ANTHROPIC_AUTH_TOKEN           = $env:DEEPSEEK_API_KEY
+        ANTHROPIC_API_KEY              = $null
+        ANTHROPIC_DEFAULT_OPUS_MODEL   = 'deepseek-v4-pro[1m]'
+        ANTHROPIC_DEFAULT_SONNET_MODEL = 'deepseek-flash[1m]'
+        ANTHROPIC_DEFAULT_HAIKU_MODEL  = 'deepseek-flash'
       } $args
     }
   }
