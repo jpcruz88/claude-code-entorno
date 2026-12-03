@@ -278,7 +278,7 @@ const escribirRegistro = async ($: EngineInterface) => {
     planEspera: listOf<Plan>(ps).some(p => p.estado === 'needs_input'),
   })
   if (estadoPropio?.estado !== estado) estadoPropio = { estado, desde: ahora }
-  const clave = `${prettyModel(m.model)}${m.effort ? ` · ${m.effort}` : ''}`
+  const clave = m.model ? `${prettyModel(m.model)}${m.effort ? ` · ${m.effort}` : ''}` : null
   const porModelo = acumularPorModelo(registroPrevio, { dia: x.dia, costo: costo ?? 0, base: x.base, clave })
   const registro: RegistroSesion = {
     id,

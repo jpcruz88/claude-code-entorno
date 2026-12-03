@@ -5,6 +5,7 @@ repo no tiene versiones numeradas: cada entrada es un cambio fechado.
 
 ## Sin publicar
 
+- tablero 1.8.1: «Por modelo» no carga gasto a «—» antes de saber el modelo de la sesión.
 - Modelo por omisión de `settings.base.json`: Sonnet en vez de Opus. Solo cuenta en instalaciones nuevas: la fusión conserva el modelo que ya tenga la persona.
 - Hook `aviso-modelo.py` (SessionStart al arrancar y reanudar): avisa a la persona si la sesión usa un modelo mayor que Sonnet o esfuerzo `xhigh`, si el modelo por omisión quedó en uno mayor (lo guarda `/model` en cualquier sesión sin que se note) y si reanudar vuelve a cachear el contexto por $1 o más. Solo avisa.
 - tablero 1.8.0: fila «Por modelo» con lo gastado hoy entre todas las sesiones, repartido por modelo y esfuerzo.
