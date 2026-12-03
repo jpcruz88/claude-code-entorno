@@ -71,6 +71,10 @@ class ModsRetirados(unittest.TestCase):
         self.assertNotIn("plugin uninstall caveman-badge", llamadas)
         self.assertNotIn("plugin uninstall superpowers", llamadas)
 
+    def test_instala_el_mod_de_reintento(self):
+        self.correr()
+        self.assertIn("plugin install jev-reintento@claude-code-entorno --scope user", self.llamadas())
+
     def test_en_simulacion_solo_lo_anuncia(self):
         salida = self.correr("--simular")
         self.assertIn("haría: claude plugin uninstall barra-plan@claude-code-entorno", salida)

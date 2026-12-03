@@ -32,9 +32,6 @@
       "caveman-activo.py": {},
       "hilo.py": {},
       "jev-sesion.py": {},
-      "jev-reintento.py": {
-        "matcher": "*"
-      },
       "aviso-modelo.py": {}
     },
     "_plugins": "enabledPlugins se recorta a los que estén en plugins.txt."

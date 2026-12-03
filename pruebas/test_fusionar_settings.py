@@ -116,6 +116,18 @@ class Fusion(unittest.TestCase):
         self.assertIn((UNION, "python3 ~/.claude/hooks/guardias.py"), pre)
         self.assertEqual(salida.count("retira hook PreToolUse"), 3, salida)
 
+    def test_retira_jev_reintento(self):
+        gancho = {"type": "command", "command": "python3 ~/.claude/hooks/jev-reintento.py", "timeout": 5}
+        propio = {"hooks": {
+            "PostToolUse": [{"matcher": "*", "hooks": [dict(gancho)]}],
+            "PostToolUseFailure": [{"matcher": "*", "hooks": [dict(gancho)]},
+                                   {"matcher": "Bash", "hooks": [{"type": "command", "command": "~/.orca/x.cmd"}]}]}}
+        self.destino.write_text(json.dumps(propio), encoding="utf-8")
+        self.aplicar(python_hooks="python3")
+        r = self.leer()
+        self.assertNotIn("PostToolUse", r["hooks"])
+        self.assertEqual(comandos(r, "PostToolUseFailure"), [("Bash", "~/.orca/x.cmd")])
+
     def test_retirar_es_idempotente(self):
         propio = {"hooks": {"PreToolUse": [{"matcher": "Bash", "hooks": [
             {"type": "command", "command": "~/.claude/hooks/guard-kill.py"}]}]}}

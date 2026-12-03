@@ -37,7 +37,7 @@ PREFIJO_CLAUDE = "~/.claude/"
 
 # Hooks que ya no se registran en settings: los reemplaza otro (guardias.py corre
 # guard-kill, guard-rm y guard-fable en un solo proceso). Se quitan al fusionar.
-HOOKS_RETIRADOS = {"guard-kill.py", "guard-rm.py", "guard-fable.py"}
+HOOKS_RETIRADOS = {"guard-kill.py", "guard-rm.py", "guard-fable.py", "jev-reintento.py"}
 
 
 # ------------------------------------------------------------ comandos y hooks
