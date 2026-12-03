@@ -36,12 +36,15 @@ export type PorModelo = Record<string, number>
 
 /**
  * Suma a `clave` (el modelo y esfuerzo de ahora) lo que subió el costo desde el registro anterior.
- * Sin registro anterior, o de otro día, lo gastado hoy hasta ahora va entero a `clave`.
+ * Sin registro anterior, o de otro día, lo gastado hoy hasta ahora va entero a `clave`. Con `clave` null
+ * (aún no se sabe el modelo) no se carga nada.
  */
 export const acumularPorModelo = (
   prev: { dia: string; costo: number; porModelo?: PorModelo } | null,
-  actual: { dia: string; costo: number; base: number; clave: string },
+  actual: { dia: string; costo: number; base: number; clave: string | null },
 ): PorModelo => {
+  // Sin modelo todavía (el panel acaba de cargar): no se sabe a quién cargarlo, y no se inventa.
+  if (actual.clave === null) return prev && prev.dia === actual.dia ? { ...prev.porModelo } : {}
   if (!prev || prev.dia !== actual.dia) return { [actual.clave]: Math.max(0, actual.costo - actual.base) }
   const sube = Math.max(0, actual.costo - prev.costo)
   const porModelo = { ...prev.porModelo }

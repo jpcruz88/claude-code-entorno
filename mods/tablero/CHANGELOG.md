@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.1 (tablero)
+
+- **Por modelo:** mientras el panel aún no sabe el modelo de la sesión no carga el gasto a una clave «—»; lo deja para cuando lo sepa.
+
 ## 1.8.0 (tablero)
 
 - **Por modelo:** la sección Sesión enseña una fila «Por modelo» con lo gastado hoy entre todas las sesiones, repartido por modelo y esfuerzo: «Opus 5.5 · xhigh $12.30 (70 %) · Sonnet 5.5 · medium $5.20 (30 %)». Cada sesión carga cada aumento de su costo al modelo y esfuerzo que tenía en ese momento y lo guarda en su registro (`porModelo` en `~/.claude/tablero/sesiones`). No depende del presupuesto diario; se apaga quitando `sesiones` y `presupuesto` de `extras`. Lo gastado antes de cargar el panel va al modelo de ese momento.

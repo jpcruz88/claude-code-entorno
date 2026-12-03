@@ -99,3 +99,9 @@ test('por modelo: texto corto con el porcentaje de cada uno', () => {
   )
   expect(textoPorModelo([])).toBe('')
 })
+
+test('por modelo: sin modelo conocido todavía no se carga nada ni se pierde lo anterior', () => {
+  expect(acumularPorModelo(null, { dia: '2026-12-02', costo: 5, base: 2, clave: null })).toEqual({})
+  const prev = { dia: '2026-12-02', costo: 5, porModelo: { 'Opus 5.5 · xhigh': 3 } }
+  expect(acumularPorModelo(prev, { dia: '2026-12-02', costo: 6, base: 2, clave: null })).toEqual({ 'Opus 5.5 · xhigh': 3 })
+})
