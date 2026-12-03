@@ -401,6 +401,14 @@ class LineaParaTablero(unittest.TestCase):
         codigo, salida = correr(datos, home=self.home)
         self.assertEqual(codigo, 0)
         self.assertEqual(salida, "")
+        self.assertFalse((self.home / ".claude" / "jev" / "limites.json").exists())
+        self.assertTrue((self.linea / "abc.json").exists())
+
+    def test_sin_tablero_escribe_limites(self):
+        self.con_tablero(False)
+        datos = dict(self.ENTRADA, rate_limits={"five_hour": {"used_percentage": 10, "resets_at": 1900000000}})
+        codigo, _ = correr(datos, home=self.home)
+        self.assertEqual(codigo, 0)
         self.assertTrue((self.home / ".claude" / "jev" / "limites.json").exists())
         self.assertTrue((self.linea / "abc.json").exists())
 
@@ -508,6 +516,12 @@ class ProgramasLanzados(unittest.TestCase):
         llamadas = self.llamadas()
         self.assertEqual(llamadas["jq"], 1, llamadas)
         self.assertEqual(llamadas["git"], 0, llamadas)
+
+    def test_con_tablero_un_jq_y_un_mv(self):
+        self.correr(tablero=True)
+        llamadas = self.llamadas()
+        self.assertEqual(llamadas["jq"], 1, llamadas)
+        self.assertEqual(llamadas["mv"], 1, llamadas)
 
     def test_borra_temporales_huerfanos(self):
         jev = self.home / ".claude" / "jev"

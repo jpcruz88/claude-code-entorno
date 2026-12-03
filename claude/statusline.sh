@@ -197,7 +197,8 @@ escribir_atomico() {
 }
 
 if [ -n "${HOME:-}" ]; then
-  [ -n "$limites_json" ] \
+  # Con el tablero activo, limites.json lo escribe el tablero con los datos del motor.
+  [ -z "$tablero" ] && [ -n "$limites_json" ] \
     && escribir_atomico "$HOME/.claude/jev" "$HOME/.claude/jev/limites.json" .limites "$limites_json"
   # Solo ids de letras, cifras, guion y guion bajo: nada de rutas.
   [[ "$sesion_id" =~ ^[A-Za-z0-9_-]+$ ]] \
