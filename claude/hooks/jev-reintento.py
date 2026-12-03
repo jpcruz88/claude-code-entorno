@@ -202,6 +202,11 @@ def evaluar(entrada):
     if cuenta != 2:
         return None
 
+    return consultar_y_registrar(home, sesion, herramienta, error_normal, evento)
+
+
+def consultar_y_registrar(home, sesion, herramienta, error_normal, evento):
+    """Pregunta a Jev, registra la decisión y devuelve el texto JSON de salida, o None."""
     decision, config = consultar_jev(home, herramienta, error_normal)
     sharp = decision is not None and jev_cliente.es_sharp(decision, config)
     linea = {
@@ -234,7 +239,15 @@ def main():
         entrada = json.loads(crudo)
         if not isinstance(entrada, dict):
             return
-        salida = evaluar(entrada)
+        if "--consultar" in sys.argv[1:]:
+            # El mod ya contó los errores: aquí solo se consulta, se registra y se imprime.
+            error = entrada.get("error")
+            error = error if isinstance(error, str) else ("" if error is None else str(error))
+            salida = consultar_y_registrar(
+                os.path.expanduser("~"), _texto(entrada.get("session_id")) or "sin-sesion",
+                _texto(entrada.get("tool_name")), normalizar_error(error), "PostToolUseFailure")
+        else:
+            salida = evaluar(entrada)
         if salida:
             print(salida)
     except Exception:

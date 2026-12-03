@@ -16,4 +16,4 @@ Si no estás seguro de qué modelo heredaría algo, indica el modelo explícitam
 
 Ahí solo se usa si el usuario lo pide de forma explícita en ese momento **y después lo confirma** cuando le preguntes («¿confirmas usar Fable para esto?»). Una petición vaga como «usa el mejor modelo» no cuenta. La confirmación vale para esa tarea concreta: no se extiende a las siguientes.
 
-El hook `~/.claude/hooks/guard-fable.py` (PreToolUse en `settings.json`) bloquea esos intentos: workflows, comandos con `--model` y archivos que lo fijan. En `Agent` y `Task` lo deja pasar solo si `guard-subagentes.py` está instalado a su lado. Si te bloquea, usa otro modelo; no busques la forma de rodearlo. Solo el usuario puede levantarlo, arrancando la sesión con `CLAUDE_PERMITIR_FABLE=1`.
+El hook `~/.claude/hooks/guard-fable.py` (lo corre `guardias.py` en PreToolUse) bloquea esos intentos: workflows, comandos con `--model` y archivos que lo fijan. En `Agent` y `Task` lo deja pasar solo si `guard-subagentes.py` está instalado a su lado. Si te bloquea, usa otro modelo; no busques la forma de rodearlo. Solo el usuario puede levantarlo, arrancando la sesión con `CLAUDE_PERMITIR_FABLE=1`.

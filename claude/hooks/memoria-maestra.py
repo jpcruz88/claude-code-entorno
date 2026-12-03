@@ -26,12 +26,15 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 NOMBRE_REPO = "memoria-maestra"
 CLON_POR_OMISION = Path.home() / NOMBRE_REPO
 # No afirma un modelo concreto: el hook no sabe con cuál se trabajó.
 TRAILER = "Co-Authored-By: Claude <noreply@anthropic.com>"
+TIEMPO_LOCAL = 5  # segundos para un git local
+TIEMPO_RED = 15  # segundos para pull, push y fetch
 TOPE_ESCANEO = 2 * 1024 * 1024  # bytes que se leen de cada archivo al buscar claves
 # Patrones de claves y tokens. El nombre es lo único que se muestra: nunca el secreto.
 SECRETOS = [
@@ -82,8 +85,29 @@ def slug_proyecto(cwd):
     return limpio or "proyecto"
 
 
-def git(cwd, *args):
-    return subprocess.run(["git", "-C", str(cwd)] + list(args), capture_output=True, text=True)
+def _correr(cmd, timeout):
+    """Corre `cmd` con tope de tiempo; devuelve returncode 124 si se agota, sin lanzar.
+
+    La salida va a archivos temporales y no a tuberías: al agotarse el tiempo, run() mata
+    solo el proceso hijo, y si los nietos (git-remote-https, ssh) siguen vivos con las
+    tuberías heredadas, communicate() esperaría a que las cierren y el hook se colgaría.
+    """
+    env = dict(os.environ, GIT_TERMINAL_PROMPT="0", GIT_OPTIONAL_LOCKS="0")
+    with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
+        try:
+            codigo = subprocess.run(cmd, stdout=out, stderr=err, timeout=timeout, env=env).returncode
+        except subprocess.TimeoutExpired:
+            codigo = 124
+        textos = []
+        for f in (out, err):
+            f.seek(0)
+            textos.append(f.read().decode("utf-8", "replace"))
+    return subprocess.CompletedProcess(cmd, codigo, textos[0], textos[1])
+
+
+def git(cwd, *args, timeout=TIEMPO_LOCAL):
+    """Corre git con tope de tiempo. Si se agota devuelve returncode 124 (como timeout(1)), sin lanzar."""
+    return _correr(["git", "-C", str(cwd)] + list(args), timeout)
 
 
 def _identidad(cwd):
@@ -129,23 +153,21 @@ def _rebase_en_curso(clon):
 
 def _commit_y_subir(clon, mensaje):
     """Comitea y sube la memoria. Devuelve la lista de avisos para el usuario ([] si todo bien)."""
-    if git(clon, "add", "-A", "--", "memoria").returncode != 0:
+    if git(clon, "add", "-A", "--", "memoria", timeout=TIEMPO_RED).returncode != 0:
         return ["no pude preparar los cambios. Revisa la carpeta %s (git status)." % clon]
     avisos = _apartar_secretos(clon)
     if git(clon, "diff", "--cached", "--quiet").returncode == 0:
         return avisos
-    cmd = ["git", "-C", str(clon)] + _identidad(clon) + ["commit", "-q", "-m", mensaje,
-                                                          "-m", TRAILER]
-    if subprocess.run(cmd, capture_output=True, text=True).returncode != 0:
+    if git(clon, *_identidad(clon), "commit", "-q", "-m", mensaje, "-m", TRAILER, timeout=TIEMPO_RED).returncode != 0:
         return avisos + ["no pude hacer commit. Revisa la carpeta %s (git status)." % clon]
-    if git(clon, "pull", "-q", "--rebase", "origin", "HEAD").returncode != 0:
+    if git(clon, "pull", "-q", "--rebase", "origin", "HEAD", timeout=TIEMPO_RED).returncode != 0:
         if _rebase_en_curso(clon):
             git(clon, "rebase", "--abort")
             return avisos + ["tus cambios chocan con los del repo privado y no subí nada. "
                              "Revisa la carpeta %s: resuelve con `git pull --rebase` y "
                              "luego `git push`." % clon]
         # Otro fallo (por ejemplo, el remoto aún vacío): se intenta subir igual.
-    if git(clon, "push", "-q", "origin", "HEAD").returncode != 0:
+    if git(clon, "push", "-q", "origin", "HEAD", timeout=TIEMPO_RED).returncode != 0:
         return avisos + ["no pude subir la memoria al repo privado. Revisa la carpeta %s "
                          "(git status y git push)." % clon]
     return avisos
@@ -180,7 +202,7 @@ def configurar(memoria, clon, remoto, config, proyecto="principal"):
         clon.mkdir(parents=True)
         git(clon, "init", "-q", "-b", "main")
         git(clon, "remote", "add", "origin", remoto)
-        git(clon, "fetch", "-q", "origin")
+        git(clon, "fetch", "-q", "origin", timeout=TIEMPO_RED)
         if git(clon, "rev-parse", "--verify", "-q", "origin/main").returncode == 0:
             git(clon, "checkout", "-q", "-B", "main", "origin/main")
     _enlazar(memoria, clon / "memoria" / proyecto)
@@ -239,7 +261,7 @@ def traer(clon):
     """Trae los últimos cambios del repo privado al empezar."""
     clon = Path(clon)
     if (clon / ".git").exists():
-        git(clon, "pull", "-q", "--ff-only", "origin", "HEAD")
+        git(clon, "pull", "-q", "--ff-only", "origin", "HEAD", timeout=TIEMPO_RED)
 
 
 PIDE_HANDOFF = (

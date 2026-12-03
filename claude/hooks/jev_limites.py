@@ -1,6 +1,7 @@
 """Tope de modelo y esfuerzo para los subagentes según el uso de la cuenta.
 
-Lee ~/.claude/jev/limites.json (lo escribe la statusline) y calcula el modelo y el
+Lee ~/.claude/jev/limites.json (con el tablero activo lo escribe el tablero, como mucho una vez
+por minuto, o cuando cambia un cupo; sin él, la statusline) y calcula el modelo y el
 esfuerzo máximos que conviene usar ahora, para gastar la suscripción casi entera sin
 quedarse sin uso antes del viernes. Las reglas están en
 docs/superpowers/specs/2026-11-06-jev-limites-design.md.

@@ -31,15 +31,15 @@ RUTA_SECRETA = "/opt/secreto/archivo.txt"
 NUMERO_LARGO = "9876543210"
 
 
-def correr(entrada, home, jev=None, clave=CLAVE, crudo=None):
+def correr(entrada, home, jev=None, clave=CLAVE, crudo=None, args=()):
     datos = crudo if crudo is not None else json.dumps(entrada)
     entorno = {k: v for k, v in os.environ.items() if k not in ("OPENROUTER_API_KEY", "JEV_URL", "HOME")}
-    entorno["HOME"] = home
+    entorno["HOME"] = entorno["USERPROFILE"] = home  # Windows usa USERPROFILE para "~"
     if jev:
         entorno["JEV_URL"] = jev
     if clave:
         entorno["OPENROUTER_API_KEY"] = clave
-    r = subprocess.run([sys.executable, str(HOOK)], input=datos.encode("utf-8"),
+    r = subprocess.run([sys.executable, str(HOOK), *args], input=datos.encode("utf-8"),
                        capture_output=True, timeout=30, env=entorno)
     assert r.returncode == 0, r.stderr
     return r.stdout.decode("utf-8").strip()
@@ -267,6 +267,63 @@ class ReintentoConJev(unittest.TestCase):
 
     def test_entrada_rota_no_bloquea(self):
         self.assertEqual(correr(None, self.home, crudo="esto no es json"), "")
+
+
+class Consultar(unittest.TestCase):
+    """--consultar: lo usa el mod, que ya contó los errores. Solo consulta, registra e imprime."""
+
+    def setUp(self):
+        self.home = tempfile.mkdtemp(prefix="consultar-home-")
+        self.addCleanup(shutil.rmtree, self.home, True)
+
+    def servir(self, respuestas=None):
+        servidor = ServidorJev(respuestas)
+        self.addCleanup(servidor.cerrar)
+        return servidor
+
+    def consultar(self, jev=None, error="Error: no existe /ruta/de/prueba/a.txt linea 3", crudo=None):
+        entrada = {"session_id": "sesion-1", "tool_name": "Bash", "error": error}
+        return correr(entrada, self.home, jev=jev, crudo=crudo, args=("--consultar",))
+
+    def registro(self):
+        ruta = Path(self.home, ".claude", "jev", "decisiones.jsonl")
+        if not ruta.exists():
+            return []
+        return [json.loads(l) for l in ruta.read_text(encoding="utf-8").splitlines() if l]
+
+    def test_consultar_da_la_nota_sin_contar(self):
+        servidor = self.servir({"reintento": (200, respuesta("reintento", "parar_y_preguntar", 0.88))})
+        salida = json.loads(self.consultar(jev=servidor.url))["hookSpecificOutput"]
+        self.assertEqual(salida["hookEventName"], "PostToolUseFailure")
+        self.assertEqual(salida["additionalContext"],
+                         "Jev (p=0.88): parar y preguntar al usuario. Mismo error dos veces en Bash.")
+        self.assertEqual(len(servidor.peticiones), 1)
+        self.assertFalse(Path(self.home, ".claude", "jev", "estado.json").exists())
+
+    def test_consultar_normaliza_lo_que_sale(self):
+        servidor = self.servir()
+        self.consultar(jev=servidor.url,
+                       error="Error: no se pudo leer " + RUTA_SECRETA + " codigo " + NUMERO_LARGO)
+        encargo = servidor.peticiones[0]["state"]["encargo"]
+        self.assertNotIn(RUTA_SECRETA, encargo)
+        self.assertNotIn(NUMERO_LARGO, encargo)
+
+    def test_consultar_registra_en_decisiones(self):
+        servidor = self.servir()
+        self.consultar(jev=servidor.url, error="Error: leer " + RUTA_SECRETA + " " + NUMERO_LARGO)
+        lineas = self.registro()
+        self.assertEqual(len(lineas), 1)
+        self.assertEqual(lineas[0]["tipo"], "reintento")
+        crudo = Path(self.home, ".claude", "jev", "decisiones.jsonl").read_text(encoding="utf-8")
+        self.assertNotIn("secreto", crudo)
+        self.assertNotIn(NUMERO_LARGO, crudo)
+
+    def test_consultar_sin_jev_calla(self):
+        self.assertEqual(self.consultar(jev="http://127.0.0.1:1/x"), "")
+        self.assertEqual(self.registro()[-1]["motivo"], "sin respuesta")
+
+    def test_consultar_entrada_rota_calla(self):
+        self.assertEqual(self.consultar(crudo="x"), "")
 
 
 class PodarEstado(unittest.TestCase):

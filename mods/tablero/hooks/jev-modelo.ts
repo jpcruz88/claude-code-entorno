@@ -251,7 +251,7 @@ export const marcaTarjeta = (d: DecisionJev | undefined): string | null => {
 // ---------------------------------------------------------------- ritmo semanal (réplica de jev_limites.py)
 
 export type VentanaLimite = { usado: number; reinicio: number }
-/** Lo que escribe la statusline en limites.json: `actualizado` y los reinicios, en segundos epoch. */
+/** Lo que se escribe en limites.json (el tablero o la statusline): `actualizado` y los reinicios, en segundos epoch. */
 export type LimitesJev = { actualizado: number; five_hour?: VentanaLimite; seven_day?: VentanaLimite }
 export type RitmoSemana = { usado: number; ritmo: number; exceso: number; despuesDelCorte: boolean }
 export type CfgRitmo = { metaCorte: number; corteDia: number; corteHora: number; maxAntiguedadH: number }

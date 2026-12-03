@@ -166,10 +166,10 @@ Empieza refrescando el PATH y comprueba, uno por uno:
    `codebase-memory-mcp`. Sin clave, `context7` puede salir conectado (con
    límites de uso más bajos) o con un aviso de configuración: las dos cosas son
    normales hasta que el usuario ponga la clave y reinicie; no intentes arreglarlo.
-3. **Ajustes:** deben salir una línea con `statusLine` y otra con `guard-kill.py`.
+3. **Ajustes:** deben salir una línea con `statusLine` y otra con `guardias.py`.
 
    ```powershell
-   Select-String -Path "$env:USERPROFILE\.claude\settings.json" -Pattern '"statusLine"', 'guard-kill.py'
+   Select-String -Path "$env:USERPROFILE\.claude\settings.json" -Pattern '"statusLine"', 'guardias.py'
    ```
 
 4. **Hook:** pásale el ejemplo del repo (un `taskkill /IM notepad.exe`). Debe
@@ -177,7 +177,7 @@ Empieza refrescando el PATH y comprueba, uno por uno:
    no bloquea y hay que decírselo al usuario. Si no existe `py`, usa `python`.
 
    ```powershell
-   Get-Content "$env:USERPROFILE\claude-code-entorno\pruebas\datos\hook-taskkill.json" -Raw | py -3 "$env:USERPROFILE\.claude\hooks\guard-kill.py"
+   Get-Content "$env:USERPROFILE\claude-code-entorno\pruebas\datos\hook-taskkill.json" -Raw | py -3 "$env:USERPROFILE\.claude\hooks\guardias.py"
    ```
 
 5. **Pruebas del repo:** deben terminar en `OK` (las que no aplican a Windows
@@ -208,7 +208,7 @@ Dile al usuario, en pocas líneas:
      con `claude`.
   3. Comprobar en Claude Code que se ve la línea de estado abajo, y revisar
      `/plugin` (superpowers), `/mcp` (context7 y codebase-memory-mcp conectados) y
-     `/hooks` (`guard-kill.py` en PreToolUse).
+     `/hooks` (`guardias.py` en PreToolUse).
 
 ## Instalación en Mac
 
@@ -247,8 +247,8 @@ Los mismos pasos, con `instalar.sh`:
 5. **Verificar:** `claude plugin list` y `claude mcp list` como en Windows, y:
 
    ```bash
-   grep -E '"statusLine"|guard-kill.py' ~/.claude/settings.json
-   python3 ~/.claude/hooks/guard-kill.py < ~/claude-code-entorno/pruebas/datos/hook-taskkill.json
+   grep -E '"statusLine"|guardias.py' ~/.claude/settings.json
+   python3 ~/.claude/hooks/guardias.py < ~/claude-code-entorno/pruebas/datos/hook-taskkill.json
    cd ~/claude-code-entorno && python3 -m unittest discover -s pruebas
    ```
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.9.1 (tablero)
+
+- **Git:** se mira cada 30 s en vez de cada 10 s: 4 procesos por minuto en vez de 12.
+
+## 1.9.0 (tablero)
+
+- **Cupos:** el tablero escribe `~/.claude/jev/limites.json` con el uso de la cuenta (5 h y semana), con la misma mezcla que la statusline: así el guardián de subagentes ve el uso aunque no haya statusline. Escribe al cambiar un cupo y, si no, como mucho una vez por minuto.
+
 ## 1.8.1 (tablero)
 
 - **Por modelo:** mientras el panel aún no sabe el modelo de la sesión no carga el gasto a una clave «—»; lo deja para cuando lo sepa.

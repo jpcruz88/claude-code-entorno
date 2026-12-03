@@ -14,7 +14,7 @@ export type DecisionJev = {
   motivo: string
 }
 
-/** Lo que escribe la statusline en limites.json (epoch en segundos). */
+/** Lo que se escribe en limites.json (el tablero o la statusline) (epoch en segundos). */
 export type LimitesJev = {
   actualizado: number
   five_hour?: { usado: number; reinicio: number }

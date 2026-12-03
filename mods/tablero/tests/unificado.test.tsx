@@ -20,7 +20,7 @@ const banda = (bodyColumns = 100) => ({
   props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 12, bodyColumns, scroll: { offset: 0, bodyRows: 12 }, view: {}, rows: [] },
 })
 
-type Opciones = { herdr?: boolean; colocado?: boolean; cache?: Record<string, unknown>; ghFalla?: boolean; llamadasGh?: { n: number }; otraCerrada?: boolean; claudeMdSoloImporta?: boolean; conversaciones?: { lista: unknown[] } }
+type Opciones = { herdr?: boolean; colocado?: boolean; cache?: Record<string, unknown>; ghFalla?: boolean; llamadasGh?: { n: number }; llamadasGit?: { n: number }; otraCerrada?: boolean; claudeMdSoloImporta?: boolean; conversaciones?: { lista: unknown[] } }
 
 const motor = (on: On, o: Opciones = {}) => {
   const reloj = mock.clock(on)
@@ -80,6 +80,7 @@ const motor = (on: On, o: Opciones = {}) => {
   on('tool.list', () => ({ value: [] }))
   on('process.run', (_$, e) => {
     const argv = (e as unknown as { argv: string[] }).argv
+    if (argv[0] === 'git' && argv[1] === 'diff') o.llamadasGit && (o.llamadasGit.n += 1)
     if (argv[0] === 'git' && argv[1] === 'diff') return { value: { exitCode: 0, stdout: ' 3 files changed, 24 insertions(+), 7 deletions(-)\n', stderr: '' } } as never
     if (argv[0] === 'git') return { value: { exitCode: 0, stdout: '1\n', stderr: '' } } as never
     if (o.llamadasGh) o.llamadasGh.n += 1
@@ -323,4 +324,12 @@ test('Agentes: cabecera con mayúscula y estados con palabra', async ($, on) => 
   expect(await ui.find({ text: /En curso/ })).toBeDefined()
   expect(await ui.find({ text: /en curso|propósito general|^agentes/ })).toBeUndefined()
   await ui.unmount()
+})
+
+test('git se mira al arrancar y cada 30 s', async ($, on) => {
+  const llamadasGit = { n: 0 }
+  const reloj = motor(on, { herdr: true, llamadasGit })
+  await preparar($, reloj)
+  await reloj.advance(40_000)
+  expect(llamadasGit.n).toBe(2)
 })

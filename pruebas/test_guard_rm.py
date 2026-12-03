@@ -68,12 +68,14 @@ class GuardRm(unittest.TestCase):
                 self.assertEqual(correr("", crudo=crudo), "")
 
     def test_registrado_y_exportado(self):
+        """guard-rm.py se copia al instalar, pero lo registra y exporta guardias.py."""
+        self.assertTrue((RAIZ / "claude" / "hooks" / "guard-rm.py").is_file())
         base = json.loads((RAIZ / "claude" / "settings.base.json").read_text(encoding="utf-8"))
-        hooks = [(g.get("matcher"), h["command"], h.get("timeout"))
-                 for g in base["hooks"]["PreToolUse"] for h in g["hooks"]]
-        self.assertIn(("Bash", "python3 ~/.claude/hooks/guard-rm.py", 10), hooks)
+        hooks = [h["command"] for g in base["hooks"]["PreToolUse"] for h in g["hooks"]]
+        self.assertIn("~/.claude/hooks/guardias.py", hooks)
+        self.assertFalse([c for c in hooks if "guard-rm.py" in c])
         filtros = json.loads((RAIZ / "herramientas" / "filtros.json").read_text(encoding="utf-8"))
-        self.assertEqual(filtros["settings"]["hooks_permitidos"]["guard-rm.py"], {"matcher": "Bash"})
+        self.assertNotIn("guard-rm.py", filtros["settings"]["hooks_permitidos"])
 
 
 if __name__ == "__main__":
