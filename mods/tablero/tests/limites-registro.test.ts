@@ -9,7 +9,7 @@ const posix = (ruta: unknown) => String(ruta).replace(/^[A-Za-z]:/, '').replaceA
 const motor = (on: On, o: { escrituraFalla?: boolean; sinCasa?: boolean } = {}) => {
   const reloj = mock.clock(on)
   const escritos: { ruta: string; texto: string }[] = []
-  const renombres: { de: string; a: string }[] = []
+  const LIMITES = '/h/.claude/jev/limites.json'
   on('session.start', (_$, e) => ({ cwd: e.cwd }))
   on('session.id', () => ({ value: 'abc' }))
   on('ui.status', () => ({ value: undefined }))
@@ -24,12 +24,8 @@ const motor = (on: On, o: { escrituraFalla?: boolean; sinCasa?: boolean } = {}) 
     escritos.push({ ruta: posix(e.path), texto: String(e.text) })
     return { value: undefined }
   })
-  on('fs.rename', (_$, e) => {
-    renombres.push({ de: posix(e.from), a: posix(e.to) })
-    return { value: undefined } as never
-  })
   on('session.measure', (_$, e) => ({ changed: e.changed }))
-  return { reloj, escritos, renombres }
+  return { reloj, escritos, aLimites: () => escritos.filter(x => x.ruta === LIMITES) }
 }
 
 const cupo = { kind: 'five_hour', percentUsed: 19, resetsAt: '2030-03-17T12:00:00Z' }
@@ -40,29 +36,28 @@ const medir = async ($: any, reloj: { advance: (ms: number) => Promise<unknown> 
   return r
 }
 
-test('un cambio en los cupos escribe limites.json con un temporal y un rename', async ($, on) => {
-  const { escritos, renombres, reloj } = motor(on)
+// Sin rename: ese evento de fs no existe en Claude Code 2.1.331, y nombrarlo (también aquí) impide cargar el módulo.
+test('un cambio en los cupos escribe limites.json directo, sin temporal', async ($, on) => {
+  const { escritos, reloj } = motor(on)
   await medir($, reloj, ['rateLimits'])
-  const temporal = escritos.find(x => x.ruta === '/h/.claude/jev/.limites.abc.tmp')
-  expect(temporal).toBeDefined()
-  expect(JSON.parse(temporal!.texto).five_hour.usado).toBe(19)
-  expect(renombres).toEqual([{ de: '/h/.claude/jev/.limites.abc.tmp', a: '/h/.claude/jev/limites.json' }])
+  expect(escritos.map(x => x.ruta)).toEqual(['/h/.claude/jev/limites.json'])
+  expect(JSON.parse(escritos[0]!.texto).five_hour.usado).toBe(19)
 })
 
 test('una medición solo de contexto antes de 60 s no vuelve a escribir', async ($, on) => {
-  const { renombres, reloj } = motor(on)
+  const { aLimites, reloj } = motor(on)
   await medir($, reloj, ['rateLimits'])
   await reloj.advance(10_000)
   await medir($, reloj, ['context'])
-  expect(renombres).toHaveLength(1)
+  expect(aLimites()).toHaveLength(1)
 })
 
 test('una medición solo de contexto pasados 60 s sí escribe', async ($, on) => {
-  const { renombres, reloj } = motor(on)
+  const { aLimites, reloj } = motor(on)
   await medir($, reloj, ['rateLimits'])
   await reloj.advance(61_000)
   await medir($, reloj, ['context'])
-  expect(renombres).toHaveLength(2)
+  expect(aLimites()).toHaveLength(2)
 })
 
 test('si la escritura falla, la medición resuelve igual', async ($, on) => {
@@ -71,8 +66,7 @@ test('si la escritura falla, la medición resuelve igual', async ($, on) => {
 })
 
 test('sin HOME ni USERPROFILE no escribe nada (ni «undefined/.claude/jev»)', async ($, on) => {
-  const { escritos, renombres, reloj } = motor(on, { sinCasa: true })
+  const { escritos, reloj } = motor(on, { sinCasa: true })
   await medir($, reloj, ['rateLimits'])
   expect(escritos).toEqual([])
-  expect(renombres).toEqual([])
 })

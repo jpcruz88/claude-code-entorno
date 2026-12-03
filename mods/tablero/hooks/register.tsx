@@ -211,9 +211,8 @@ const escribirLimites = ($: EngineInterface, cupos: readonly CupoMotor[], forzar
     const previo = await $.fs.read(`${carpeta}/limites.json`).catch(() => null)
     const texto = mezclarLimites(previo, cupos, Math.floor(ahora / 1000))
     if (texto === null) return
-    const temporal = `${carpeta}/.limites.${await $.session.id()}.tmp`
-    await $.fs.write(temporal, texto)
-    await $.fs.rename(temporal, `${carpeta}/limites.json`)
+    // Directo y sin temporal: pesa ~120 bytes y los lectores toleran un JSON a medio escribir (el rename de fs no existe en Claude Code 2.1.331).
+    await $.fs.write(`${carpeta}/limites.json`, texto)
   }).catch(() => undefined)
   colaLimites = paso
   return paso
