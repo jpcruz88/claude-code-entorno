@@ -6,7 +6,7 @@ import { expect, mock, test } from 'claude-code/testing'
 // En Windows el motor resuelve las rutas con unidad y barras invertidas: se comparan en forma POSIX.
 const posix = (ruta: unknown) => String(ruta).replace(/^[A-Za-z]:/, '').replaceAll('\\', '/')
 
-const motor = (on: On, o: { escrituraFalla?: boolean } = {}) => {
+const motor = (on: On, o: { escrituraFalla?: boolean; sinCasa?: boolean } = {}) => {
   const reloj = mock.clock(on)
   const escritos: { ruta: string; texto: string }[] = []
   const renombres: { de: string; a: string }[] = []
@@ -15,7 +15,7 @@ const motor = (on: On, o: { escrituraFalla?: boolean } = {}) => {
   on('ui.status', () => ({ value: undefined }))
   on('tool.register', () => ({ value: { tool: 'mcp__tablero__plan_progress' } }))
   on('command.register', () => ({ value: { command: 'tablero' } }))
-  on('env.get', (_$, e) => ({ value: e.name === 'HOME' ? '/h' : undefined }))
+  on('env.get', (_$, e) => ({ value: e.name === 'HOME' && !o.sinCasa ? '/h' : undefined }))
   on('fs.read', () => {
     throw new Error('ENOENT')
   })
@@ -68,4 +68,11 @@ test('una medición solo de contexto pasados 60 s sí escribe', async ($, on) =>
 test('si la escritura falla, la medición resuelve igual', async ($, on) => {
   const { reloj } = motor(on, { escrituraFalla: true })
   await expect(medir($, reloj, ['rateLimits'])).resolves.toBeDefined()
+})
+
+test('sin HOME ni USERPROFILE no escribe nada (ni «undefined/.claude/jev»)', async ($, on) => {
+  const { escritos, renombres, reloj } = motor(on, { sinCasa: true })
+  await medir($, reloj, ['rateLimits'])
+  expect(escritos).toEqual([])
+  expect(renombres).toEqual([])
 })

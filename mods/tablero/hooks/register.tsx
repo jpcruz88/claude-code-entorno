@@ -204,7 +204,10 @@ const escribirLimites = ($: EngineInterface, cupos: readonly CupoMotor[], forzar
     const ahora = await $.clock.now()
     if (!forzar && ahora - ultimaEscrituraLimites < 60_000) return
     ultimaEscrituraLimites = ahora
-    const carpeta = `${await casa($)}/.claude/jev`
+    const hogar = await casa($)
+    if (!hogar) return
+    // `$.fs.write` crea las carpetas que falten, así que ~/.claude/jev no necesita mkdir.
+    const carpeta = `${hogar}/.claude/jev`
     const previo = await $.fs.read(`${carpeta}/limites.json`).catch(() => null)
     const texto = mezclarLimites(previo, cupos, Math.floor(ahora / 1000))
     if (texto === null) return
@@ -836,9 +839,9 @@ export const register: Register = (on, options) => {
     const u = await $.session.usage().catch(() => null)
     // A resumed session has a fill to draw already: its compaction window is read now, not at its first
     // measurement. Any other start forgets the last reading (the setting may have changed) for that one to read.
-    if (u) void escribirLimites($, u.rateLimits, true)
     const resumedWindow = u && u.context.tokens !== undefined && u.context.window > 0 ? u.context.window : 0
     if (u) {
+      void escribirLimites($, u.rateLimits, true)
       await update($, usage, x => ({
         ...normalize(DEFAULT_USAGE, x),
         pct: u.context.percent ?? null,
