@@ -1,9 +1,9 @@
 # Security
 
-Tablero no escribe archivos, no usa la red y no lanza procesos. Solo lee estos archivos, cada uno con un tope de 2 000 000 de caracteres (lo que pase del tope se trata como «sin dato»):
+Tablero no usa la red y no lanza procesos. Solo escribe `~/.claude/jev/limites.json` (con el tablero activo lo escribe el tablero (como mucho una vez por minuto, o cuando cambia un cupo); sin él, la statusline) y solo lee estos archivos, cada uno con un tope de 2 000 000 de caracteres (lo que pase del tope se trata como «sin dato»):
 
 - `~/.claude/jev/decisiones.jsonl`: las decisiones de Jev de la sesión.
-- `~/.claude/jev/limites.json`: el uso de la cuenta, para el tope.
+- `~/.claude/jev/limites.json`: el uso de la cuenta, para el tope (el mismo archivo que escribe).
 - `~/.claude/al-dia/resultado.json`: lo que actualizó la revisión «Al día».
 - `.git/HEAD` de la carpeta de trabajo, o el `HEAD` del gitdir de un worktree, para mostrar la rama.
 

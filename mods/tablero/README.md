@@ -34,7 +34,7 @@ Qué lee, qué lanza y qué escribe. Cada fuente se apaga con la opción `extras
   Cada lectura de archivo tiene un tope de 2 000 000 de caracteres.
 - **Lanza:** `git diff --shortstat` y `git rev-list` cada 30 s, `gh pr checks` cada minuto si hay PR, y `herdr agent get <destino>` cuando la sesión envía algo por herdr (tope de 2 s). Cada uno con tope de tiempo.
 - **Red:** `https://status.claude.com/api/v2/status.json` cada 5 min.
-- **Escribe:** su propio `~/.claude/tablero/sesiones/<sesión>.json`, con su estado y el fin de su último turno, para las demás sesiones y el presupuesto, y `~/.claude/tablero/conversaciones/<sesión>.json` con sus últimos 20 envíos a otras sesiones.
+- **Escribe:** `~/.claude/jev/limites.json` (el uso de la cuenta, como mucho una vez por minuto o cuando cambia un cupo), su propio `~/.claude/tablero/sesiones/<sesión>.json`, con su estado y el fin de su último turno, para las demás sesiones y el presupuesto, y `~/.claude/tablero/conversaciones/<sesión>.json` con sus últimos 20 envíos a otras sesiones.
 
 ## Instalar
 
@@ -104,7 +104,7 @@ Antes de lanzar un subagente, el guardián calcula un **tope** de modelo y de es
 
 El uso es **de la cuenta**, no de la sesión. Si tienes varios proyectos abiertos, todos usan el mismo dato, y el tope se recalcula en cada subagente.
 
-**El archivo `~/.claude/jev/limites.json`.** La statusline lo escribe en cada redibujo, de forma atómica, con el uso y la hora de reinicio de la ventana de 5 horas y de la semana. Su forma es:
+**El archivo `~/.claude/jev/limites.json`.** Con el tablero activo lo escribe el tablero (como mucho una vez por minuto, o cuando cambia un cupo); sin él, la statusline. Se escribe de forma atómica, con el uso y la hora de reinicio de la ventana de 5 horas y de la semana. Su forma es:
 
 ```text
 {"actualizado": <epoch s>, "five_hour": {"usado": n, "reinicio": <epoch s>}, "seven_day": {"usado": n, "reinicio": <epoch s>}}
@@ -161,7 +161,7 @@ En cualquier otro caso, `xhigh` baja a `high` o a lo que marque su escalón. Si 
 
 **La fila usa los valores por defecto.** El mod no lee `~/.claude/jev/config.json`: calcula la fila con los valores de `DEFAULTS_LIMITES`. Si cambias `limites`, el tope real del guardián puede no coincidir con lo que muestra la fila (el ritmo, el corte y `xhigh ok`).
 
-**Quién escribe el dato.** `limites.json` lo escribe la línea de estado de este repo (`claude/statusline.sh`). Quien use otra línea de estado no tendrá topes ni fila de ritmo.
+**Quién escribe el dato.** `limites.json`: con el tablero activo lo escribe el tablero (como mucho una vez por minuto, o cuando cambia un cupo); sin él, la statusline de este repo (`claude/statusline.sh`). Sin tablero y con otra línea de estado, no hay topes ni fila de ritmo.
 
 **Configuración.** La clave `limites` de `~/.claude/jev/config.json` cambia los valores. Es opcional: sin ella, se usan los de `DEFAULTS_LIMITES` en `claude/hooks/jev_limites.py`. Si cambias una lista, reemplaza la lista entera. Ejemplo:
 

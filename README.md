@@ -464,8 +464,9 @@ Windows: `winget install jqlang.jq`) y `git` para la rama. Todos los cálculos l
 hace `jq`, así que no depende de `bc`, de `date -r` (que solo existe en Mac) ni
 del idioma del sistema: los días salen en español siempre.
 
-Además, la línea de estado guarda el uso de la cuenta (ventana de 5 horas y semana,
-con su reinicio) en `~/.claude/jev/limites.json`. Jev lo usa para los topes de
+Además, el uso de la cuenta (ventana de 5 horas y semana, con su reinicio) se guarda
+en `~/.claude/jev/limites.json`: con el tablero activo lo escribe el tablero (como mucho
+una vez por minuto, o cuando cambia un cupo); sin él, la línea de estado. Jev lo usa para los topes de
 modelo y esfuerzo de los subagentes; ver «Tope por uso de la cuenta» en
 `docs/GUIA-DE-USO.md`.
 

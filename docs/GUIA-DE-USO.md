@@ -117,10 +117,11 @@ uso antes del viernes. El tope **solo baja** el modelo o el esfuerzo con
 El uso es **de la cuenta**, no de la sesión. Si tienes varios proyectos abiertos,
 todos ven el mismo dato, y el tope se recalcula en cada subagente.
 
-**El archivo `~/.claude/jev/limites.json`.** La línea de estado lo escribe en cada
-redibujo, de forma atómica, con el uso y la hora de reinicio de la ventana de 5 horas
+**El archivo `~/.claude/jev/limites.json`.** Con el tablero activo lo escribe el tablero
+(como mucho una vez por minuto, o cuando cambia un cupo); sin él, la línea de estado. Se
+escribe de forma atómica, con el uso y la hora de reinicio de la ventana de 5 horas
 y de la semana. Sin el archivo, con JSON roto, o con un dato de más de 6 horas, no
-hay tope. Tampoco lo hay si la línea de estado no recibe datos de suscripción, como
+hay tope. Tampoco lo hay si no llegan datos de suscripción, como
 ocurre con una clave de API. Un dato que falta nunca se inventa.
 
 **Ritmo semanal.** El ritmo ideal sube en línea recta desde 0 % al inicio de la
