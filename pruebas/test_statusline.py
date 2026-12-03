@@ -412,6 +412,24 @@ class LineaParaTablero(unittest.TestCase):
         self.assertTrue((self.home / ".claude" / "jev" / "limites.json").exists())
         self.assertTrue((self.linea / "abc.json").exists())
 
+    def test_enabledplugins_raro_cuenta_como_sin_tablero(self):
+        """Una lista o un texto en enabledPlugins no debe tirar toda la línea."""
+        for raro in ([], "x", 5):
+            with self.subTest(enabledPlugins=raro):
+                home = self.home / ("h%s" % type(raro).__name__)
+                ajustes = home / ".claude" / "settings.json"
+                ajustes.parent.mkdir(parents=True, exist_ok=True)
+                ajustes.write_text(json.dumps({"enabledPlugins": raro}), encoding="utf-8")
+                datos = dict(self.ENTRADA, rate_limits={"five_hour": {"used_percentage": 10, "resets_at": 1900000000}})
+                env = dict(os.environ, TZ="UTC", HOME=str(home))
+                r = subprocess.run([BASH, str(SCRIPT)], input=json.dumps(datos).encode("utf-8"),
+                                   stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, timeout=120)
+                salida = ANSI.sub("", r.stdout.decode("utf-8"))
+                self.assertEqual(r.returncode, 0)
+                self.assertNotIn("no pude leer", salida)
+                self.assertTrue((home / ".claude" / "tablero" / "linea" / "abc.json").exists())
+                self.assertTrue((home / ".claude" / "jev" / "limites.json").exists())
+
     def test_imprime_sin_tablero(self):
         self.con_tablero(False)
         codigo, salida = correr(self.ENTRADA, home=self.home)

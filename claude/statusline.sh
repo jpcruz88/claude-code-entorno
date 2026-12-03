@@ -126,7 +126,7 @@ datos=$("${vigilante[@]}" "$JQ" -r --rawfile previo "$previo" --rawfile ajustes 
         else null end)
      } | tojson) as $linea
   | ((try ($ajustes | fromjson) catch null)
-     | if type == "object" and .enabledPlugins["tablero@claude-code-entorno"] == true
+     | if (try (type == "object" and .enabledPlugins["tablero@claude-code-entorno"] == true) catch false)
        then "1" else "" end) as $tablero
   | {
       modelo: (.model.display_name // "?"),
