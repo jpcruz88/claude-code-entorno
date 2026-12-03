@@ -53,7 +53,8 @@ def correr(datos, home=None, **entorno):
         if home is None:
             propio = tempfile.TemporaryDirectory()
             home = propio.name
-        env = dict(os.environ, TZ="UTC", HOME=str(home), **entorno)
+        env = dict(os.environ, TZ="UTC", HOME=str(home))
+        env.update(entorno)  # entorno_sin_jq() trae su propio HOME
         entrada = datos if isinstance(datos, str) else json.dumps(datos)
         r = subprocess.run([BASH, str(SCRIPT)], input=entrada.encode("utf-8"),
                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, timeout=30)

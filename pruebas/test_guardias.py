@@ -72,7 +72,9 @@ class Guardias(unittest.TestCase):
                     self.assertEqual(obtenido, esperado)
 
     def test_dos_bloqueos_un_deny(self):
-        comando = "pkill -f node; claude --model %s" % MAS_CAPAZ
+        # `kill -9 -1` lo bloquea guard-kill en toda plataforma; `pkill -f node` solo si
+        # pgrep encuentra procesos de sistema (en Linux sin node en marcha pasa).
+        comando = "kill -9 -1; claude --model %s" % MAS_CAPAZ
         motivo_kill = json.loads(correr(HOOKS / "guard-kill.py", bash(comando))
                                  )["hookSpecificOutput"]["permissionDecisionReason"]
         motivo_fable = json.loads(correr(HOOKS / "guard-fable.py", bash(comando))
