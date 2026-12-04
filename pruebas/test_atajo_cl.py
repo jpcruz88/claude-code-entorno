@@ -84,6 +84,16 @@ class AtajoUnix(Base):
         self.assertEqual(r.stdout.decode().strip(),
                          "ARGS: --dangerously-skip-permissions --resume abc")
 
+    def test_cl_arranca_en_el_modelo_del_tope(self):
+        """Por encima del ritmo, aviso-modelo.py --arranque dice el modelo y cl lo pasa."""
+        self.correr()
+        hook = self.home / ".claude" / "hooks" / "aviso-modelo.py"
+        hook.parent.mkdir(parents=True, exist_ok=True)
+        hook.write_text("print('sonnet medium')\n", encoding="utf-8")
+        r = subprocess.run([str(self.destino), "-c"], env=self.env, stdout=subprocess.PIPE, timeout=30)
+        self.assertEqual(r.stdout.decode().strip(),
+                         "ARGS: --dangerously-skip-permissions --model sonnet --effort medium -c")
+
     def test_avisa_si_local_bin_no_esta_en_el_path(self):
         self.env["PATH"] = os.pathsep.join([str(self.bin), "/usr/bin", "/bin"])
         salida = self.correr()

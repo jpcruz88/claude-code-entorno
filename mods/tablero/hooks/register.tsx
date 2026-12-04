@@ -7,7 +7,7 @@ import { etiquetaCaveman } from './caveman'
 import { COLOR_PEZ, aBase64, animada, avanzarPecera, cuadroPecera, pecesDe, type Nadador } from './pecera'
 import { filasAduana, vigente as aduanaVigente } from './aduana'
 import { textoCache } from './cache'
-import { acumularPorModelo, avisoGasto, gastoDelDia, gastoPorModelo, porHora, textoPorModelo } from './gasto-dia'
+import { acumularPorModelo, alarmaEsfuerzo, avisoGasto, gastoDelDia, gastoPorModelo, porHora, textoPorModelo } from './gasto-dia'
 import { siguienteModo, type Modo } from './caveman'
 import { leerLinea } from './linea-sesion'
 import type { EstadoAduana, Extra, Fuentes } from '../types'
@@ -1512,6 +1512,7 @@ export const register: Register = (on, options) => {
     const trabajoMs = extraNow.trabajoMs + (m.isRunning && t.startedAt > 0 ? Math.max(0, now - t.startedAt) : 0)
     const porHoraNow = u.costUsd !== null ? porHora(u.costUsd, trabajoMs) : null
     const avisoGastoNow = avisoGasto(modelName, m.effort, porHoraNow, cfg.avisoPorHora)
+    const alarmaNow = alarmaEsfuerzo(modelName, m.effort)
     const hoyNow = cfg.extras.has('presupuesto') && cfg.presupuestoDiario > 0 && u.costUsd !== null && extraNow.dia
       ? gastoDelDia({ id: lineaNow?.session_id ?? '', costo: u.costUsd, base: extraNow.base, dia: extraNow.dia }, otrasNow, extraNow.dia)
       : null
@@ -1548,6 +1549,11 @@ export const register: Register = (on, options) => {
         <Box flexDirection="column" width={w}>
           <Text weight="semibold">Sesión</Text>
           <Box flexDirection="column" paddingLeft={2}>
+            {alarmaNow ? (
+              <Text wrap="truncate" color={C.warn} weight="bold">
+                {alarmaNow}
+              </Text>
+            ) : null}
             <Text wrap="truncate">
               {etq('Modelo')}
               {trozos(

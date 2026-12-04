@@ -71,3 +71,10 @@ export const textoPorModelo = (filas: { clave: string; usd: number }[]): string 
   const total = filas.reduce((s, f) => s + f.usd, 0)
   return filas.map(f => `${f.clave} ${fmtUsd(f.usd)} (${Math.round((f.usd / total) * 100)} %)`).join(' · ')
 }
+
+/**
+ * Alarma llamativa cuando la sesión principal usa esfuerzo xhigh o max, para que la persona lo baje con /effort.
+ * Sale aunque el gasto por hora aún sea bajo: un turno en xhigh ya gasta varias veces más.
+ */
+export const alarmaEsfuerzo = (modelo: string, esfuerzo: string | null | undefined): string | null =>
+  esfuerzo === 'xhigh' || esfuerzo === 'max' ? `🚨 EXTRA HIGH · ${modelo} · ${esfuerzo} · bájalo con /effort medium` : null

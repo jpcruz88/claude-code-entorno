@@ -146,6 +146,22 @@
             "command": "python3 ~/.claude/hooks/jev-sesion.py",
             "timeout": 15,
             "async": true
+          },
+          {
+            "type": "command",
+            "command": "python3 ~/.claude/hooks/aviso-modelo.py",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PreModelSwitch": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ~/.claude/hooks/aviso-modelo.py",
+            "timeout": 5
           }
         ]
       }

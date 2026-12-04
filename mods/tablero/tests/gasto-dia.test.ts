@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 import type { RegistroSesion } from '../types'
-import { acumularPorModelo, avisoGasto, gastoDelDia, gastoPorModelo, porHora, textoPorModelo } from '../hooks/gasto-dia'
+import { acumularPorModelo, alarmaEsfuerzo, avisoGasto, gastoDelDia, gastoPorModelo, porHora, textoPorModelo } from '../hooks/gasto-dia'
 import { pronosticoCupo } from '../hooks/uso'
 
 const reg = (id: string, costo: number, base: number, dia: string): RegistroSesion => ({
@@ -104,4 +104,13 @@ test('por modelo: sin modelo conocido todavía no se carga nada ni se pierde lo 
   expect(acumularPorModelo(null, { dia: '2026-12-02', costo: 5, base: 2, clave: null })).toEqual({})
   const prev = { dia: '2026-12-02', costo: 5, porModelo: { 'Opus 5.5 · xhigh': 3 } }
   expect(acumularPorModelo(prev, { dia: '2026-12-02', costo: 6, base: 2, clave: null })).toEqual({ 'Opus 5.5 · xhigh': 3 })
+})
+
+test('alarma: xhigh y max avisan con modelo, esfuerzo y cómo bajarlo', () => {
+  expect(alarmaEsfuerzo('Opus 5.5', 'xhigh')).toBe('🚨 EXTRA HIGH · Opus 5.5 · xhigh · bájalo con /effort medium')
+  expect(alarmaEsfuerzo('Opus 5.5', 'max')).toBe('🚨 EXTRA HIGH · Opus 5.5 · max · bájalo con /effort medium')
+})
+
+test('alarma: otros esfuerzos no avisan', () => {
+  for (const e of ['low', 'medium', 'high', '', null, undefined]) expect(alarmaEsfuerzo('Opus 5.5', e)).toBeNull()
 })

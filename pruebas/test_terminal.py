@@ -265,6 +265,25 @@ class ClaudeReanudado(unittest.TestCase):
                       "-r abc --permission-mode plan", "--resume abc -p hola"):
             self.assertEqual(self.claude("zsh", forma), "ARGS:" + forma, forma)
 
+    def con_tope(self):
+        hook = self.home / ".claude" / "hooks" / "aviso-modelo.py"
+        hook.parent.mkdir(parents=True)
+        hook.write_text("print('sonnet medium')\n", encoding="utf-8")
+
+    def test_por_encima_del_ritmo_arranca_en_el_modelo_del_tope(self):
+        self.con_tope()
+        for shell in ("zsh", "bash"):
+            self.assertEqual(self.claude(shell, "-c"),
+                             "ARGS:--dangerously-skip-permissions --model sonnet --effort medium -c", shell)
+            self.assertEqual(self.claude(shell, "", activo=False), "ARGS:--model sonnet --effort medium",
+                             shell)
+
+    def test_sin_respuesta_del_tope_no_cambia_nada(self):
+        hook = self.home / ".claude" / "hooks" / "aviso-modelo.py"
+        hook.parent.mkdir(parents=True)
+        hook.write_text("pass\n", encoding="utf-8")
+        self.assertEqual(self.claude("zsh", "-c"), "ARGS:--dangerously-skip-permissions -c")
+
     def test_una_sesion_nueva_queda_igual(self):
         for forma in ("", "-p hola", "mcp list"):
             self.assertEqual(self.claude("zsh", forma), "ARGS:" + forma, forma)
