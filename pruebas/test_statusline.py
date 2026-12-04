@@ -402,8 +402,38 @@ class LineaParaTablero(unittest.TestCase):
         codigo, salida = correr(datos, home=self.home)
         self.assertEqual(codigo, 0)
         self.assertEqual(salida, "")
-        self.assertFalse((self.home / ".claude" / "jev" / "limites.json").exists())
         self.assertTrue((self.linea / "abc.json").exists())
+
+    def limites_previo(self, hace_s):
+        ruta = self.home / ".claude" / "jev" / "limites.json"
+        ruta.parent.mkdir(parents=True, exist_ok=True)
+        self.actualizado_previo = int(time.time() - hace_s)
+        ruta.write_text(json.dumps({"actualizado": self.actualizado_previo,
+                                    "five_hour": {"usado": 77, "reinicio": 1900000000}}),
+                        encoding="utf-8")
+        return ruta
+
+    def test_con_tablero_no_toca_limites_recientes(self):
+        """El tablero lo escribe como mucho una vez por minuto: uno reciente se deja."""
+        self.con_tablero(True)
+        ruta = self.limites_previo(60)
+        datos = dict(self.ENTRADA, rate_limits={"five_hour": {"used_percentage": 10, "resets_at": 1900000000}})
+        correr(datos, home=self.home)
+        self.assertEqual(json.loads(ruta.read_text(encoding="utf-8"))["actualizado"], self.actualizado_previo)
+
+    def test_con_tablero_reescribe_limites_viejos(self):
+        """Las sesiones con un tablero antiguo no lo escriben: si lleva 10 min sin cambiar, lo escribe la statusline."""
+        self.con_tablero(True)
+        ruta = self.limites_previo(11 * 60)
+        datos = dict(self.ENTRADA, rate_limits={"five_hour": {"used_percentage": 10, "resets_at": 1900000000}})
+        correr(datos, home=self.home)
+        self.assertGreater(json.loads(ruta.read_text(encoding="utf-8"))["actualizado"], self.actualizado_previo)
+
+    def test_con_tablero_escribe_limites_si_no_hay(self):
+        self.con_tablero(True)
+        datos = dict(self.ENTRADA, rate_limits={"five_hour": {"used_percentage": 10, "resets_at": 1900000000}})
+        correr(datos, home=self.home)
+        self.assertTrue((self.home / ".claude" / "jev" / "limites.json").exists())
 
     def test_sin_tablero_escribe_limites(self):
         self.con_tablero(False)
@@ -537,6 +567,10 @@ class ProgramasLanzados(unittest.TestCase):
         self.assertEqual(llamadas["git"], 0, llamadas)
 
     def test_con_tablero_un_jq_y_un_mv(self):
+        # Con un limites.json reciente, solo se escribe la línea del tablero.
+        jev = self.home / ".claude" / "jev"
+        jev.mkdir(parents=True)
+        (jev / "limites.json").write_text(json.dumps({"actualizado": int(time.time())}), encoding="utf-8")
         self.correr(tablero=True)
         llamadas = self.llamadas()
         self.assertEqual(llamadas["jq"], 1, llamadas)

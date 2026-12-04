@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.11.0 (tablero)
+
+- **Alarma de esfuerzo:** con la sesión principal en `xhigh` o `max`, la sección Sesión empieza con una fila roja en negrita: «🚨 EXTRA HIGH · Opus 5.5 · xhigh · bájalo con /effort medium». Sale aunque el gasto por hora todavía sea bajo.
+
 ## 1.10.0 (tablero)
 
 - **Cuentas de organización:** el plugin de seguridad de la organización se salta los hooks `classic.*`, `prompt.compose` y `session.append` de los mods de usuario. Antes el tablero perdía el modo de permisos y las reglas de `plan_progress`.

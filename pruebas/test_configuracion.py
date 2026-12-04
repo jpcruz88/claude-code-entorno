@@ -41,6 +41,12 @@ class AjustesBase(unittest.TestCase):
         # Un modelo mayor por omisión gasta varias veces más en cada sesión nueva.
         self.assertEqual(self.ajustes["model"], "sonnet")
 
+    def test_avisa_del_modelo_en_cada_mensaje_y_frena_model(self):
+        for evento in ("UserPromptSubmit", "PreModelSwitch"):
+            comandos = [h["command"] for g in self.ajustes["hooks"].get(evento, []) for h in g["hooks"]]
+            with self.subTest(evento=evento):
+                self.assertTrue(any("aviso-modelo.py" in c for c in comandos))
+
     def test_avisa_del_modelo_al_arrancar_y_reanudar(self):
         for origen in ("startup", "resume"):
             comandos = [h["command"] for g in self.ajustes["hooks"]["SessionStart"]

@@ -2,4 +2,12 @@
 # Atajo `cl`: arranca Claude Code sin pedir permisos (--dangerously-skip-permissions).
 # El instalador lo copia a ~/.local/bin, así funciona en cualquier shell.
 # En Windows es una función de tu perfil de PowerShell (ver instalar_comun.py).
+#
+# Por encima del ritmo semanal, ~/.claude/hooks/aviso-modelo.py --arranque responde
+# «modelo esfuerzo» (como mucho sonnet medium) y Claude arranca así. Con
+# CLAUDE_SIN_TOPE=1, con --model o --effort, o sin dato de uso, no cambia nada.
+tope=$(python3 "$HOME/.claude/hooks/aviso-modelo.py" --arranque "$@" </dev/null) || tope=""
+case "$tope" in
+  *" "*) set -- --model "${tope% *}" --effort "${tope#* }" "$@" ;;
+esac
 exec claude --dangerously-skip-permissions "$@"

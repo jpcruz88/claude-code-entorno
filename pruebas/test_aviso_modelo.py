@@ -8,6 +8,7 @@ import json
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -37,6 +38,13 @@ class ConCarpeta(unittest.TestCase):
     def ajustes(self, datos):
         (self.home / ".claude").mkdir(exist_ok=True)
         (self.home / ".claude" / "settings.json").write_text(json.dumps(datos), encoding="utf-8")
+
+    def limites(self, five_hour):
+        carpeta = self.home / ".claude" / "jev"
+        carpeta.mkdir(parents=True, exist_ok=True)
+        (carpeta / "limites.json").write_text(json.dumps({
+            "actualizado": time.time(),
+            "five_hour": {"usado": five_hour, "reinicio": time.time() + 3600}}), encoding="utf-8")
 
     def transcripcion(self, *lineas):
         ruta = self.home / "t.jsonl"
@@ -124,6 +132,118 @@ class ProveedorExterno(ConCarpeta):
     def test_url_de_anthropic_si_avisa(self):
         env = {"ANTHROPIC_BASE_URL": "https://api.anthropic.com"}
         self.assertIn("Opus", self.aviso(env=env, model="claude-opus-5-5"))
+
+
+class EnCadaMensaje(ConCarpeta):
+    """UserPromptSubmit: avisa en las sesiones ya abiertas, sin reiniciarlas."""
+
+    def mensaje(self, modelo="claude-opus-5-5", env=None, **entrada):
+        ruta = self.transcripcion({"type": "assistant", "effort": "high",
+                                   "message": {"model": modelo, "usage": {"output_tokens": 1}}})
+        datos = {"hook_event_name": "UserPromptSubmit", "prompt": "hola", "transcript_path": ruta}
+        datos.update(entrada)
+        salida = am.main(datos, self.home, env or {})
+        return salida["systemMessage"] if salida else ""
+
+    def test_xhigh_avisa_llamativo(self):
+        texto = self.mensaje(env={"CLAUDE_EFFORT": "xhigh"})
+        self.assertIn("EXTRA HIGH", texto)
+        self.assertIn("Opus 5.5", texto)
+        self.assertIn("/effort", texto)
+
+    def test_primer_mensaje_sin_respuestas_previas_avisa_igual(self):
+        datos = {"hook_event_name": "UserPromptSubmit", "prompt": "hola",
+                 "transcript_path": self.transcripcion()}
+        salida = am.main(datos, self.home, {"CLAUDE_EFFORT": "xhigh"})
+        self.assertIn("EXTRA HIGH", salida["systemMessage"])
+
+    def test_esfuerzo_de_la_entrada(self):
+        self.assertIn("EXTRA HIGH", self.mensaje(effort={"level": "xhigh"}))
+
+    def test_sonnet_medium_no_avisa(self):
+        self.assertEqual(self.mensaje("claude-sonnet-5-5", env={"CLAUDE_EFFORT": "medium"}), "")
+
+    def test_opus_high_sin_dato_de_uso_no_avisa_cada_vez(self):
+        self.assertEqual(self.mensaje(env={"CLAUDE_EFFORT": "high"}), "")
+
+    def test_por_encima_del_ritmo_avisa_aunque_no_sea_xhigh(self):
+        self.limites(five_hour=90)
+        texto = self.mensaje("claude-sonnet-5-5", env={"CLAUDE_EFFORT": "medium"})
+        self.assertIn("ritmo", texto)
+        self.assertIn("haiku", texto)
+
+    def test_subagente_no_avisa(self):
+        self.assertEqual(self.mensaje(env={"CLAUDE_EFFORT": "xhigh"}, agent_id="a1"), "")
+
+    def test_proveedor_externo_no_avisa(self):
+        env = {"CLAUDE_EFFORT": "xhigh", "ANTHROPIC_BASE_URL": "https://api.deepseek.com/anthropic"}
+        self.assertEqual(self.mensaje("deepseek-flash", env=env), "")
+
+
+class CambioDeModelo(ConCarpeta):
+    """PreModelSwitch: por encima del ritmo semanal, /model no sube por encima del tope."""
+
+    def cambio(self, pedido, env=None):
+        datos = {"hook_event_name": "PreModelSwitch", "requested_model": pedido, "source": "command"}
+        return am.main(datos, self.home, env or {})
+
+    def test_por_encima_del_ritmo_rechaza_opus(self):
+        self.limites(five_hour=90)
+        salida = self.cambio("opus")["hookSpecificOutput"]
+        self.assertEqual(salida["permissionDecision"], "deny")
+        self.assertIn("haiku", salida["permissionDecisionReason"])
+        self.assertIn("CLAUDE_SIN_TOPE", salida["permissionDecisionReason"])
+
+    def test_deja_bajar(self):
+        self.limites(five_hour=90)
+        self.assertIsNone(self.cambio("haiku"))
+
+    def test_sin_dato_de_uso_no_bloquea(self):
+        self.assertIsNone(self.cambio("opus"))
+
+    def test_con_la_variable_no_bloquea(self):
+        self.limites(five_hour=90)
+        self.assertIsNone(self.cambio("opus", env={"CLAUDE_SIN_TOPE": "1"}))
+
+    def test_por_omision_no_bloquea(self):
+        self.limites(five_hour=90)
+        self.assertIsNone(self.cambio(None))
+
+
+class Arranque(ConCarpeta):
+    """--arranque: qué modelo y esfuerzo poner al lanzar claude, cl o herdr."""
+
+    def arranque(self, *args, env=None):
+        return am.arranque(list(args), self.home, env or {})
+
+    def test_por_encima_del_ritmo_baja_a_lo_que_permite_el_tope(self):
+        self.limites(five_hour=90)  # tope haiku · medium
+        self.assertEqual(self.arranque("-c"), ("haiku", "medium"))
+
+    def test_nunca_pasa_de_sonnet_medium(self):
+        self.limites(five_hour=70)  # tope opus · medium
+        self.assertEqual(self.arranque(), ("sonnet", "medium"))
+
+    def test_sin_dato_de_uso_no_cambia_nada(self):
+        self.assertIsNone(self.arranque("-c"))
+
+    def test_respeta_lo_que_pide_el_usuario(self):
+        self.limites(five_hour=90)
+        for args in (["--model", "opus"], ["--effort=high"], ["-p", "hola"], ["mcp", "list"]):
+            with self.subTest(args=args):
+                self.assertIsNone(self.arranque(*args))
+
+    def test_con_la_variable_no_cambia_nada(self):
+        self.limites(five_hour=90)
+        self.assertIsNone(self.arranque("-c", env={"CLAUDE_SIN_TOPE": "1"}))
+
+    def test_por_consola_imprime_modelo_y_esfuerzo(self):
+        self.limites(five_hour=90)
+        r = subprocess.run([sys.executable, str(HOOK), "--arranque", "-c"], capture_output=True,
+                           text=True, env={"HOME": str(self.home)}, stdin=subprocess.DEVNULL,
+                           timeout=30)
+        self.assertEqual((r.returncode, r.stdout.strip()), (0, "haiku medium"))
+        self.assertIn("CLAUDE_SIN_TOPE", r.stderr)
 
 
 class Otros(ConCarpeta):

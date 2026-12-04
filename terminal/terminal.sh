@@ -11,7 +11,8 @@
 #   bat <archivo>  muestra un archivo con colores, con el tema de VS Code
 #   claude         con CLAUDE_RESUME_SALTAR_PERMISOS=1, `claude --resume/-r/--continue/-c`
 #                  añade --dangerously-skip-permissions (herdr reanuda así tus sesiones).
-#                  Apagada por omisión; una sesión nueva y -p no se tocan.
+#                  Apagada por omisión; una sesión nueva y -p no se tocan. Por encima del
+#                  ritmo semanal arranca en sonnet medium o menos (CLAUDE_SIN_TOPE=1 lo salta).
 #
 # No cambia ls ni cat: Claude Code y los scripts los usan y esperan su salida de siempre.
 
@@ -48,24 +49,32 @@ if [ "$_cce_shell" = zsh ] && command -v atuin >/dev/null 2>&1; then
 fi
 
 # herdr reanuda cada sesión escribiendo `claude --resume <id>` en la terminal del panel, sin
-# opciones. Con la variable activa, la función añade --dangerously-skip-permissions a esas
-# reanudaciones. No añade nada si ya pasaste --dangerously-skip-permissions, --permission-mode
-# o -p/--print.
-if [ "${CLAUDE_RESUME_SALTAR_PERMISOS:-}" = 1 ]; then
-  claude() {
-    local _a _reanuda=0 _ya=0
-    for _a in "$@"; do
-      case "$_a" in
-        --resume|--resume=*|-r|--continue|-c) _reanuda=1 ;;
-        --dangerously-skip-permissions|--permission-mode|--permission-mode=*|-p|--print) _ya=1 ;;
-      esac
-    done
-    if [ "$_reanuda" = 1 ] && [ "$_ya" = 0 ]; then
-      command claude --dangerously-skip-permissions "$@"
-    else
-      command claude "$@"
-    fi
-  }
-fi
+# opciones. Con CLAUDE_RESUME_SALTAR_PERMISOS=1, la función añade --dangerously-skip-permissions
+# a esas reanudaciones. No añade nada si ya pasaste --dangerously-skip-permissions,
+# --permission-mode o -p/--print.
+#
+# Tope de gasto: por encima del ritmo semanal, ~/.claude/hooks/aviso-modelo.py --arranque
+# responde «modelo esfuerzo» (como mucho sonnet medium) y Claude arranca así, también al
+# reanudar. Con CLAUDE_SIN_TOPE=1, con --model o --effort, o sin dato de uso, no cambia nada.
+claude() {
+  local _a _reanuda=0 _ya=0 _tope=""
+  if [ -f "$HOME/.claude/hooks/aviso-modelo.py" ]; then
+    _tope=$(command python3 "$HOME/.claude/hooks/aviso-modelo.py" --arranque "$@" </dev/null) || _tope=""
+  fi
+  case "$_tope" in
+    *" "*) set -- --model "${_tope% *}" --effort "${_tope#* }" "$@" ;;
+  esac
+  for _a in "$@"; do
+    case "$_a" in
+      --resume|--resume=*|-r|--continue|-c) _reanuda=1 ;;
+      --dangerously-skip-permissions|--permission-mode|--permission-mode=*|-p|--print) _ya=1 ;;
+    esac
+  done
+  if [ "${CLAUDE_RESUME_SALTAR_PERMISOS:-}" = 1 ] && [ "$_reanuda" = 1 ] && [ "$_ya" = 0 ]; then
+    command claude --dangerously-skip-permissions "$@"
+  else
+    command claude "$@"
+  fi
+}
 
 unset _cce_shell

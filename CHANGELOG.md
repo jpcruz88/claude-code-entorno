@@ -5,6 +5,12 @@ repo no tiene versiones numeradas: cada entrada es un cambio fechado.
 
 ## Sin publicar
 
+- Tope de gasto en la sesión principal (antes solo en los subagentes), con la misma regla de ritmo semanal de Jev:
+  - Hook `aviso-modelo.py` en cada mensaje (`UserPromptSubmit`): «🚨 EXTRA HIGH» si la sesión usa esfuerzo `xhigh` o `max`, y aviso si su modelo o esfuerzo pasan del tope. Funciona también en sesiones abiertas antes de instalarlo.
+  - `PreModelSwitch`: por encima del ritmo, `/model` no sube por encima del tope. `CLAUDE_SIN_TOPE=1` lo salta.
+  - Al arrancar o reanudar (`claude`, `claude -c`, `cl`, herdr): por encima del ritmo, Claude arranca en Sonnet medium o menos, salvo que pases `--model` o `--effort`.
+- Statusline: vuelve a escribir `~/.claude/jev/limites.json` si lleva más de 10 minutos sin cambiar, aunque el tablero esté activo. Las sesiones con un tablero anterior a 1.9 no lo escriben y el tope se quedaba con datos viejos.
+- tablero 1.11.0: fila roja «🚨 EXTRA HIGH» con esfuerzo `xhigh` o `max`.
 - Hook `aviso-modelo.py`: no avisa con un proveedor que no es Anthropic (`ANTHROPIC_BASE_URL` de `cl-ds`, `cl-go` o `cl-or`). Antes decía que `deepseek-flash` «gasta varias veces más que Sonnet».
 - tablero 1.10.0 y sound-notify 0.2.0: en cuentas de organización el plugin de seguridad de la organización se salta los hooks `classic.*`, `prompt.compose` y `session.append` de los mods de usuario. Ahora el modo de permisos se lee de `engine/mode` en `prompt.submit` (sin `classic.UserPromptSubmit`) y las reglas de planes del tablero viajan como `context` del prompt cuando `prompt.compose` no corre. Queda sin alternativa la detección del asesor del lado del servidor (`session.append`); está en el README del tablero.
 - Alias `cl-ds` (Mac, Linux y Windows): Claude Code contra la API de DeepSeek, pagando por uso, con `DEEPSEEK_API_KEY`. `opus` va a `deepseek-v4-pro` y `sonnet` y `haiku` a `deepseek-flash`. Como `cl-go` y `cl-or`, solo existe si la variable está definida; `claude` sigue usando la suscripción.

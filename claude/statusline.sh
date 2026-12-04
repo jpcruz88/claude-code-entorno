@@ -157,6 +157,10 @@ datos=$("${vigilante[@]}" "$JQ" -r --rawfile previo "$previo" --rawfile ajustes 
       s7_dia: num(.rate_limits.seven_day.resets_at | ep | if . == null then null else dia_hora end),
       hora: (now | localtime | "\(.[3] | dos):\(.[4] | dos)"),
       limites_json: $limites,
+      # Viejo: falta o lleva más de 10 min sin cambiar. Las sesiones con un tablero
+      # anterior a 1.9 no lo escriben, y el tope de Jev no debe quedarse sin dato.
+      limites_viejo: (if (($p.actualizado // 0) | type) == "number" and (now - ($p.actualizado // 0)) <= 600
+                      then "" else "1" end),
       sesion_id: (.session_id // "" | tostring),
       linea_json: $linea,
       tablero: $tablero
@@ -197,8 +201,9 @@ escribir_atomico() {
 }
 
 if [ -n "${HOME:-}" ]; then
-  # Con el tablero activo, limites.json lo escribe el tablero con los datos del motor.
-  [ -z "$tablero" ] && [ -n "$limites_json" ] \
+  # Con el tablero activo, limites.json lo escribe el tablero con los datos del motor,
+  # salvo que lleve más de 10 min sin cambiar (sesiones con un tablero anterior a 1.9).
+  { [ -z "$tablero" ] || [ -n "$limites_viejo" ]; } && [ -n "$limites_json" ] \
     && escribir_atomico "$HOME/.claude/jev" "$HOME/.claude/jev/limites.json" .limites "$limites_json"
   # Solo ids de letras, cifras, guion y guion bajo: nada de rutas.
   [[ "$sesion_id" =~ ^[A-Za-z0-9_-]+$ ]] \
