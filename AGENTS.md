@@ -49,6 +49,10 @@ ahora.
      clona o hace `git pull` en un repo aparte de este, sin editar nada y sin
      credenciales; si la carpeta ya existiera, conserva sus archivos sin
      seguimiento como `service.json`. Si no: `--sin-opencode-config`.
+   - ¿Dejo la línea de estado de abajo de Claude Code? En Windows de empresa cada
+     actualización lanza unos 7 procesos (≈5 s con antivirus) y el tablero ya muestra
+     lo mismo (cache, cupos, costo, PR). Si no: `--sin-statusline` / `-SinStatusline`
+     (quita solo la nuestra; si el usuario tiene otra, la respeta).
    - Solo en Mac: ¿pongo Stats (CPU, GPU, RAM y disco en la barra de menú)? Si no:
      `--sin-stats`.
    - Solo en Mac: ¿esta Mac se queda siempre encendida (una Mac mini, no un

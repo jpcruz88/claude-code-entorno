@@ -53,7 +53,7 @@ class InstaladoresPasanSusOpciones(unittest.TestCase):
     def test_instalar_ps1_pasa_sus_opciones(self):
         texto = (RAIZ / "instalar.ps1").read_text(encoding="utf-8-sig")
         for opcion in ("SinCodebaseMemory", "SinSkills", "SinMods", "SinOpencode",
-                       "SaltarAvisoPermisos"):
+                       "SaltarAvisoPermisos", "SinStatusline"):
             self.assertIn("if ($%s) { $argumentos += '--recordar=-%s' }" % (opcion, opcion), texto)
 
 

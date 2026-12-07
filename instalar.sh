@@ -52,6 +52,7 @@ SIN_PLUGINS_HERDR=0
 SIN_STATS=0
 SIN_TERMINAL=0
 SIN_OPENCODE=0
+SIN_STATUSLINE=0
 SIN_OPENCODE_CONFIG=0
 SIN_NVIM=0
 SERVIDOR=0
@@ -75,6 +76,7 @@ for arg in "$@"; do
     --sin-stats) SIN_STATS=1 ;;
     --sin-terminal) SIN_TERMINAL=1 ;;
     --sin-opencode) SIN_OPENCODE=1 ;;
+    --sin-statusline) SIN_STATUSLINE=1 ;;
     --sin-opencode-config) SIN_OPENCODE_CONFIG=1 ;;
     --sin-nvim) SIN_NVIM=1 ;;
     --servidor) SERVIDOR=1 ;;
@@ -508,6 +510,7 @@ args=(--plataforma unix --python-hooks python3)
 [ "$CON_GHOSTTY" = 1 ] && args+=(--ghostty)
 [ "$SIN_TERMINAL" = 1 ] && args+=(--sin-terminal)
 [ "$SIN_OPENCODE" = 1 ] && args+=(--sin-opencode)
+[ "$SIN_STATUSLINE" = 1 ] && args+=(--sin-statusline)
 [ "$SIN_OPENCODE_CONFIG" = 1 ] && args+=(--sin-opencode-config)
 [ "$SIN_NVIM" = 1 ] && args+=(--sin-nvim)
 # Las opciones elegidas, para que «Al día» reinstale igual cuando haya cambios en main.

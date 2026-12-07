@@ -5,6 +5,7 @@ repo no tiene versiones numeradas: cada entrada es un cambio fechado.
 
 ## Sin publicar
 
+- Opción `--sin-statusline` / `-SinStatusline` del instalador: no deja la línea de estado (el tablero 1.12 ya muestra cache, cupos, costo y PR). Quita solo la propia y respeta una ajena.
 - Rendimiento en Windows de empresa (cada proceso nuevo cuesta cerca de 1 s por los antivirus):
   - `claude/hooks/contexto-sesion.py`: un solo proceso por mensaje (y al abrir la sesión) para `caveman-activo.py`, `aviso-modelo.py` y `jev-sesion.py`, que eran tres. Jev en sombra solo se lanza (en segundo plano) si está encendido. El instalador retira esos tres hooks de `UserPromptSubmit` y `SessionStart` (`HOOKS_RETIRADOS_EN`); `aviso-modelo.py` sigue en `PreModelSwitch`.
   - `instalar.ps1`: los hooks llaman al `python.exe` real, no a `py -3` (el lanzador abre dos procesos por hook).

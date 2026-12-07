@@ -300,7 +300,7 @@ def respaldar(ruta):
 
 def aplicar(base_ruta, destino_ruta, plataforma="unix", python_hooks=None,
             sin_codebase_memory=False, scripts_disponibles=None, env_extra=None,
-            simular=False, salida=print, ajustes_extra=None):
+            simular=False, salida=print, ajustes_extra=None, sin_statusline=False):
     """Hace todo el trabajo y devuelve 0 si salió bien, 1 si hubo un error."""
     try:
         base = leer_json(base_ruta)
@@ -322,7 +322,14 @@ def aplicar(base_ruta, destino_ruta, plataforma="unix", python_hooks=None,
                                  scripts_disponibles)
     for clave, valor in (ajustes_extra or {}).items():  # opcionales (p. ej. del instalador)
         base.setdefault(clave, valor)
+    if sin_statusline:  # el tablero ya muestra lo mismo; en Windows de empresa cada línea cuesta ~7 procesos
+        base.pop("statusLine", None)
     resultado, cambios, avisos_fusion = fusionar(base, destino, env_extra)
+    propia = isinstance(resultado.get("statusLine"), dict) \
+        and "statusline.sh" in str(resultado["statusLine"].get("command", ""))
+    if sin_statusline and propia:
+        del resultado["statusLine"]
+        cambios.append("quita statusLine (--sin-statusline)")
     for a in avisos + avisos_fusion:
         salida("    aviso: " + a)
     if not cambios:
@@ -358,6 +365,8 @@ def main(argv=None):
                    help="variable para la sección env (solo si no existe)")
     p.add_argument("--saltar-aviso-permisos", action="store_true",
                    help="agrega skipDangerousModePermissionPrompt: true (quita un aviso de seguridad)")
+    p.add_argument("--sin-statusline", action="store_true",
+                   help="no deja la línea de estado (el tablero muestra lo mismo)")
     p.add_argument("--simular", action="store_true")
     a = p.parse_args(argv)
     env_extra = dict(x.split("=", 1) for x in a.env) if a.env else None
@@ -366,7 +375,7 @@ def main(argv=None):
     extra = {"skipDangerousModePermissionPrompt": True} if a.saltar_aviso_permisos else None
     return aplicar(a.base, os.path.expanduser(a.destino), a.plataforma, a.python_hooks,
                    a.sin_codebase_memory, disponibles, env_extra, a.simular,
-                   ajustes_extra=extra)
+                   ajustes_extra=extra, sin_statusline=a.sin_statusline)
 
 
 if __name__ == "__main__":
