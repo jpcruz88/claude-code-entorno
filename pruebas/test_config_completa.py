@@ -100,6 +100,14 @@ class ConfiguracionCompleta(unittest.TestCase):
             self.assertIn(comando, texto)
         self.assertIn("sugerir-comandos.md", self.filtros["reglas_permitidas"])
 
+    def test_regla_subagentes_rapidos(self):
+        """Medido en la sesión de informes: 354 subagentes en serie, con doble revisión por tarea
+        y Sonnet high, dejaban la sesión principal esperando horas. La regla lo evita."""
+        texto = (RAIZ / "claude" / "rules" / "subagentes-rapidos.md").read_text(encoding="utf-8")
+        for frase in ("una sola revisión", "lote", "sonnet", "medium", "en paralelo"):
+            self.assertIn(frase, texto)
+        self.assertIn("subagentes-rapidos.md", self.filtros["reglas_permitidas"])
+
     def test_herdr_espera_antes_de_avisar(self):
         """Un aviso solo si el agente sigue terminado o bloqueado 30 s después."""
         import tomllib

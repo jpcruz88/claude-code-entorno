@@ -5,6 +5,8 @@ repo no tiene versiones numeradas: cada entrada es un cambio fechado.
 
 ## Sin publicar
 
+- Regla nueva `subagentes-rapidos.md` (todos los proyectos): una sola revisión por lote de tareas, subagentes en Sonnet `medium` por omisión, tareas independientes en paralelo y sin bucles `sleep` esperando. Sale de medir una sesión de informes con 354 subagentes en serie que dejaron la sesión principal más de 2,5 h esperando.
+- `aviso-modelo.py` lee solo los últimos 2 MB del transcript: con una sesión de 214 MB pasó de 0,46 s a 0,03 s por mensaje.
 - Tope de gasto en la sesión principal (antes solo en los subagentes), con la misma regla de ritmo semanal de Jev:
   - Hook `aviso-modelo.py` en cada mensaje (`UserPromptSubmit`): «🚨 EXTRA HIGH» si la sesión usa esfuerzo `xhigh` o `max`, y aviso si su modelo o esfuerzo pasan del tope. Funciona también en sesiones abiertas antes de instalarlo.
   - `PreModelSwitch`: por encima del ritmo, `/model` no sube por encima del tope. `CLAUDE_SIN_TOPE=1` lo salta.
