@@ -12,9 +12,10 @@ en todos los proyectos:
   calidad por cada tarea. Agrupa las tareas en un lote (3 a 5, o las que toquen los mismos
   archivos) y haz una sola revisión al final del lote, que cubra especificación y calidad
   a la vez. Revisa por tarea solo si es de riesgo alto (seguridad, dinero, datos).
-- **Sonnet `medium` por omisión.** Implementadores y revisores van en `sonnet` con esfuerzo
-  `medium`. Sube a `high` solo con una causa concreta (arquitectura, error difícil) y
-  dilo en una línea. `xhigh` sigue las reglas de `modelo.md`.
+- **Sonnet `medium` por omisión** para implementación y revisión rutinarias: implementadores y
+  revisores van en `sonnet` con esfuerzo `medium`. Sube a `high` solo con una causa concreta y
+  dilo en una línea. Todo lo demás (causa raíz poco clara, arquitectura, riesgo alto, `xhigh`)
+  sigue `modelo.md`, que manda.
 - **Tareas independientes en paralelo.** Si no comparten archivos, lánzalas en el mismo
   mensaje; no las encadenes.
 - **No esperes con bucles `sleep`.** Lanza el subagente en segundo plano y deja que te

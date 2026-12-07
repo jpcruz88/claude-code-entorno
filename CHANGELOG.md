@@ -5,6 +5,7 @@ repo no tiene versiones numeradas: cada entrada es un cambio fechado.
 
 ## Sin publicar
 
+- `aviso-modelo.py`: si en los últimos 2 MB del transcript no hay respuestas (salidas de herramientas enormes), la ventana crece ×8 hasta encontrarlas, así el aviso «EXTRA HIGH» no se pierde. La regla `subagentes-rapidos.md` aclara que `modelo.md` manda en tareas de causa raíz, arquitectura o riesgo alto.
 - Regla nueva `subagentes-rapidos.md` (todos los proyectos): una sola revisión por lote de tareas, subagentes en Sonnet `medium` por omisión, tareas independientes en paralelo y sin bucles `sleep` esperando. Sale de medir una sesión de informes con 354 subagentes en serie que dejaron la sesión principal más de 2,5 h esperando.
 - `aviso-modelo.py` lee solo los últimos 2 MB del transcript: con una sesión de 214 MB pasó de 0,46 s a 0,03 s por mensaje.
 - Tope de gasto en la sesión principal (antes solo en los subagentes), con la misma regla de ritmo semanal de Jev:

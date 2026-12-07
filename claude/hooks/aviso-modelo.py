@@ -81,30 +81,41 @@ def _proveedor_externo(env):
 
 
 def _ultimo_de_transcripcion(ruta):
-    """(modelo, esfuerzo) de la última respuesta de la sesión principal."""
-    modelo = esfuerzo = None
+    """(modelo, esfuerzo) de la última respuesta de la sesión principal.
+
+    Lee el final del archivo (una sesión puede pesar 200 MB y esto corre en cada mensaje).
+    Si en esa ventana no hay respuestas, la agranda ×8 hasta leer el archivo entero."""
     try:
-        # Solo el final: una sesión puede pesar 200 MB y esto corre en cada mensaje.
         with open(ruta, "rb") as crudo:
-            crudo.seek(0, 2)
-            inicio = max(0, crudo.tell() - VENTANA_BYTES)
-            crudo.seek(inicio)
-            if inicio:
-                crudo.readline()  # descarta la línea cortada por la mitad
-            trozo = crudo.read().decode("utf-8", "replace")
-        for linea in trozo.splitlines():
-            try:
-                d = json.loads(linea)
-            except ValueError:
-                continue
-            if d.get("type") != "assistant" or d.get("isSidechain"):
-                continue
-            m = (d.get("message") or {}).get("model")
-            if m and m != "<synthetic>":
-                modelo = m
-            esfuerzo = d.get("effort") or esfuerzo
+            tamano = crudo.seek(0, 2)
+            ventana = VENTANA_BYTES
+            while True:
+                inicio = max(0, tamano - ventana)
+                crudo.seek(inicio)
+                if inicio:
+                    crudo.readline()  # descarta la línea cortada por la mitad
+                trozo = crudo.read().decode("utf-8", "replace")
+                modelo, esfuerzo = _ultimo_del_texto(trozo)
+                if modelo or esfuerzo or inicio == 0:
+                    return modelo, esfuerzo
+                ventana *= 8
     except (OSError, TypeError):
-        pass
+        return None, None
+
+
+def _ultimo_del_texto(trozo):
+    modelo = esfuerzo = None
+    for linea in trozo.splitlines():
+        try:
+            d = json.loads(linea)
+        except ValueError:
+            continue
+        if d.get("type") != "assistant" or d.get("isSidechain"):
+            continue
+        m = (d.get("message") or {}).get("model")
+        if m and m != "<synthetic>":
+            modelo = m
+        esfuerzo = d.get("effort") or esfuerzo
     return modelo, esfuerzo
 
 
