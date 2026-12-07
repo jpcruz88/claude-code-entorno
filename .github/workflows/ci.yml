@@ -89,11 +89,9 @@ jobs:
         shell: pwsh
         run: npm install -g @anthropic-ai/claude-code@2.1.335
 
-      - name: Pruebas de los mods en Windows (informativo)
-        # Hoy fallan en Windows pruebas del tablero que pasan en Linux. Este paso las
-        # muestra en cada PR sin romper el CI, hasta que se arreglen; entonces se quita
-        # el continue-on-error y pasa a ser obligatorio.
-        continue-on-error: true
+      - name: Pruebas de los mods (claude plugin test, Windows)
+        # Antes fallaban 22 pruebas del tablero solo en Windows (rutas con barra invertida
+        # y letra de unidad en los mocks); ya pasan y este paso es obligatorio.
         shell: bash
         run: |
           fallos=0

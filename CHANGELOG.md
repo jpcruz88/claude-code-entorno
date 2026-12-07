@@ -9,7 +9,7 @@ repo no tiene versiones numeradas: cada entrada es un cambio fechado.
   - `claude/hooks/contexto-sesion.py`: un solo proceso por mensaje (y al abrir la sesión) para `caveman-activo.py`, `aviso-modelo.py` y `jev-sesion.py`, que eran tres. Jev en sombra solo se lanza (en segundo plano) si está encendido. El instalador retira esos tres hooks de `UserPromptSubmit` y `SessionStart` (`HOOKS_RETIRADOS_EN`); `aviso-modelo.py` sigue en `PreModelSwitch`.
   - `instalar.ps1`: los hooks llaman al `python.exe` real, no a `py -3` (el lanzador abre dos procesos por hook).
   - Instalador: `~/.claude/jev` queda con permisos 0700, borra de la caché de plugins las versiones viejas de cada mod, y si Windows no deja crear el enlace de `gomodel` (WinError 1314) copia el archivo en vez de fallar.
-  - Pruebas: `test_presupuesto_procesos.py` cuenta los hooks por evento y falla si alguno pasa de su tope; el CI de Windows corre las pruebas nuevas y, de forma informativa, las de los mods.
+  - Pruebas: `test_presupuesto_procesos.py` cuenta los hooks por evento y falla si alguno pasa de su tope; el CI de Windows corre las pruebas nuevas y las de los mods (obligatorias).
   - Docs: sección «Rendimiento en Windows» en `docs/GUIA-DE-USO.md` y «Hooks y procesos» en `CONTRIBUTING.md`.
 - Hooks (`aviso-modelo`, `caveman-activo`, `contexto-sesion`, `hilo`, `memoria-maestra`): imprimen el JSON con escapes ASCII. En Windows la salida estándar usa la página de códigos del sistema (cp1252) y una «ñ» o una tilde suelta dejaba el JSON ilegible; lo encontró el CI de Windows.
 - tablero 1.11.2: arregla en las pruebas el separador de rutas de Windows (22 pruebas fallaban solo allí).
