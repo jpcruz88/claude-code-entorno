@@ -140,9 +140,9 @@ class JevSesion(unittest.TestCase):
 class Registrado(unittest.TestCase):
     def test_en_segundo_plano_y_exportado(self):
         base = json.loads((RAIZ / "claude" / "settings.base.json").read_text(encoding="utf-8"))
-        hooks = [h for g in base["hooks"]["UserPromptSubmit"] for h in g["hooks"]]
-        self.assertIn({"type": "command", "command": "python3 ~/.claude/hooks/jev-sesion.py",
-                       "timeout": 15, "async": True}, hooks)
+        hooks = [h["command"] for g in base["hooks"]["UserPromptSubmit"] for h in g["hooks"]]
+        # Lo lanza contexto-sesion.py en segundo plano, y solo si está encendido.
+        self.assertEqual(hooks, ["python3 ~/.claude/hooks/contexto-sesion.py"])
         filtros = json.loads((RAIZ / "herramientas" / "filtros.json").read_text(encoding="utf-8"))
         self.assertIn("jev-sesion.py", filtros["settings"]["hooks_permitidos"])
 

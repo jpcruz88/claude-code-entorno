@@ -110,7 +110,7 @@ El uso es **de la cuenta**, no de la sesión. Si tienes varios proyectos abierto
 {"actualizado": <epoch s>, "five_hour": {"usado": n, "reinicio": <epoch s>}, "seven_day": {"usado": n, "reinicio": <epoch s>}}
 ```
 
-Sin el archivo, con JSON roto (por ejemplo, a medio escribir), o con un dato de más de 6 horas, no hay tope. Tampoco lo hay si la statusline no recibe datos de suscripción, como con clave de API. El tope nunca inventa un dato.
+Sin el archivo, con JSON roto (por ejemplo, a medio escribir), o con un dato de más de 6 horas, no hay tope. Tampoco lo hay si Claude Code no entrega datos de suscripción, como con clave de API (con el tablero activo, el que escribe `limites.json` es el tablero). El tope nunca inventa un dato.
 
 **Ritmo semanal.** Con la ventana de la semana:
 

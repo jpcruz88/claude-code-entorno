@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="880" height="420" viewBox="0 0 880 420" role="img" aria-label="Pruebas de cada mod" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
 <rect x=".5" y=".5" width="879" height="419" rx="12" fill="#ffffff" stroke="#d0d7de"/>
 <text x="28" y="40" font-size="18" font-weight="600" fill="#1f2328">Pruebas de cada mod</text>
-<text x="28" y="62" font-size="13" fill="#59636e">Casos de prueba por mod, contados en sus archivos de prueba</text>
+<text x="28" y="62" font-size="13" fill="#59636e">Casos de prueba por mod (conteo aproximado en sus archivos de prueba)</text>
 <line x1="385.0" y1="80" x2="385.0" y2="398" stroke="#eaeef2"/>
 <line x1="520.0" y1="80" x2="520.0" y2="398" stroke="#eaeef2"/>
 <line x1="655.0" y1="80" x2="655.0" y2="398" stroke="#eaeef2"/>

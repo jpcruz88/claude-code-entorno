@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.11.1 (tablero)
+
+- README: con el tablero activo, `limites.json` lo escribe el tablero, no la statusline. Prueba `unificado.test.tsx` usa un `if` en vez de `&&` como sentencia. Sin cambios de comportamiento.
+
 ## 1.11.0 (tablero)
 
 - **Alarma de esfuerzo:** con la sesión principal en `xhigh` o `max`, la sección Sesión empieza con una fila roja en negrita: «🚨 EXTRA HIGH · Opus 5.5 · xhigh · bájalo con /effort medium». Sale aunque el gasto por hora todavía sea bajo.

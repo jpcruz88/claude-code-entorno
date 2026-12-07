@@ -83,4 +83,22 @@ jobs:
 
       - name: Pruebas que aplican a Windows
         working-directory: pruebas
-        run: python -m unittest test_instalar.InstalarPs1 test_opencode.PasoOpenCodeWindows test_opencode.ArchivoOpenCodePs1 test_atajo_cl.AtajoWindows test_revisar_privacidad test_fusionar_settings test_memoria test_modelo test_mods -v
+        run: python -m unittest test_instalar.InstalarPs1 test_opencode.PasoOpenCodeWindows test_opencode.ArchivoOpenCodePs1 test_atajo_cl.AtajoWindows test_revisar_privacidad test_fusionar_settings test_memoria test_modelo test_mods test_presupuesto_procesos test_contexto_sesion test_instalador_rendimiento -v
+
+      - name: Claude Code CLI (la misma versión fijada que en Linux)
+        shell: pwsh
+        run: npm install -g @anthropic-ai/claude-code@2.1.335
+
+      - name: Pruebas de los mods en Windows (informativo)
+        # Hoy fallan en Windows pruebas del tablero que pasan en Linux. Este paso las
+        # muestra en cada PR sin romper el CI, hasta que se arreglen; entonces se quita
+        # el continue-on-error y pasa a ser obligatorio.
+        continue-on-error: true
+        shell: bash
+        run: |
+          fallos=0
+          for carpeta in mods/*/; do
+            echo "==> $carpeta"
+            claude plugin test "$carpeta" || fallos=1
+          done
+          exit "$fallos"

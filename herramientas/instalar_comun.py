@@ -206,6 +206,15 @@ class Instalador:
             self.instalar_archivo(contenido, destino, origen.relative_to(REPO),
                                   ejecutable=origen.suffix in (".py", ".sh"))
 
+    def carpeta_jev(self):
+        """~/.claude/jev (decisiones y límites de uso) solo para el dueño: 0700."""
+        if self.simular:
+            return
+        carpeta = self.claude_dir / "jev"
+        carpeta.mkdir(parents=True, exist_ok=True)
+        if os.name != "nt":
+            carpeta.chmod(0o700)
+
     # ------------------------------------------------------------ 2. settings
     def settings(self):
         self.paso("settings.json (fusión con claude/settings.base.json)")
@@ -378,6 +387,28 @@ class Instalador:
                 self.info("%s: %s" % ("al día" if accion == "update" else "instalado", pid))
             else:
                 self.fallo("mod %s: %s" % (nombre, resumen_error(salida)))
+        self.limpiar_cache_mods()
+
+    def limpiar_cache_mods(self):
+        """Borra de la caché de plugins las versiones de cada mod que ya no son la del repo.
+
+        `claude plugin update` guarda una copia por versión y nunca borra las viejas (había
+        7 del tablero). Solo borra si la versión actual ya está en la caché."""
+        if self.simular:
+            return
+        cache = self.claude_dir / "plugins" / "cache" / NOMBRE_MARKETPLACE_MODS
+        for meta in sorted((REPO / "mods").glob("*/.claude-plugin/plugin.json")):
+            try:
+                version = json.loads(meta.read_text(encoding="utf-8"))["version"]
+            except (OSError, ValueError, KeyError):
+                continue
+            carpeta = cache / meta.parent.parent.name
+            if not (carpeta / version).is_dir():
+                continue
+            for otra in carpeta.iterdir():
+                if otra.is_dir() and otra.name != version:
+                    shutil.rmtree(str(otra), ignore_errors=True)
+                    self.info("caché de %s: borrada la versión vieja %s" % (carpeta.name, otra.name))
 
     # ------------------------------------------------------------ 4. skills
     def instalar_skill(self, nombre, origen):
@@ -821,6 +852,20 @@ class Instalador:
             self.aviso("~/.local/bin no está en tu PATH: agrégalo a tu .zshrc o .bashrc para usar cl.")
 
     # ---------------------------------------- 11. config global de OpenCode
+    def enlazar_o_copiar(self, origen, enlace):
+        """Enlace simbólico; si el sistema no deja crearlo (WinError 1314 sin permisos ni
+        Modo de desarrollador), copia el archivo en vez de terminar con error."""
+        enlace.parent.mkdir(parents=True, exist_ok=True)
+        if enlace.is_symlink() or enlace.exists():
+            enlace.unlink()
+        try:
+            enlace.symlink_to(origen)
+            self.info("enlazado: %s -> %s" % (enlace.name, origen))
+        except OSError as e:
+            shutil.copy2(str(origen), str(enlace))
+            self.aviso("No pude crear el enlace de %s (%s); copié el archivo. Si lo "
+                       "actualizas, vuelve a correr el instalador." % (enlace.name, e))
+
     def opencode_config(self):
         """Trae opencode-config a ~/.config/opencode: el router de modelos y gomodel.
 
@@ -900,11 +945,7 @@ class Instalador:
         elif not origen_gomodel.is_file():
             self.aviso("Falta %s: no hay gomodel en el PATH." % origen_gomodel)
         else:
-            enlace.parent.mkdir(parents=True, exist_ok=True)
-            if enlace.is_symlink() or enlace.exists():
-                enlace.unlink()
-            enlace.symlink_to(origen_gomodel)
-            self.info("enlazado: gomodel -> %s" % origen_gomodel)
+            self.enlazar_o_copiar(origen_gomodel, enlace)
 
         if not self.simular and not (destino / "opencode.jsonc").exists():
             self.fallo("opencode-config: quedó sin opencode.jsonc en %s; revísalo." % destino)
@@ -1038,7 +1079,7 @@ def main(argv=None):
     if os.path.isabs(a.python_hooks) and not a.python_hooks.startswith('"'):
         a.python_hooks = '"%s"' % a.python_hooks  # ruta con posibles espacios
     inst = Instalador(a)
-    for paso in (inst.archivos, inst.settings, inst.plugins, inst.mods, inst.skills, inst.mcp,
+    for paso in (inst.archivos, inst.carpeta_jev, inst.settings, inst.plugins, inst.mods, inst.skills, inst.mcp,
                  inst.herdr, inst.ghostty, inst.nvim, inst.terminal, inst.atajo_cl, inst.opencode,
                  inst.opencode_config, inst.git):
         try:

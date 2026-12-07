@@ -223,7 +223,7 @@ def main():
             "Actividad del repo", "Commits por mes (el último mes, en trazo punteado, está en curso)",
             commits),
         "pruebas-por-mod.svg": barras_horizontales(
-            "Pruebas de cada mod", "Casos de prueba por mod, contados en sus archivos de prueba",
+            "Pruebas de cada mod", "Casos de prueba por mod (conteo aproximado en sus archivos de prueba)",
             pruebas),
     }
     for nombre, svg in imagenes.items():

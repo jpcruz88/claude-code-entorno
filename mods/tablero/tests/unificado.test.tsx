@@ -80,7 +80,7 @@ const motor = (on: On, o: Opciones = {}) => {
   on('tool.list', () => ({ value: [] }))
   on('process.run', (_$, e) => {
     const argv = (e as unknown as { argv: string[] }).argv
-    if (argv[0] === 'git' && argv[1] === 'diff') o.llamadasGit && (o.llamadasGit.n += 1)
+    if (argv[0] === 'git' && argv[1] === 'diff' && o.llamadasGit) o.llamadasGit.n += 1
     if (argv[0] === 'git' && argv[1] === 'diff') return { value: { exitCode: 0, stdout: ' 3 files changed, 24 insertions(+), 7 deletions(-)\n', stderr: '' } } as never
     if (argv[0] === 'git') return { value: { exitCode: 0, stdout: '1\n', stderr: '' } } as never
     if (o.llamadasGh) o.llamadasGh.n += 1

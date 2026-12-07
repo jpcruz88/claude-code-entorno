@@ -29,11 +29,6 @@
             "type": "command",
             "command": "python3 ~/.claude/hooks/al-dia.py",
             "timeout": 5
-          },
-          {
-            "type": "command",
-            "command": "python3 ~/.claude/hooks/aviso-modelo.py",
-            "timeout": 5
           }
         ]
       },
@@ -43,11 +38,6 @@
           {
             "type": "command",
             "command": "~/.claude/hooks/cbm-session-reminder"
-          },
-          {
-            "type": "command",
-            "command": "python3 ~/.claude/hooks/aviso-modelo.py",
-            "timeout": 5
           }
         ]
       },
@@ -79,7 +69,7 @@
           },
           {
             "type": "command",
-            "command": "python3 ~/.claude/hooks/caveman-activo.py",
+            "command": "python3 ~/.claude/hooks/contexto-sesion.py",
             "timeout": 5
           },
           {
@@ -138,18 +128,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 ~/.claude/hooks/caveman-activo.py",
-            "timeout": 5
-          },
-          {
-            "type": "command",
-            "command": "python3 ~/.claude/hooks/jev-sesion.py",
-            "timeout": 15,
-            "async": true
-          },
-          {
-            "type": "command",
-            "command": "python3 ~/.claude/hooks/aviso-modelo.py",
+            "command": "python3 ~/.claude/hooks/contexto-sesion.py",
             "timeout": 5
           }
         ]

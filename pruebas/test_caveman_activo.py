@@ -205,13 +205,18 @@ class Registro(unittest.TestCase):
         return [(g.get("matcher"), h["command"], h.get("timeout"))
                 for g in self.base["hooks"].get(evento, []) for h in g["hooks"]]
 
+    # caveman-activo.py corre dentro de contexto-sesion.py (un solo proceso por evento).
     def test_registrado_al_inicio_de_sesion_en_todos_los_origenes(self):
         self.assertIn(("startup|resume|clear|compact",
-                       "python3 ~/.claude/hooks/caveman-activo.py", 5), self.comandos("SessionStart"))
+                       "python3 ~/.claude/hooks/contexto-sesion.py", 5), self.comandos("SessionStart"))
 
     def test_registrado_en_cada_mensaje(self):
-        self.assertIn((None, "python3 ~/.claude/hooks/caveman-activo.py", 5),
+        self.assertIn((None, "python3 ~/.claude/hooks/contexto-sesion.py", 5),
                       self.comandos("UserPromptSubmit"))
+
+    def test_no_se_registra_aparte(self):
+        for evento in ("SessionStart", "UserPromptSubmit"):
+            self.assertFalse([c for _, c, _ in self.comandos(evento) if "caveman-activo.py" in c])
 
     def test_se_exporta(self):
         self.assertIn("caveman-activo.py", self.filtros["settings"]["hooks_permitidos"])

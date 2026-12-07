@@ -128,6 +128,27 @@ class Fusion(unittest.TestCase):
         self.assertNotIn("PostToolUse", r["hooks"])
         self.assertEqual(comandos(r, "PostToolUseFailure"), [("Bash", "~/.orca/x.cmd")])
 
+    def test_retira_los_tres_hooks_de_mensaje_solo_en_sus_eventos(self):
+        def h(script, **extra):
+            return dict({"type": "command", "command": "python3 ~/.claude/hooks/" + script}, **extra)
+        propio = {"hooks": {
+            "UserPromptSubmit": [{"hooks": [h("caveman-activo.py"), h("jev-sesion.py", **{"async": True}),
+                                            h("aviso-modelo.py"),
+                                            {"type": "command", "command": "~/.orca/x.cmd"}]}],
+            "SessionStart": [{"matcher": "startup", "hooks": [h("aviso-modelo.py")]},
+                             {"matcher": "startup|resume|clear|compact", "hooks": [h("caveman-activo.py")]}],
+            "PreModelSwitch": [{"hooks": [h("aviso-modelo.py")]}]}}
+        self.destino.write_text(json.dumps(propio), encoding="utf-8")
+        self.aplicar(python_hooks="python3", scripts_disponibles=TODOS | {"contexto-sesion.py"})
+        r = self.leer()
+        todos = lambda ev: [c for _, c in comandos(r, ev)]
+        for ev in ("UserPromptSubmit", "SessionStart"):
+            for viejo in ("caveman-activo.py", "jev-sesion.py", "aviso-modelo.py"):
+                self.assertFalse([c for c in todos(ev) if viejo in c], (ev, viejo))
+            self.assertTrue([c for c in todos(ev) if "contexto-sesion.py" in c], ev)
+        self.assertIn("~/.orca/x.cmd", todos("UserPromptSubmit"))
+        self.assertEqual(todos("PreModelSwitch"), ["python3 ~/.claude/hooks/aviso-modelo.py"])
+
     def test_retirar_es_idempotente(self):
         propio = {"hooks": {"PreToolUse": [{"matcher": "Bash", "hooks": [
             {"type": "command", "command": "~/.claude/hooks/guard-kill.py"}]}]}}

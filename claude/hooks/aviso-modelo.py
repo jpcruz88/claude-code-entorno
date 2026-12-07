@@ -248,6 +248,6 @@ elif __name__ == "__main__":
     try:
         salida = main(json.loads(sys.stdin.read()), Path.home())
         if salida:
-            print(json.dumps(salida, ensure_ascii=False))
+            print(json.dumps(salida))
     except Exception:
         pass  # un error propio nunca debe frenar la sesión
