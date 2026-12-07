@@ -346,7 +346,14 @@ class Statusline(unittest.TestCase):
             paquete = Path(entorno["LOCALAPPDATA"], "Microsoft", "WinGet", "Packages",
                            "jqlang.jq_Microsoft.Winget.Source_prueba")
             paquete.mkdir(parents=True)
-            shutil.copy2(shutil.which("jq"), str(paquete / "jq.exe"))
+            if sys.platform == "win32":
+                shutil.copy2(shutil.which("jq"), str(paquete / "jq.exe"))
+            else:
+                # Un script que llama al jq real: copiar /usr/bin/jq falla en macOS (marcas de SIP,
+                # y el binario no corre fuera de su sitio).
+                jq_falso = paquete / "jq.exe"
+                jq_falso.write_text('#!/bin/sh\nexec "%s" "$@"\n' % shutil.which("jq"), encoding="utf-8")
+                jq_falso.chmod(0o755)
             codigo, salida = correr("{}", **entorno)
             self.assertEqual(codigo, 0)
             self.assertTrue(salida.startswith("? · ctx –"), salida)
