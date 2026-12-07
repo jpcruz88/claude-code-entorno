@@ -30,16 +30,16 @@ const motor = (on: On, o: Opciones = {}) => {
   on('command.register', () => ({ value: { command: 'tablero' } }))
   on('env.get', (_$, e) => ({ value: (o.entorno ?? { HOME: '/casa', HERDR_ENV: '1' })[e.name] }))
   on('fs.write', (_$, e) => {
-    escritos[String(e.path).replace(/\\/g, '/')] = String(e.text)
+    escritos[String(e.path).replace(/\\/g, '/').replace(/^[A-Za-z]:/, '')] = String(e.text)
     return { value: undefined }
   })
   on('fs.list', (_$, e) => {
-    const ruta = String((e as { path?: string }).path ?? '').replace(/\\/g, '/')
+    const ruta = String((e as { path?: string }).path ?? '').replace(/\\/g, '/').replace(/^[A-Za-z]:/, '')
     if (ruta.endsWith('/sesiones')) return { value: (o.sesiones ?? []).map(s => ({ name: `${s.id}.json`, kind: 'file', size: 10, mtimeMs: 0, isLink: false })) } as never
     return { value: [] } as never
   })
   on('fs.read', (_$, e) => {
-    const s = (o.sesiones ?? []).find(x => String(e.path).replace(/\\/g, '/').endsWith(`/sesiones/${x.id}.json`))
+    const s = (o.sesiones ?? []).find(x => String(e.path).replace(/\\/g, '/').replace(/^[A-Za-z]:/, '').endsWith(`/sesiones/${x.id}.json`))
     if (s) return { value: JSON.stringify({ ...s, actualizado: reloj.now() }) }
     throw new Error('ENOENT')
   })
