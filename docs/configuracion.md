@@ -238,3 +238,11 @@ Otros bloqueos comunes:
   `npm config set proxy …` con los datos que dé TI.
 - **El antivirus borra codebase-memory-mcp**: instalar con `-SinCodebaseMemory`
   (o `--sin-codebase-memory`).
+
+## Quitar la línea de estado
+
+El instalador deja una línea de estado abajo del chat (`~/.claude/statusline.sh`). Desde el tablero 1.12 el panel
+muestra lo mismo (cache, cupos, costo, PR y CI). En Windows de empresa cada actualización de la línea lanza unos
+7 procesos; para no dejarla, instala con `--sin-statusline` (Mac) o `-SinStatusline` (Windows). Solo quita la línea
+del repo: si ya tenías otra, se conserva. Sin ella, el nombre de la sesión renombrada y `thinking on/off` no salen
+en el panel.

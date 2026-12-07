@@ -41,7 +41,9 @@ param(
   # No instala cl-go y cl-or (OpenCode de respaldo) en tu perfil de PowerShell.
   [switch]$SinOpencode,
   # Agrega skipDangerousModePermissionPrompt: quita un aviso de seguridad (ver README).
-  [switch]$SaltarAvisoPermisos
+  [switch]$SaltarAvisoPermisos,
+  # No deja la línea de estado de abajo: el tablero muestra lo mismo y ahorra procesos.
+  [switch]$SinStatusline
 )
 
 # 'Continue' a propósito: en PowerShell 5.1, con 'Stop', cualquier texto que un
@@ -349,12 +351,14 @@ if ($SinSkills) { $argumentos += '--sin-skills' }
 if ($SinMods) { $argumentos += '--sin-mods' }
 if ($SinOpencode) { $argumentos += '--sin-opencode' }
 if ($SaltarAvisoPermisos) { $argumentos += '--saltar-aviso-permisos' }
+if ($SinStatusline) { $argumentos += '--sin-statusline' }
 # Las opciones elegidas, para que «Al día» reinstale igual cuando haya cambios en main.
 if ($SinCodebaseMemory) { $argumentos += '--recordar=-SinCodebaseMemory' }
 if ($SinSkills) { $argumentos += '--recordar=-SinSkills' }
 if ($SinMods) { $argumentos += '--recordar=-SinMods' }
 if ($SinOpencode) { $argumentos += '--recordar=-SinOpencode' }
 if ($SaltarAvisoPermisos) { $argumentos += '--recordar=-SaltarAvisoPermisos' }
+if ($SinStatusline) { $argumentos += '--recordar=-SinStatusline' }
 if ($gitBash) { $argumentos += @('--git-bash', $gitBash) }
 # cl-go y cl-or (OpenCode de respaldo) se cargan desde el perfil de PowerShell 7 y
 # del 5.1. MyDocuments sigue a OneDrive si la carpeta Documentos está ahí.

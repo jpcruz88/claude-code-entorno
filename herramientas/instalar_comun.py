@@ -94,6 +94,7 @@ class Instalador:
         self.con_ghostty = a.ghostty
         self.sin_terminal = a.sin_terminal
         self.sin_opencode = a.sin_opencode
+        self.sin_statusline = a.sin_statusline
         self.sin_opencode_config = a.sin_opencode_config
         self.sin_nvim = a.sin_nvim
         self.home = Path.home()
@@ -239,7 +240,8 @@ class Instalador:
             REPO / "claude" / "settings.base.json", self.claude_dir / "settings.json",
             plataforma=self.plataforma, python_hooks=self.python_hooks,
             sin_codebase_memory=not cbm, scripts_disponibles=disponibles,
-            env_extra=env_extra, simular=self.simular, ajustes_extra=ajustes)
+            env_extra=env_extra, simular=self.simular, ajustes_extra=ajustes,
+            sin_statusline=self.sin_statusline)
         if codigo != 0:
             self.fallos.append("settings.json")
 
@@ -1046,6 +1048,8 @@ def argumentos(argv=None):
                    help="no instala los plugins de herdr/plugins.txt")
     p.add_argument("--ghostty", action="store_true",
                    help="instala la config de Ghostty (la pide instalar.sh si hay Ghostty)")
+    p.add_argument("--sin-statusline", action="store_true",
+                   help="no deja la línea de estado de abajo (el tablero muestra lo mismo)")
     p.add_argument("--sin-terminal", action="store_true",
                    help="no instala terminal/terminal.sh (eza, bat, zoxide, fzf y atuin)")
     p.add_argument("--sin-opencode", action="store_true",

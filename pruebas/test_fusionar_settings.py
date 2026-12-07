@@ -199,6 +199,20 @@ class Fusion(unittest.TestCase):
                                  ajustes_extra={"skipDangerousModePermissionPrompt": True})
         self.assertIn("ya estaba al día", salida)
 
+    def test_sin_statusline_no_la_agrega(self):
+        self.aplicar(python_hooks="python3", sin_statusline=True)
+        self.assertNotIn("statusLine", self.leer())
+
+    def test_sin_statusline_quita_la_nuestra_y_respeta_otra(self):
+        self.aplicar(python_hooks="python3")
+        self.assertIn("statusLine", self.leer())
+        self.aplicar(python_hooks="python3", sin_statusline=True)
+        self.assertNotIn("statusLine", self.leer())
+        ajena = {"type": "command", "command": "mi-linea.sh"}
+        self.destino.write_text(json.dumps({"statusLine": ajena}), encoding="utf-8")
+        self.aplicar(python_hooks="python3", sin_statusline=True)
+        self.assertEqual(self.leer()["statusLine"], ajena)
+
     def test_simular_no_escribe(self):
         codigo, salida = self.aplicar(python_hooks="python3", simular=True)
         self.assertEqual(codigo, 0)
