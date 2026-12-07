@@ -95,7 +95,7 @@ if __name__ == "__main__":
         salida = revisar(json.loads(sys.stdin.buffer.read().decode("utf-8", "replace")),
                          Path.home())
         if salida:
-            print(json.dumps(salida, ensure_ascii=False))
+            print(json.dumps(salida))
     except Exception:
         pass  # un error propio nunca debe frenar la sesión
     sys.exit(0)

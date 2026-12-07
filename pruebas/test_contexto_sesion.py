@@ -97,6 +97,15 @@ class ContextoSesion(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("hookSpecificOutput", json.loads(r.stdout))
 
+    def test_la_salida_es_ascii_puro(self):
+        # En Windows stdout usa la página de códigos del sistema (cp1252), no UTF-8: una «ñ»
+        # suelta rompe la lectura del JSON. Con escapes \\u la salida vale en cualquier codificación.
+        entorno = {k: v for k, v in os.environ.items() if not k.startswith("CLAUDE")}
+        entorno["HOME"] = entorno["USERPROFILE"] = str(self.home)
+        r = subprocess.run([sys.executable, str(SCRIPT)], input=json.dumps(self.prompt()).encode(),
+                           capture_output=True, env=entorno)
+        r.stdout.decode("ascii")
+
     def test_entrada_invalida_sale_con_cero_y_sin_texto(self):
         r = subprocess.run([sys.executable, str(SCRIPT)], input=b"no es json",
                            capture_output=True)

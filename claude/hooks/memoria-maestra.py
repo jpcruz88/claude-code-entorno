@@ -357,7 +357,7 @@ def modo_fin():
         avisos = sincronizar(cfg.get("clon", ""))
         guardar_aviso(avisos)
         if avisos:
-            print(json.dumps({"systemMessage": texto_aviso(avisos)}, ensure_ascii=False))
+            print(json.dumps({"systemMessage": texto_aviso(avisos)}))
 
 
 def modo_configurar(argumentos):

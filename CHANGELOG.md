@@ -11,6 +11,7 @@ repo no tiene versiones numeradas: cada entrada es un cambio fechado.
   - Instalador: `~/.claude/jev` queda con permisos 0700, borra de la caché de plugins las versiones viejas de cada mod, y si Windows no deja crear el enlace de `gomodel` (WinError 1314) copia el archivo en vez de fallar.
   - Pruebas: `test_presupuesto_procesos.py` cuenta los hooks por evento y falla si alguno pasa de su tope; el CI de Windows corre las pruebas nuevas y, de forma informativa, las de los mods.
   - Docs: sección «Rendimiento en Windows» en `docs/GUIA-DE-USO.md` y «Hooks y procesos» en `CONTRIBUTING.md`.
+- Hooks (`aviso-modelo`, `caveman-activo`, `contexto-sesion`, `hilo`, `memoria-maestra`): imprimen el JSON con escapes ASCII. En Windows la salida estándar usa la página de códigos del sistema (cp1252) y una «ñ» o una tilde suelta dejaba el JSON ilegible; lo encontró el CI de Windows.
 - tablero 1.11.1: README y una prueba; sin cambios de comportamiento.
 - README: los diagramas y gráficas pasan de Mermaid a imágenes SVG propias en `docs/img/`, generadas por `herramientas/generar_graficas.py` con datos medidos del repo (líneas por carpeta, commits por mes, pruebas por mod). Para actualizarlas: `python3 herramientas/generar_graficas.py`.
 - Documentación: el README pasa de 1 269 a unas 260 líneas, con insignias, diagramas y gráficas con datos medidos del repo (líneas por carpeta, commits por mes, pruebas por mod). El detalle sigue completo en `docs/instalacion.md`, `configuracion.md`, `herramientas.md`, `dos-macs.md` y `mantenimiento.md`; `AGENTS.md` apunta a esas guías.

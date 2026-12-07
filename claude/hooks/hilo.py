@@ -350,7 +350,7 @@ if __name__ == "__main__":
     try:
         salida = main(json.loads(sys.stdin.read()), Path.home())
         if salida:
-            print(json.dumps(salida, ensure_ascii=False))
+            print(json.dumps(salida))
     except Exception:
         pass
     sys.exit(0)
