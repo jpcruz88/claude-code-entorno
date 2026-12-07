@@ -14,7 +14,8 @@ en todos los proyectos:
   a la vez. Revisa por tarea solo si es de riesgo alto (seguridad, dinero, datos).
 - **Sonnet `medium` por omisión** para implementación y revisión rutinarias: implementadores y
   revisores van en `sonnet` con esfuerzo `medium`. Sube a `high` solo con una causa concreta y
-  dilo en una línea. Todo lo demás (causa raíz poco clara, arquitectura, riesgo alto, `xhigh`)
+  dilo en una línea. Ojo: el hook `guard-subagentes.py` baja a `medium` cualquier subagente
+  Sonnet o Haiku que pida `high` o `xhigh`; si la tarea de verdad lo necesita, usa `opus`. Todo lo demás (causa raíz poco clara, arquitectura, riesgo alto, `xhigh`)
   sigue `modelo.md`, que manda.
 - **Tareas independientes en paralelo.** Si no comparten archivos, lánzalas en el mismo
   mensaje; no las encadenes.

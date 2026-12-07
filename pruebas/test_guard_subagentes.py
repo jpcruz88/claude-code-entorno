@@ -70,8 +70,23 @@ class AgentesYSubagentes(unittest.TestCase):
     def test_max_se_bloquea(self):
         self.assertTrue(negado(correr(agente("haiku", "max"))))
 
-    def test_sonnet_alto_pasa(self):
-        self.assertEqual(correr(agente("sonnet", "high")), "")
+    def test_sonnet_medio_pasa(self):
+        self.assertEqual(correr(agente("sonnet", "medium")), "")
+
+    def test_sonnet_y_haiku_altos_bajan_a_medium(self):
+        """Regla subagentes-rapidos: los modelos baratos con high o xhigh eran el cuello de botella."""
+        for modelo in ("sonnet", "claude-sonnet-5-5", "haiku"):
+            for esfuerzo in ("high", "xhigh"):
+                with self.subTest(modelo=modelo, esfuerzo=esfuerzo):
+                    salida = json.loads(correr(agente(modelo, esfuerzo)))["hookSpecificOutput"]
+                    self.assertEqual(salida["permissionDecision"], "allow")
+                    self.assertEqual(salida["updatedInput"]["effort"], "medium")
+                    self.assertEqual(salida["updatedInput"]["model"], modelo)
+                    self.assertIn("subagentes-rapidos", salida["permissionDecisionReason"])
+
+    def test_opus_alto_no_se_toca(self):
+        """Causa raíz y arquitectura siguen a modelo.md: opus conserva su esfuerzo."""
+        self.assertEqual(correr(agente("opus", "high")), "")
 
     def test_opus_medio_pasa(self):
         self.assertEqual(correr(agente("claude-opus-5-5", "medium")), "")
@@ -651,7 +666,7 @@ class TopePorLimites(unittest.TestCase):
         reinicio, ritmo = self.semana_a_mitad()
         self.limites(semana=ritmo + 12, reinicio_semana=reinicio)
         upd = self.reescrito(self.salida(model=self.MAS_CAPAZ, effort="xhigh"))
-        self.assertEqual((upd["model"], upd["effort"]), ("sonnet", "high"))
+        self.assertEqual((upd["model"], upd["effort"]), ("sonnet", "medium"))  # xhigh→high→medium
 
     def test_jev_elige_fable_y_pasa_si_hay_margen(self):
         reinicio, ritmo = self.semana_a_mitad()

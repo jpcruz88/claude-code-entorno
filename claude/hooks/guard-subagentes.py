@@ -92,11 +92,13 @@ def razon_del_ajuste(por_jev, por_tope):
     return "Jev ajustó el modelo o el esfuerzo del agente."
 
 
-def allow(entrada_actualizada, por_jev=True, por_tope=False):
+def allow(entrada_actualizada, por_jev=True, por_tope=False, por_regla=False):
     print(json.dumps({"hookSpecificOutput": {
         "hookEventName": "PreToolUse",
         "permissionDecision": "allow",
-        "permissionDecisionReason": razon_del_ajuste(por_jev, por_tope),
+        "permissionDecisionReason": razon_del_ajuste(por_jev, por_tope) + (
+            " Regla subagentes-rapidos: Sonnet y Haiku llegan como máximo a esfuerzo medium."
+            if por_regla else ""),
         "updatedInput": entrada_actualizada,
     }}))
 
@@ -235,8 +237,16 @@ def aplicar_tope_de_uso(entrada, modelo, esfuerzo, session_id):
     return nuevo_modelo, nuevo_esfuerzo
 
 
+def acotar_esfuerzo_barato(modelo, esfuerzo):
+    """Sonnet y Haiku con high o xhigh bajan a medium (regla subagentes-rapidos): son el
+    cuello de botella de los flujos con muchos subagentes. Opus y Fable siguen a modelo.md."""
+    if familia_de_modelo(modelo) in ("haiku", "sonnet") and esfuerzo in ("high", "xhigh"):
+        return "medium"
+    return esfuerzo
+
+
 def revisar_agente(entrada, session_id=None):
-    """Devuelve (entrada reescrita, por_jev, por_tope) si algo cambió; None si pasa tal cual."""
+    """Devuelve (entrada reescrita, por_jev, por_tope, por_regla) si algo cambió; None si pasa."""
     modelo = texto(entrada.get("model")).strip()
     esfuerzo = texto(entrada.get("effort")).strip().lower()
     validar_agente(modelo, esfuerzo)  # antes de consultar a Jev: lo no permitido nunca llega a Jev
@@ -245,8 +255,11 @@ def revisar_agente(entrada, session_id=None):
     tras_jev = (final_modelo, final_esfuerzo)
     final_modelo, final_esfuerzo = aplicar_tope_de_uso(entrada, final_modelo, final_esfuerzo,
                                                        session_id)
+    tras_tope = (final_modelo, final_esfuerzo)
+    final_esfuerzo = acotar_esfuerzo_barato(final_modelo, final_esfuerzo)
     por_jev = tras_jev != (modelo, esfuerzo)
-    por_tope = (final_modelo, final_esfuerzo) != tras_jev
+    por_tope = tras_tope != tras_jev
+    por_regla = (final_modelo, final_esfuerzo) != tras_tope
     cambios = {}
     if final_modelo != modelo:
         cambios["model"] = final_modelo
@@ -254,7 +267,7 @@ def revisar_agente(entrada, session_id=None):
         cambios["effort"] = final_esfuerzo
     if not cambios:
         return None
-    return dict(entrada, **cambios), por_jev, por_tope
+    return dict(entrada, **cambios), por_jev, por_tope, por_regla
 
 
 def ruta_de_ajustes():
