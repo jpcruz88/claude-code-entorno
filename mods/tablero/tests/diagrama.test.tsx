@@ -37,7 +37,7 @@ const motor = (on: On, decisiones: string | null, limites: string | null = null,
   on('session.id', () => ({ value: SESION }))
   on('env.get', () => ({ value: '/casa' }))
   on('fs.read', (_$, e) => {
-    const ruta = String((e as { path?: string }).path ?? '')
+    const ruta = String((e as { path?: string }).path ?? '').replace(/\\/g, '/').replace(/^[A-Za-z]:/, '')
     const texto = ruta.endsWith('resultado.json') ? resultado : ruta.endsWith('limites.json') ? limites : decisiones
     if (texto === null) throw new Error('ENOENT')
     return { value: texto }
