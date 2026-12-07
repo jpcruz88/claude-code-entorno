@@ -5,6 +5,7 @@ repo no tiene versiones numeradas: cada entrada es un cambio fechado.
 
 ## Sin publicar
 
+- Documentación: el README pasa de 1 269 a unas 260 líneas, con insignias, diagramas y gráficas con datos medidos del repo (líneas por carpeta, commits por mes, pruebas por mod). El detalle sigue completo en `docs/instalacion.md`, `configuracion.md`, `herramientas.md`, `dos-macs.md` y `mantenimiento.md`; `AGENTS.md` apunta a esas guías.
 - Pruebas: `test_jq_de_winget_fuera_del_path` ya no falla en macOS con el `jq` del sistema (`/usr/bin/jq` no se puede copiar: marcas de SIP y no corre fuera de su sitio); usa un script que llama al `jq` real.
 - `guard-subagentes.py` baja a esfuerzo `medium` los subagentes Sonnet y Haiku que pidan `high` o `xhigh` (regla `subagentes-rapidos.md`). Opus y Fable no se tocan. Se informa en el motivo de la decisión.
 - `aviso-modelo.py`: si en los últimos 2 MB del transcript no hay respuestas (salidas de herramientas enormes), la ventana crece ×8 hasta encontrarlas, así el aviso «EXTRA HIGH» no se pierde. La regla `subagentes-rapidos.md` aclara que `modelo.md` manda en tareas de causa raíz, arquitectura o riesgo alto.

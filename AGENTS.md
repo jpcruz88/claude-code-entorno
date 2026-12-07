@@ -64,7 +64,7 @@ ahora.
    <https://context7.com/dashboard>, la de OpenCode en <https://opencode.ai/console>,
    la de OpenRouter en <https://openrouter.ai/keys>, la de DeepSeek en
    <https://platform.deepseek.com/api_keys>. El token del bot de Telegram
-   lo pega el usuario en la ventana de configuración del plugin (README, «herdr y
+   lo pega el usuario en la ventana de configuración del plugin (docs/herramientas.md, «herdr y
    Telegram»); si lo pega en el chat, no lo uses y recomiéndale revocarlo en
    @BotFather (`/revoke`).
 4. **Instala siempre en modo no interactivo** (`-NoInteractivo` /
@@ -72,7 +72,7 @@ ahora.
    Context7, la omite con un aviso.
 5. **No uses `-SaltarAvisoPermisos` / `--saltar-aviso-permisos`** salvo que el
    usuario lo pida de forma explícita: quita una advertencia de seguridad (ver
-   README).
+   docs/configuracion.md).
 6. **No edites `~/.claude/settings.json` a mano.** El instalador lo fusiona sin
    borrar lo que ya hay y antes guarda una copia `settings.json.bak-<fecha>`.
 7. **Si algo falla, para y enséñalo.** Muestra al usuario el error exacto (las
@@ -134,7 +134,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\claude-cod
 ```
 
 Resume al usuario: qué programas instalaría con winget, si hay políticas de la
-empresa (líneas «Hay una política de la empresa»; ver README, «Si la empresa
+empresa (líneas «Hay una política de la empresa»; ver docs/configuracion.md, «Si la empresa
 bloquea algo»), qué agrega a `settings.json`, el plugin, cuántas skills y qué MCP.
 Hazle las preguntas de la regla 2, avísale de las ventanas de permiso (regla 9)
 y de que tarda unos 10 minutos. Espera su confirmación.
@@ -265,13 +265,13 @@ Los mismos pasos, con `instalar.sh`:
    ```
 
    Si se instaló el plugin de Telegram y el resumen dice que falta configurarlo,
-   explícale los pasos del README («herdr y Telegram»): crear un bot propio para
+   explícale los pasos de docs/herramientas.md («herdr y Telegram»): crear un bot propio para
    esta computadora, un grupo con Temas y correr él mismo
    `herdr plugin action invoke permgps.telegram-agents.setup` en un panel de herdr.
    Si usó `--servidor` y el resumen dice que pmset necesita su contraseña, que
    corra él `sudo pmset -a sleep 0 autorestart 1` en una terminal.
    Si quiere usar desde esta Mac el herdr de otra, explícale «Conectar dos Macs»
-   del README: corre él `./conectar.sh`, un asistente que le pregunta qué Mac
+   de docs/dos-macs.md: corre él `./conectar.sh`, un asistente que le pregunta qué Mac
    controlar y le pide la contraseña de la otra Mac. Tú solo puedes correr
    `./conectar.sh` sin nada: sin terminal no pregunta, no cambia nada y muestra la
    dirección de esta Mac.
