@@ -20,7 +20,7 @@ const banda = (bodyColumns = 100) => ({
   props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 12, bodyColumns, scroll: { offset: 0, bodyRows: 12 }, view: {}, rows: [] },
 })
 
-type Opciones = { herdr?: boolean; colocado?: boolean; cache?: Record<string, unknown>; ghFalla?: boolean; llamadasGh?: { n: number }; llamadasGit?: { n: number }; otraCerrada?: boolean; claudeMdSoloImporta?: boolean; conversaciones?: { lista: unknown[] } }
+type Opciones = { sinLinea?: boolean; herdr?: boolean; colocado?: boolean; cache?: Record<string, unknown>; ghFalla?: boolean; llamadasGh?: { n: number }; llamadasGit?: { n: number }; otraCerrada?: boolean; claudeMdSoloImporta?: boolean; conversaciones?: { lista: unknown[] } }
 
 const motor = (on: On, o: Opciones = {}) => {
   const reloj = mock.clock(on)
@@ -51,7 +51,7 @@ const motor = (on: On, o: Opciones = {}) => {
         value: JSON.stringify({ id: 'otra', nombre: 'Mazda', carpeta: 'mazda', estado: 'espera', desde: reloj.now() - 120_000, costo: 2, base: 0, dia: '2026-11-24', actualizado: o.otraCerrada ? reloj.now() - 24 * 60_000 : reloj.now() }),
       }
     }
-    if (String(e.path).replace(/\\/g, '/').replace(/^[A-Za-z]:/, '').endsWith('/.claude/tablero/linea/abc.json')) {
+    if (!o.sinLinea && String(e.path).replace(/\\/g, '/').replace(/^[A-Za-z]:/, '').endsWith('/.claude/tablero/linea/abc.json')) {
       return {
         value: JSON.stringify({
           actualizado: ahoraS(),
@@ -83,6 +83,7 @@ const motor = (on: On, o: Opciones = {}) => {
     if (argv[0] === 'git' && argv[1] === 'diff' && o.llamadasGit) o.llamadasGit.n += 1
     if (argv[0] === 'git' && argv[1] === 'diff') return { value: { exitCode: 0, stdout: ' 3 files changed, 24 insertions(+), 7 deletions(-)\n', stderr: '' } } as never
     if (argv[0] === 'git') return { value: { exitCode: 0, stdout: '1\n', stderr: '' } } as never
+    if (argv[0] === 'gh' && argv[1] === 'pr' && argv[2] === 'view') return { value: { exitCode: 0, stdout: '{"number":41,"url":"u","reviewDecision":""}', stderr: '' } } as never
     if (o.llamadasGh) o.llamadasGh.n += 1
     if (o.ghFalla) return { value: { exitCode: 4, stdout: '', stderr: 'gh: not logged in' } } as never
     return { value: { exitCode: 0, stdout: '[{"bucket":"pass"}]', stderr: '' } } as never
@@ -332,4 +333,28 @@ test('git se mira al arrancar y cada 30 s', async ($, on) => {
   await preparar($, reloj)
   await reloj.advance(40_000)
   expect(llamadasGit.n).toBe(2)
+})
+
+test('sin el archivo de la statusline, la cache sale de session.measure', async ($, on) => {
+  const reloj = motor(on, { herdr: true, sinLinea: true })
+  await preparar($, reloj)
+  await $.session.measure({
+    context: { window: 1_000_000, tokens: 85_000, percent: 8 },
+    rateLimits: [],
+    cost: { usd: 0.63 },
+    promptCache: { isWarm: true, ttl: '5m', expiresAt: reloj.now() + 192_000 },
+    changed: ['promptCache'],
+  })
+  const ui = await $.ui.mount(pane(108) as never)
+  expect(await ui.find({ text: /^Cache +● Caliente +Caduca en 3:1\d/ })).toBeDefined()
+  await ui.unmount()
+})
+
+test('sin el archivo de la statusline, el PR y su CI salen de gh pr view', async ($, on) => {
+  const reloj = motor(on, { herdr: true, sinLinea: true })
+  await preparar($, reloj)
+  await reloj.advance(70_000)
+  const ui = await $.ui.mount(pane(108) as never)
+  expect(await ui.find({ text: /^Git +.*PR #41.*✓ CI pasa/ })).toBeDefined()
+  await ui.unmount()
 })

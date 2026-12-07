@@ -199,6 +199,12 @@ export type Extra = {
   trabajoMs: number
   /** Tokens que las respuestas del lead leyeron de la cache. */
   cacheLeida: number
+  /** Tokens de entrada nuevos o escritos a la cache (no leídos) de las respuestas del lead: con `cacheLeida` dan la tasa de aciertos. */
+  cacheNueva: number
+  /** La cache del prompt como la cuenta el motor (session.measure), sin la statusline; expires_at en segundos. */
+  cacheMotor: { warm: boolean; ttl: string | null; expires_at: number | null } | null
+  /** El PR de la rama según `gh pr view`, cuando la statusline no lo da. */
+  prPropio: { number: number; url: string | null; review_state: string | null } | null
   /** El día local (AAAA-MM-DD) y el costo de la sesión al empezarlo, para el presupuesto. */
   dia: string
   base: number
