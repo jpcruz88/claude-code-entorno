@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="270" viewBox="0 0 880 270" role="img" aria-label="Instalación en cinco pasos" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<rect x=".5" y=".5" width="879" height="269" rx="12" fill="#ffffff" stroke="#d0d7de"/>
+<text x="28" y="40" font-size="18" font-weight="600" fill="#1f2328">Instalación en cinco pasos</text>
+<text x="28" y="62" font-size="13" fill="#59636e">Igual en Mac, Linux y Windows; cambia solo el comando del paso 3.</text>
+<defs><marker id="p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#59636e"/></marker></defs>
+<rect x="28" y="96" width="140" height="112" rx="10" fill="#e6f0fc" stroke="#257de0" stroke-width="1.5"/>
+<circle cx="50" cy="118" r="13" fill="#257de0"/>
+<text x="50" y="123" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">1</text>
+<text x="98.0" y="148" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">Clonar</text>
+<text x="98.0" y="168" font-size="12" fill="#59636e" text-anchor="middle">git clone del repo</text>
+<rect x="193" y="96" width="140" height="112" rx="10" fill="#e6f0fc" stroke="#257de0" stroke-width="1.5"/>
+<circle cx="215" cy="118" r="13" fill="#257de0"/>
+<text x="215" y="123" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">2</text>
+<text x="263.0" y="148" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">Simular</text>
+<text x="263.0" y="168" font-size="12" fill="#59636e" text-anchor="middle">instalar --simular</text>
+<text x="263.0" y="184" font-size="12" fill="#59636e" text-anchor="middle">no cambia nada</text>
+<line x1="170" y1="152" x2="191" y2="152" stroke="#59636e" stroke-width="1.8" marker-end="url(#p)"/>
+<rect x="358" y="96" width="140" height="112" rx="10" fill="#e6f0fc" stroke="#257de0" stroke-width="1.5"/>
+<circle cx="380" cy="118" r="13" fill="#257de0"/>
+<text x="380" y="123" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">3</text>
+<text x="428.0" y="148" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">Instalar</text>
+<text x="428.0" y="168" font-size="12" fill="#59636e" text-anchor="middle">reglas, hooks, mods,</text>
+<text x="428.0" y="184" font-size="12" fill="#59636e" text-anchor="middle">skills y MCP</text>
+<line x1="335" y1="152" x2="356" y2="152" stroke="#59636e" stroke-width="1.8" marker-end="url(#p)"/>
+<rect x="523" y="96" width="140" height="112" rx="10" fill="#e6f0fc" stroke="#257de0" stroke-width="1.5"/>
+<circle cx="545" cy="118" r="13" fill="#257de0"/>
+<text x="545" y="123" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">4</text>
+<text x="593.0" y="148" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">Poner la clave</text>
+<text x="593.0" y="168" font-size="12" fill="#59636e" text-anchor="middle">CONTEXT7_API_KEY</text>
+<text x="593.0" y="184" font-size="12" fill="#59636e" text-anchor="middle">en tu entorno</text>
+<line x1="500" y1="152" x2="521" y2="152" stroke="#59636e" stroke-width="1.8" marker-end="url(#p)"/>
+<rect x="688" y="96" width="140" height="112" rx="10" fill="#e6f0fc" stroke="#257de0" stroke-width="1.5"/>
+<circle cx="710" cy="118" r="13" fill="#257de0"/>
+<text x="710" y="123" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">5</text>
+<text x="758.0" y="148" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">Reiniciar</text>
+<text x="758.0" y="168" font-size="12" fill="#59636e" text-anchor="middle">cierra y abre</text>
+<text x="758.0" y="184" font-size="12" fill="#59636e" text-anchor="middle">Claude Code</text>
+<line x1="665" y1="152" x2="686" y2="152" stroke="#59636e" stroke-width="1.8" marker-end="url(#p)"/>
+<text x="28" y="248" font-size="13" fill="#59636e">Se puede repetir las veces que haga falta: lo que ya está instalado se salta.</text></svg>
