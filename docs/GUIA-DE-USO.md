@@ -1,6 +1,6 @@
 # Guía de uso: cómo trabajar bien con este entorno
 
-El README explica cómo instalar. Esta guía explica cómo usar lo que quedó
+El README y `docs/instalacion.md` explican cómo instalar. Esta guía explica cómo usar lo que quedó
 instalado, qué hace cada pieza y qué esperar de ella.
 
 ## 1. Arranque de una sesión
