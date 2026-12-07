@@ -39,6 +39,7 @@ BARATOS = ("haiku", "sonnet")
 ESFUERZO_CARO = "xhigh"
 ESFUERZOS_ALARMA = ("xhigh", "max")
 RECACHE_USD = 1.0
+VENTANA_BYTES = 2 * 1024 * 1024
 
 
 def _es_caro(modelo):
@@ -83,18 +84,25 @@ def _ultimo_de_transcripcion(ruta):
     """(modelo, esfuerzo) de la última respuesta de la sesión principal."""
     modelo = esfuerzo = None
     try:
-        with open(ruta, encoding="utf-8", errors="replace") as f:
-            for linea in f:
-                try:
-                    d = json.loads(linea)
-                except ValueError:
-                    continue
-                if d.get("type") != "assistant" or d.get("isSidechain"):
-                    continue
-                m = (d.get("message") or {}).get("model")
-                if m and m != "<synthetic>":
-                    modelo = m
-                esfuerzo = d.get("effort") or esfuerzo
+        # Solo el final: una sesión puede pesar 200 MB y esto corre en cada mensaje.
+        with open(ruta, "rb") as crudo:
+            crudo.seek(0, 2)
+            inicio = max(0, crudo.tell() - VENTANA_BYTES)
+            crudo.seek(inicio)
+            if inicio:
+                crudo.readline()  # descarta la línea cortada por la mitad
+            trozo = crudo.read().decode("utf-8", "replace")
+        for linea in trozo.splitlines():
+            try:
+                d = json.loads(linea)
+            except ValueError:
+                continue
+            if d.get("type") != "assistant" or d.get("isSidechain"):
+                continue
+            m = (d.get("message") or {}).get("model")
+            if m and m != "<synthetic>":
+                modelo = m
+            esfuerzo = d.get("effort") or esfuerzo
     except (OSError, TypeError):
         pass
     return modelo, esfuerzo

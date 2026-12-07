@@ -157,6 +157,21 @@ class EnCadaMensaje(ConCarpeta):
         salida = am.main(datos, self.home, {"CLAUDE_EFFORT": "xhigh"})
         self.assertIn("EXTRA HIGH", salida["systemMessage"])
 
+    def test_transcript_enorme_se_lee_solo_por_el_final(self):
+        """Hay sesiones de 200 MB: leerlas enteras en cada mensaje cuesta segundos.
+        Solo se mira el final: una respuesta que quedó muy atrás ya no cuenta."""
+        relleno = json.dumps({"type": "user", "message": {"content": "x" * 1000}}) + "\n"
+        vieja = {"type": "assistant", "effort": "xhigh",
+                 "message": {"model": "claude-opus-5-5", "usage": {"output_tokens": 1}}}
+        reciente = dict(vieja, effort="medium", message={"model": "claude-sonnet-5-5"})
+        lejos = self.home / "lejos.jsonl"
+        lejos.write_text(json.dumps(vieja) + "\n" + relleno * 3000, encoding="utf-8")
+        self.assertEqual(am._ultimo_de_transcripcion(str(lejos)), (None, None))
+        cerca = self.home / "cerca.jsonl"
+        cerca.write_text(json.dumps(vieja) + "\n" + relleno * 3000 + json.dumps(reciente) + "\n",
+                         encoding="utf-8")
+        self.assertEqual(am._ultimo_de_transcripcion(str(cerca)), ("claude-sonnet-5-5", "medium"))
+
     def test_esfuerzo_de_la_entrada(self):
         self.assertIn("EXTRA HIGH", self.mensaje(effort={"level": "xhigh"}))
 
