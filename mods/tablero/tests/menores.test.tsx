@@ -44,7 +44,7 @@ const motor = (on: On, archivos: Record<string, string | null>) => {
   on('session.id', () => ({ value: 's' }))
   on('env.get', () => ({ value: '/casa' }))
   on('fs.read', (_$, e) => {
-    const nombre = String(e.path).split('/').pop() ?? ''
+    const nombre = String(e.path).replace(/\\/g, '/').split('/').pop() ?? ''
     const texto = archivos[nombre]
     if (texto === null || texto === undefined) throw new Error('ENOENT')
     return { value: texto }

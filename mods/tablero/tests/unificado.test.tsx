@@ -37,21 +37,21 @@ const motor = (on: On, o: Opciones = {}) => {
   on('session.measure', (_$, e) => ({ changed: e.changed }))
   on('env.get', (_$, e) => ({ value: entorno[e.name] }))
   on('fs.stat', (_$, e) => {
-    const ruta = String(e.path)
+    const ruta = String(e.path).replace(/\\/g, '/')
     if (o.claudeMdSoloImporta && (ruta === '/x/claude-code-entorno/CLAUDE.md' || ruta === '/x/claude-code-entorno/AGENTS.md')) {
       return { value: { kind: 'file', size: 10, mtimeMs: 0, isLink: false } } as never
     }
     throw new Error('ENOENT')
   })
   on('fs.read', (_$, e) => {
-    if (o.conversaciones && String(e.path) === '/casa/.claude/tablero/conversaciones/otra.json') return { value: JSON.stringify(o.conversaciones.lista) }
-    if (o.claudeMdSoloImporta && String(e.path) === '/x/claude-code-entorno/CLAUDE.md') return { value: '@AGENTS.md\n' }
-    if (String(e.path).endsWith('/.claude/tablero/sesiones/otra.json')) {
+    if (o.conversaciones && String(e.path).replace(/\\/g, '/') === '/casa/.claude/tablero/conversaciones/otra.json') return { value: JSON.stringify(o.conversaciones.lista) }
+    if (o.claudeMdSoloImporta && String(e.path).replace(/\\/g, '/') === '/x/claude-code-entorno/CLAUDE.md') return { value: '@AGENTS.md\n' }
+    if (String(e.path).replace(/\\/g, '/').endsWith('/.claude/tablero/sesiones/otra.json')) {
       return {
         value: JSON.stringify({ id: 'otra', nombre: 'Mazda', carpeta: 'mazda', estado: 'espera', desde: reloj.now() - 120_000, costo: 2, base: 0, dia: '2026-11-24', actualizado: o.otraCerrada ? reloj.now() - 24 * 60_000 : reloj.now() }),
       }
     }
-    if (String(e.path).endsWith('/.claude/tablero/linea/abc.json')) {
+    if (String(e.path).replace(/\\/g, '/').endsWith('/.claude/tablero/linea/abc.json')) {
       return {
         value: JSON.stringify({
           actualizado: ahoraS(),
@@ -69,7 +69,7 @@ const motor = (on: On, o: Opciones = {}) => {
   on('tool.check', () => ({ decision: 'allow' }) as never)
   on('turn.complete', () => ({ text: '' }) as never)
   on('fs.list', (_$, e) => {
-    const ruta = String((e as { path?: string }).path ?? '')
+    const ruta = String((e as { path?: string }).path ?? '').replace(/\\/g, '/')
     const conArchivo = ruta.endsWith('/sesiones') || (o.conversaciones !== undefined && ruta.endsWith('/conversaciones'))
     return { value: conArchivo ? [{ name: 'otra.json', kind: 'file', size: 10, mtimeMs: 0, isLink: false }] : [] } as never
   })

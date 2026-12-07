@@ -31,7 +31,7 @@ const motor = (on: On) => {
   on('session.measure', (_$, e) => ({ changed: e.changed }))
   on('env.get', () => ({ value: '/casa' }))
   on('fs.read', (_$, e) => {
-    if (String(e.path).endsWith('decisiones.jsonl')) return { value: '' }
+    if (String(e.path).replace(/\\/g, '/').endsWith('decisiones.jsonl')) return { value: '' }
     throw new Error('ENOENT')
   })
   on('command.register', () => ({ value: { command: 'tablero' } }))

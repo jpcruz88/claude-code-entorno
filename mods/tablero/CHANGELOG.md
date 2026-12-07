@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.11.2 (tablero)
+
+- Pruebas en Windows: el motor entrega las rutas con `\\` y varios mocks buscaban `/`, así que 22 pruebas fallaban solo allí. Los mocks normalizan el separador. Sin cambios de comportamiento.
+
 ## 1.11.1 (tablero)
 
 - README: con el tablero activo, `limites.json` lo escribe el tablero, no la statusline. Prueba `unificado.test.tsx` usa un `if` en vez de `&&` como sentencia. Sin cambios de comportamiento.
