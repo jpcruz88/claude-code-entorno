@@ -39,6 +39,12 @@ PREFIJO_CLAUDE = "~/.claude/"
 # guard-kill, guard-rm y guard-fable en un solo proceso). Se quitan al fusionar.
 HOOKS_RETIRADOS = {"guard-kill.py", "guard-rm.py", "guard-fable.py", "jev-reintento.py"}
 
+# Hooks que se retiran solo de ciertos eventos: contexto-sesion.py corre caveman-activo.py,
+# aviso-modelo.py y jev-sesion.py en un solo proceso por mensaje y al abrir la sesión.
+# aviso-modelo.py sigue registrado en PreModelSwitch, que contexto-sesion.py no cubre.
+_UNIDOS = {"caveman-activo.py", "jev-sesion.py", "aviso-modelo.py"}
+HOOKS_RETIRADOS_EN = {"UserPromptSubmit": _UNIDOS, "SessionStart": _UNIDOS}
+
 
 # ------------------------------------------------------------ comandos y hooks
 
@@ -148,7 +154,9 @@ def _retirar_hooks(destino_hooks, cambios):
             quedan = []
             for h in grupo.get("hooks", []):
                 cmd = h.get("command", "")
-                if h.get("type") == "command" and clave_hook(cmd) in HOOKS_RETIRADOS:
+                clave = clave_hook(cmd)
+                if h.get("type") == "command" and (
+                        clave in HOOKS_RETIRADOS or clave in HOOKS_RETIRADOS_EN.get(evento, ())):
                     cambios.append("retira hook %s [%s]: %s"
                                    % (evento, grupo.get("matcher") or "todos", cmd))
                 else:

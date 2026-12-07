@@ -6,8 +6,11 @@ instaladores lo hacen por defecto; --sin-mods lo omite.
 """
 import importlib.util
 import json
+import shutil
 import subprocess
+import tempfile
 import unittest
+from pathlib import Path
 
 from test_instalar import OPCIONES, RAIZ, BaseInstalarSh, programas_listos
 
@@ -103,6 +106,10 @@ class ActualizarModsYaInstalados(unittest.TestCase):
         inst.aviso = lambda *a: None
         inst.fallo = inst.fallos.append
         inst.claude = lambda: "claude"
+        # La limpieza de la caché de plugins no debe tocar el ~/.claude real.
+        carpeta = tempfile.mkdtemp(prefix="mods-claude-")
+        self.addCleanup(shutil.rmtree, carpeta, True)
+        inst.claude_dir = Path(carpeta)
         inst.nombres_mods = lambda: ["tablero", "secret-guard"]
 
         def correr(args, timeout=600, env_extra=None):

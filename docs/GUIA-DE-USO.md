@@ -274,3 +274,44 @@ queda lejos de ese reinicio, el ritmo ideal deja de coincidir con tu semana real
 - **Un mod no carga:** `claude plugin validate mods/<nombre>` dice qué falta.
 - **La configuración local no coincide con el repo:** `./exportar.sh` muestra las
   diferencias sin escribir nada.
+
+## 10. Rendimiento en Windows
+
+En una laptop Windows 11 de empresa, cada proceso nuevo pasa por uno o más antivirus en
+tiempo real: arrancar `git`, `python` o `jq` tarda de 0,7 a 2,5 s, y en Linux menos de
+0,05 s. Claude Code lanza hooks y la línea de estado cientos de veces por hora en cada
+sesión, así que el costo se nota. Medido en esa laptop (2 al 7 de diciembre de 2026):
+
+| | Antes | Ahora |
+|---|---|---|
+| Línea de estado por actualización | 46 s (34 procesos) | 5 s (un solo `jq`) |
+| Procesos de hooks por llamada a Bash | ≈ 12 | 1 |
+| Procesos huérfanos acumulados | 161 `jq`, 31 `python`, 381 temporales | 0 |
+
+Qué hacer en tu equipo:
+
+- **Repositorios fuera de OneDrive**, por ejemplo en `C:\dev`. OneDrive sincroniza cada
+  archivo que git toca.
+- **Un solo antivirus en tiempo real**, o pide a TI exclusiones para `git.exe`,
+  `bash.exe`, `python.exe`, `node.exe`, `jq.exe`, `claude.exe`, la carpeta `~/.claude` y la
+  carpeta de tus repositorios.
+- **Pocas sesiones a la vez** y reiniciar al menos una vez por semana. Las conversaciones
+  se retoman con `claude --continue` o `claude --resume`.
+- **Revisa si quedaron procesos huérfanos.** Un hook que pasa su tope de tiempo deja vivos
+  a sus hijos en Windows. Lista los que hay, con su antigüedad:
+
+  ```powershell
+  Get-Process jq, python, git -ErrorAction SilentlyContinue |
+    Sort-Object StartTime | Select-Object Id, ProcessName, StartTime
+  ```
+
+  Si hay decenas con horas de antigüedad, ciérralos **uno por uno por su PID**, con el
+  `Id` que acabas de ver: `Stop-Process -Id <PID>`. Nunca por nombre (ni `taskkill /IM`):
+  eso mata también los procesos de otras sesiones y apps.
+- Si el instalador no puede crear un enlace simbólico (error 1314), activa el Modo de
+  desarrollador de Windows o ignora el aviso: copia el archivo y funciona igual.
+
+El entorno ya lo tiene en cuenta: `guardias.py` junta tres guardias en un proceso,
+`contexto-sesion.py` junta tres hooks de mensaje en uno, y `jev-reintento` es un mod que
+no lanza procesos. Las reglas para quien escribe hooks están en
+[CONTRIBUTING.md](../CONTRIBUTING.md#hooks-y-procesos).

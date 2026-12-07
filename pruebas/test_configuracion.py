@@ -41,18 +41,21 @@ class AjustesBase(unittest.TestCase):
         # Un modelo mayor por omisión gasta varias veces más en cada sesión nueva.
         self.assertEqual(self.ajustes["model"], "sonnet")
 
+    # En cada mensaje y al abrir la sesión, aviso-modelo.py corre dentro de contexto-sesion.py
+    # (un solo proceso). El cambio de modelo no pasa por ahí: PreModelSwitch lo llama directo.
     def test_avisa_del_modelo_en_cada_mensaje_y_frena_model(self):
-        for evento in ("UserPromptSubmit", "PreModelSwitch"):
+        for evento, script in (("UserPromptSubmit", "contexto-sesion.py"),
+                               ("PreModelSwitch", "aviso-modelo.py")):
             comandos = [h["command"] for g in self.ajustes["hooks"].get(evento, []) for h in g["hooks"]]
             with self.subTest(evento=evento):
-                self.assertTrue(any("aviso-modelo.py" in c for c in comandos))
+                self.assertTrue(any(script in c for c in comandos))
 
     def test_avisa_del_modelo_al_arrancar_y_reanudar(self):
         for origen in ("startup", "resume"):
             comandos = [h["command"] for g in self.ajustes["hooks"]["SessionStart"]
-                        if g.get("matcher") == origen for h in g["hooks"]]
+                        if origen in (g.get("matcher") or "").split("|") for h in g["hooks"]]
             with self.subTest(origen=origen):
-                self.assertTrue(any("aviso-modelo.py" in c for c in comandos))
+                self.assertTrue(any("contexto-sesion.py" in c for c in comandos))
 
 
 @unittest.skipUnless(shutil.which("claude"), "hace falta el CLI de Claude Code")

@@ -160,7 +160,11 @@ function Buscar-Python {
     try {
       $salida = & $exe @argumentos 2>$null
       if ($LASTEXITCODE -eq 0 -and $salida) {
-        return [pscustomobject]@{ Exe = ([string]$salida).Trim(); Hooks = ($candidato -join ' ') }
+        # Los hooks llaman al python real (sys.executable), no al lanzador `py`: `py -3` abre dos
+        # procesos por hook y en equipos con antivirus cada proceso cuesta cerca de 1 s.
+        # Git Bash necesita barras normales; las comillas las pone instalar_comun.py.
+        $real = ([string]$salida).Trim()
+        return [pscustomobject]@{ Exe = $real; Hooks = ($real -replace '\\', '/') }
       }
     } catch { }
   }
