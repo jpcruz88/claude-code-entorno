@@ -30,3 +30,23 @@ export const estadoCi = (json: string): EstadoCi | null => {
   if (buckets.some(b => b === 'pending')) return 'corriendo'
   return buckets.every(b => b === 'pass' || b === 'skipping') ? 'pasa' : null
 }
+
+export type PrVista = { number: number; url: string | null; review_state: string | null }
+
+/** `gh pr view --json number,url,reviewDecision`: el PR de la rama; null si no hay o la salida no vale. */
+export const parsePrVista = (json: string): PrVista | null => {
+  let d: unknown
+  try {
+    d = JSON.parse(json)
+  } catch {
+    return null
+  }
+  if (!d || typeof d !== 'object') return null
+  const { number, url, reviewDecision } = d as { number?: unknown; url?: unknown; reviewDecision?: unknown }
+  if (typeof number !== 'number' || !Number.isFinite(number)) return null
+  return {
+    number,
+    url: typeof url === 'string' ? url : null,
+    review_state: typeof reviewDecision === 'string' && reviewDecision !== '' ? reviewDecision : null,
+  }
+}

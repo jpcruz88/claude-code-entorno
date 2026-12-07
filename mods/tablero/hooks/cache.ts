@@ -3,6 +3,21 @@ import type { CacheLinea } from './linea-sesion'
 
 export type TextoCache = { caliente: boolean; queda: string | null; aviso: boolean; aciertos: number | null }
 
+/** La cache como la cuenta el motor (`session.measure` y las respuestas), con la forma de la de la statusline. */
+export const cacheDelMotor = (
+  pc: { isWarm: boolean; ttl: string; expiresAt?: number } | undefined,
+  tokens: { leidos: number; nuevos: number },
+): CacheLinea | null => {
+  if (!pc) return null
+  const total = tokens.leidos + tokens.nuevos
+  return {
+    warm: pc.isWarm,
+    ttl: pc.ttl,
+    expires_at: pc.expiresAt === undefined ? null : pc.expiresAt / 1000,
+    hit_ratio: total > 0 ? tokens.leidos / total : null,
+  }
+}
+
 /** Menos de este margen y la cuenta atrás pasa a aviso: decidir si seguir antes de que caduque. */
 const AVISO_S = 60
 

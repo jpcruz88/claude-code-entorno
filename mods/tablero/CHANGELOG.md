@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.12.0 (tablero)
+
+Primer paso para que el tablero no dependa de la línea de estado (que en equipos con antivirus cuesta unos 7 procesos y 5 s por actualización en cada sesión). La línea de estado sigue funcionando y manda cuando existe; esto solo añade las fuentes del motor.
+
+- **Cache del prompt desde el motor:** «Caliente/Fría» y la cuenta atrás salen de `session.measure` (`promptCache`). La tasa de aciertos sigue siendo la de la línea de estado; sin ella, el tablero la calcula con los tokens leídos y nuevos de cada respuesta.
+- **PR y CI sin línea de estado:** si la línea de estado no da PR, el tablero lo pide con `gh pr view` (como mucho una vez por minuto si hay PR y cada 5 si no) y el CI se mira igual.
+- **Lo que aún solo da la línea de estado:** el nombre de la sesión al renombrarla y `thinking on/off`.
+
 ## 1.11.2 (tablero)
 
 - Pruebas en Windows: el motor entrega las rutas con `\\` y varios mocks buscaban `/`, así que 22 pruebas fallaban solo allí. Los mocks normalizan el separador. Sin cambios de comportamiento.

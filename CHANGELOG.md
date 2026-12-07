@@ -12,6 +12,7 @@ repo no tiene versiones numeradas: cada entrada es un cambio fechado.
   - Pruebas: `test_presupuesto_procesos.py` cuenta los hooks por evento y falla si alguno pasa de su tope; el CI de Windows corre las pruebas nuevas y las de los mods (obligatorias).
   - Docs: sección «Rendimiento en Windows» en `docs/GUIA-DE-USO.md` y «Hooks y procesos» en `CONTRIBUTING.md`.
 - Hooks (`aviso-modelo`, `caveman-activo`, `contexto-sesion`, `hilo`, `memoria-maestra`): imprimen el JSON con escapes ASCII. En Windows la salida estándar usa la página de códigos del sistema (cp1252) y una «ñ» o una tilde suelta dejaba el JSON ilegible; lo encontró el CI de Windows.
+- tablero 1.12.0: la cache del prompt sale de `session.measure` y el PR de `gh pr view` cuando falta la línea de estado (primer paso para quitarla). Ver `mods/tablero/CHANGELOG.md`.
 - tablero 1.11.2: arregla en las pruebas el separador de rutas de Windows (22 pruebas fallaban solo allí).
 - tablero 1.11.1: README y una prueba; sin cambios de comportamiento.
 - README: los diagramas y gráficas pasan de Mermaid a imágenes SVG propias en `docs/img/`, generadas por `herramientas/generar_graficas.py` con datos medidos del repo (líneas por carpeta, commits por mes, pruebas por mod). Para actualizarlas: `python3 herramientas/generar_graficas.py`.

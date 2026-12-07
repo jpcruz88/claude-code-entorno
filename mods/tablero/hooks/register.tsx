@@ -6,12 +6,12 @@ import { CAIDA_MS, aplicar, filaPlan, resumen as resumenPlan, visibles as planes
 import { etiquetaCaveman } from './caveman'
 import { COLOR_PEZ, aBase64, animada, avanzarPecera, cuadroPecera, pecesDe, type Nadador } from './pecera'
 import { filasAduana, vigente as aduanaVigente } from './aduana'
-import { textoCache } from './cache'
+import { cacheDelMotor, textoCache } from './cache'
 import { acumularPorModelo, alarmaEsfuerzo, avisoGasto, gastoDelDia, gastoPorModelo, porHora, textoPorModelo } from './gasto-dia'
 import { siguienteModo, type Modo } from './caveman'
 import { leerLinea } from './linea-sesion'
 import type { EstadoAduana, Extra, Fuentes } from '../types'
-import { estadoCi, parseShortstat, parseSinSubir } from './git-ci'
+import { estadoCi, parsePrVista, parseShortstat, parseSinSubir } from './git-ci'
 import { URL_SERVICIO, leerServicio } from './servicio'
 import { contarConfig, contarHooks, servidoresMcp, soloImporta } from './config-cargada'
 import { consejoGasto, topGasto } from './gasto'
@@ -333,6 +333,8 @@ const leerOtras = async ($: EngineInterface) => {
 let vueltaFuentes = 0
 // El último intento de leer el CI: con qué PR y cuándo (ms), para no lanzar gh más de una vez por minuto.
 let ciIntento: { pr: number | null; en: number } = { pr: null, en: 0 }
+// `gh pr view`: como mucho una vez por minuto si encontró PR y cada 5 si no (una rama sin PR no cambia sola).
+let prIntento: { en: number | null; hallado: boolean } = { en: null, hallado: false }
 /** Lo que tarde más que `ms` se da por perdido: el panel no espera a una red lenta. */
 const conTope = <T,>($: EngineInterface, ms: number, p: Promise<T>): Promise<T | null> =>
   Promise.race([p.catch(() => null), $.clock.sleep(ms).then(() => null)])
@@ -344,8 +346,16 @@ const leerGit = async ($: EngineInterface) => {
   const sub = await conTope($, 5000, $.process.run(['git', 'rev-list', '--count', '@{u}..HEAD'], { cwd, timeoutMs: 5000 }))
   return ponerFuente($, { git: { ...parseShortstat(stat.stdout), sinSubir: sub && sub.exitCode === 0 ? parseSinSubir(sub.stdout) : null } })
 }
+/** El PR de la rama con `gh pr view`; solo cuando la statusline no lo da. Sin PR (gh sale con error) se anota null. */
+const leerPr = async ($: EngineInterface) => {
+  const cwd = await $.session.cwd().catch(() => '')
+  const r = await conTope($, 10_000, $.process.run(['gh', 'pr', 'view', '--json', 'number,url,reviewDecision'], { cwd, timeoutMs: 10_000 }))
+  const pr = r && r.exitCode === 0 ? parsePrVista(r.stdout) : null
+  await update($, extra, x => ({ ...normalize(DEFAULT_EXTRA, x), prPropio: pr }))
+}
+const prEfectivo = (x: Extra) => x.linea?.pr ?? x.prPropio
 const leerCi = async ($: EngineInterface) => {
-  const pr = normalize(DEFAULT_EXTRA, await read($, extra)).linea?.pr
+  const pr = prEfectivo(normalize(DEFAULT_EXTRA, await read($, extra)))
   if (!pr) return ponerFuente($, { ci: null })
   const cwd = await $.session.cwd().catch(() => '')
   const r = await conTope($, 10_000, $.process.run(['gh', 'pr', 'checks', String(pr.number), '--json', 'bucket'], { cwd, timeoutMs: 10_000 }))
@@ -379,7 +389,7 @@ const leerConfig = async ($: EngineInterface) => {
   return ponerFuente($, { config: contarConfig({ claudeMd, reglas, hooks, mcp }) })
 }
 // Lo que solo tiene la statusline, el tiempo de trabajo del lead, la cache leída y el arranque del día.
-const DEFAULT_EXTRA: Extra = { linea: null, trabajoMs: 0, cacheLeida: 0, dia: '', base: 0 }
+const DEFAULT_EXTRA: Extra = { linea: null, trabajoMs: 0, cacheLeida: 0, cacheNueva: 0, cacheMotor: null, prPropio: null, dia: '', base: 0 }
 const extra = atom({ plugin: 'tablero', key: 'extra' } as const, DEFAULT_EXTRA)
 const diaLocal = (ms: number) => {
   const d = new Date(ms)
@@ -790,8 +800,13 @@ export const register: Register = (on, options) => {
         const tareas: Promise<unknown>[] = []
         if (cfg.extras.has('git') && n % 3 === 0) tareas.push(leerGit($))
         // El CI se mira en cuanto aparece un PR nuevo y después como mucho una vez por minuto, aunque gh falle.
-        const pr = normalize(DEFAULT_EXTRA, await read($, extra)).linea?.pr?.number ?? null
+        const ex = normalize(DEFAULT_EXTRA, await read($, extra))
         const ahoraCi = await $.clock.now()
+        if (cfg.extras.has('ci') && !ex.linea?.pr && (prIntento.en === null || ahoraCi - prIntento.en >= (prIntento.hallado ? 60_000 : 300_000))) {
+          prIntento = { en: ahoraCi, hallado: ex.prPropio !== null }
+          await leerPr($).catch(() => undefined)
+        }
+        const pr = prEfectivo(normalize(DEFAULT_EXTRA, await read($, extra)))?.number ?? null
         if (cfg.extras.has('ci') && pr !== null && (pr !== ciIntento.pr || ahoraCi - ciIntento.en >= 60_000)) {
           ciIntento = { pr, en: ahoraCi }
           tareas.push(leerCi($))
@@ -981,7 +996,13 @@ export const register: Register = (on, options) => {
       const speed = result.usage ? stepSpeed(sentAt, firstAt) : null
       if (speed) await update($, main, m => ({ ...normalize(DEFAULT_MAIN, m), speed }))
       const leidos = result.usage?.cache_read_input_tokens ?? 0
-      if (leidos > 0) await update($, extra, x => ({ ...normalize(DEFAULT_EXTRA, x), cacheLeida: normalize(DEFAULT_EXTRA, x).cacheLeida + leidos }))
+      const nuevos = (result.usage?.input_tokens ?? 0) + (result.usage?.cache_creation_input_tokens ?? 0)
+      if (leidos > 0 || nuevos > 0) {
+        await update($, extra, x => {
+          const v = normalize(DEFAULT_EXTRA, x)
+          return { ...v, cacheLeida: v.cacheLeida + leidos, cacheNueva: v.cacheNueva + nuevos }
+        })
+      }
       return result
     }
     const id = e.agentId
@@ -1023,6 +1044,13 @@ export const register: Register = (on, options) => {
       }
     })
     void escribirLimites($, e.rateLimits, e.changed.includes('rateLimits'))
+    if (e.promptCache) {
+      const pc = e.promptCache
+      await update($, extra, x => ({
+        ...normalize(DEFAULT_EXTRA, x),
+        cacheMotor: { warm: pc.isWarm, ttl: pc.ttl, expires_at: pc.expiresAt === undefined ? null : pc.expiresAt / 1000 },
+      }))
+    }
     const done = await next(e)
     if (isStale) {
       await readCompactWindow($, e.context.window)
@@ -1508,13 +1536,20 @@ export const register: Register = (on, options) => {
     const nombreCupo = (kind: string) => (/five/i.test(kind) ? 'Cupo 5 h' : /seven/i.test(kind) ? 'Cupo 7 d' : `Cupo ${limitLabel(kind)}`)
     // Lo que solo dice la statusline (cache, thinking, nombre, PR), lo que leen las fuentes y el dinero del día.
     const lineaNow = extraNow.linea
-    const cacheNow = cfg.extras.has('cache') ? textoCache(lineaNow?.prompt_cache ?? null, now / 1000) : null
+    // La cache (tibia, caducidad) sale del motor (session.measure). La tasa de aciertos sigue siendo la de la statusline
+    // mientras exista; sin ella, la que cuenta el motor con los tokens de cada respuesta (cacheLeida y cacheNueva).
+    const pcMotor = cacheDelMotor(
+      extraNow.cacheMotor ? { isWarm: extraNow.cacheMotor.warm, ttl: extraNow.cacheMotor.ttl ?? '5m', ...(extraNow.cacheMotor.expires_at === null ? {} : { expiresAt: extraNow.cacheMotor.expires_at * 1000 }) } : undefined,
+      { leidos: extraNow.cacheLeida, nuevos: extraNow.cacheNueva },
+    )
+    const pcNow = pcMotor ? { ...pcMotor, hit_ratio: lineaNow?.prompt_cache?.hit_ratio ?? pcMotor.hit_ratio } : (lineaNow?.prompt_cache ?? null)
+    const cacheNow = cfg.extras.has('cache') ? textoCache(pcNow, now / 1000) : null
     const trabajoMs = extraNow.trabajoMs + (m.isRunning && t.startedAt > 0 ? Math.max(0, now - t.startedAt) : 0)
     const porHoraNow = u.costUsd !== null ? porHora(u.costUsd, trabajoMs) : null
     const avisoGastoNow = avisoGasto(modelName, m.effort, porHoraNow, cfg.avisoPorHora)
     const alarmaNow = alarmaEsfuerzo(modelName, m.effort)
     const hoyNow = cfg.extras.has('presupuesto') && cfg.presupuestoDiario > 0 && u.costUsd !== null && extraNow.dia
-      ? gastoDelDia({ id: lineaNow?.session_id ?? '', costo: u.costUsd, base: extraNow.base, dia: extraNow.dia }, otrasNow, extraNow.dia)
+      ? gastoDelDia({ id: lineaNow?.session_id ?? idPropio ?? '', costo: u.costUsd, base: extraNow.base, dia: extraNow.dia }, otrasNow, extraNow.dia)
       : null
     // Sin depender del presupuesto: sirve para ver qué modelo y esfuerzo se lleva el gasto del día.
     const porModeloNow = (cfg.extras.has('sesiones') || cfg.extras.has('presupuesto')) && extraNow.dia
@@ -1543,7 +1578,7 @@ export const register: Register = (on, options) => {
     const sesionPanel = (w: number) => {
       const ancho = Math.max(6, Math.min(20, w - ETIQUETA - 26))
       const room = w - 2 - ETIQUETA
-      const pr = lineaNow?.pr ?? null
+      const pr = prEfectivo(extraNow)
       const git = fuentesNow.git
       return (
         <Box flexDirection="column" width={w}>
@@ -1579,7 +1614,7 @@ export const register: Register = (on, options) => {
                   u.tokens !== null ? `${kTokens(u.tokens)}/${kTokens(ctxFill.window)}` : '',
                 )
               : null}
-            {cacheNow && lineaNow?.prompt_cache ? (
+            {cacheNow && pcNow ? (
               <Text wrap="truncate">
                 {etq('Cache')}
                 {trozos(
@@ -2495,7 +2530,7 @@ export const register: Register = (on, options) => {
               </Text>
             </Box>
           ) : null}
-          {cacheNow && lineaNow?.prompt_cache ? (
+          {cacheNow && pcNow ? (
             <Text wrap="truncate">
               <Text dimColor>Cache </Text>
               <Text color={cacheNow.caliente ? C.gate : C.amber}>{cacheNow.caliente ? `● Caliente ${cacheNow.queda ?? ''}` : '○ Fría'}</Text>
