@@ -11,7 +11,8 @@ siempre.
 - Tarea muy pesada (diseño o investigación de gran alcance, muchas piezas a la vez, un
   error cuesta caro): `fable` con `xhigh`.
 - Causa raíz poco clara, arquitectura o riesgo alto: `opus` con `high` o `xhigh`.
-- Funcionalidad o depuración acotada: `sonnet` con `medium` o `high`.
+- Funcionalidad o depuración acotada: `sonnet` con `medium` (el hook baja a `medium` los
+  subagentes Sonnet y Haiku que pidan `high` o `xhigh`; para más esfuerzo usa `opus`).
 - Búsquedas, formatos y cambios mecánicos: `haiku` con `low` o `medium`.
 
 Del crédito se encarga el tope de uso de la cuenta (`jev_limites`): en cada lanzamiento

@@ -5,6 +5,7 @@ repo no tiene versiones numeradas: cada entrada es un cambio fechado.
 
 ## Sin publicar
 
+- `guard-subagentes.py` baja a esfuerzo `medium` los subagentes Sonnet y Haiku que pidan `high` o `xhigh` (regla `subagentes-rapidos.md`). Opus y Fable no se tocan. Se informa en el motivo de la decisión.
 - `aviso-modelo.py`: si en los últimos 2 MB del transcript no hay respuestas (salidas de herramientas enormes), la ventana crece ×8 hasta encontrarlas, así el aviso «EXTRA HIGH» no se pierde. La regla `subagentes-rapidos.md` aclara que `modelo.md` manda en tareas de causa raíz, arquitectura o riesgo alto.
 - Regla nueva `subagentes-rapidos.md` (todos los proyectos): una sola revisión por lote de tareas, subagentes en Sonnet `medium` por omisión, tareas independientes en paralelo y sin bucles `sleep` esperando. Sale de medir una sesión de informes con 354 subagentes en serie que dejaron la sesión principal más de 2,5 h esperando.
 - `aviso-modelo.py` lee solo los últimos 2 MB del transcript: con una sesión de 214 MB pasó de 0,46 s a 0,03 s por mensaje.
