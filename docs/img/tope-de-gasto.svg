@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="356" viewBox="0 0 880 356" role="img" aria-label="Cómo se controla el gasto" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<rect x=".5" y=".5" width="879" height="355" rx="12" fill="#ffffff" stroke="#d0d7de"/>
+<text x="28" y="40" font-size="18" font-weight="600" fill="#1f2328">Cómo se controla el gasto</text>
+<text x="28" y="62" font-size="13" fill="#59636e">Cada subagente y cada sesión pasan por el mismo tope, medido en el momento.</text>
+<defs><marker id="p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#59636e"/></marker></defs>
+<rect x="28" y="100" width="190" height="76" rx="10" fill="#e6f0fc" stroke="#257de0" stroke-width="1.5"/>
+<text x="123.0" y="130" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">Subagente o sesión</text>
+<text x="123.0" y="150" font-size="12" fill="#59636e" text-anchor="middle">Claude lanza un subagente</text>
+<text x="123.0" y="166" font-size="12" fill="#59636e" text-anchor="middle">o abres/reanudas una sesión</text>
+<line x1="218" y1="138" x2="262" y2="138" stroke="#59636e" stroke-width="1.8" marker-end="url(#p)"/>
+<rect x="262" y="100" width="190" height="76" rx="10" fill="#e6f0fc" stroke="#257de0" stroke-width="1.5"/>
+<text x="357.0" y="130" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">Lee el uso de la cuenta</text>
+<text x="357.0" y="150" font-size="12" fill="#59636e" text-anchor="middle">limites.json: semana</text>
+<text x="357.0" y="166" font-size="12" fill="#59636e" text-anchor="middle">y ventana de 5 h</text>
+<line x1="452" y1="138" x2="496" y2="138" stroke="#59636e" stroke-width="1.8" marker-end="url(#p)"/>
+<polygon points="610,92 724,138 610,184 496,138" fill="#e6f0fc" stroke="#257de0" stroke-width="1.5"/>
+<text x="610" y="134" font-size="13" font-weight="600" fill="#1f2328" text-anchor="middle">¿Ritmo semanal</text><text x="610" y="152" font-size="13" font-weight="600" fill="#1f2328" text-anchor="middle">por encima?</text>
+<line x1="724" y1="138" x2="772" y2="138" stroke="#008a17" stroke-width="1.8" marker-end="url(#p)"/>
+<text x="748" y="130" font-size="12" font-weight="600" fill="#008a17" text-anchor="middle">no</text>
+<rect x="772" y="100" width="80" height="76" rx="10" fill="#e8f5ea" stroke="#008a17" stroke-width="1.5"/>
+<text x="812.0" y="130" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">Sigue</text>
+<text x="812.0" y="150" font-size="12" fill="#59636e" text-anchor="middle">como lo</text>
+<text x="812.0" y="166" font-size="12" fill="#59636e" text-anchor="middle">pediste</text>
+<line x1="610" y1="184" x2="610" y2="232" stroke="#f47230" stroke-width="1.8" marker-end="url(#p)"/>
+<text x="620" y="212" font-size="12" font-weight="600" fill="#f47230" text-anchor="start">sí</text>
+<rect x="480" y="232" width="260" height="76" rx="10" fill="#fff0e8" stroke="#f47230" stroke-width="1.5"/>
+<text x="610.0" y="262" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">Baja el tope</text>
+<text x="610.0" y="282" font-size="12" fill="#59636e" text-anchor="middle">Sonnet medium o menos</text>
+<text x="610.0" y="298" font-size="12" fill="#59636e" text-anchor="middle">y aviso en el chat y el tablero</text>
+<line x1="480" y1="270" x2="380" y2="270" stroke="#59636e" stroke-width="1.8" marker-end="url(#p)"/>
+<polygon points="270,232 380,270 270,308 160,270" fill="#fff0e8" stroke="#f47230" stroke-width="1.5"/>
+<text x="270" y="266" font-size="13" font-weight="600" fill="#1f2328" text-anchor="middle">¿Esfuerzo</text><text x="270" y="284" font-size="13" font-weight="600" fill="#1f2328" text-anchor="middle">xhigh o max?</text>
+<line x1="160" y1="270" x2="144" y2="270" stroke="#f47230" stroke-width="1.8" marker-end="url(#p)"/>
+<rect x="28" y="232" width="116" height="76" rx="10" fill="#fff0e8" stroke="#f47230" stroke-width="1.5"/>
+<text x="86.0" y="262" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">EXTRA HIGH</text>
+<text x="86.0" y="282" font-size="12" fill="#59636e" text-anchor="middle">alarma en cada</text>
+<text x="86.0" y="298" font-size="12" fill="#59636e" text-anchor="middle">mensaje</text>
+<text x="28" y="336" font-size="13" fill="#59636e">Se salta a propósito con CLAUDE_SIN_TOPE=1.</text></svg>

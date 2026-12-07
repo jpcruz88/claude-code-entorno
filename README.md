@@ -76,18 +76,7 @@ Si vas a **contribuir**, activa una vez por clon los hooks de privacidad:
 > No le des tus claves (Context7, OpenCode, OpenRouter, DeepSeek) a Claude por el chat.
 > Van como variables de entorno en cada computadora; nunca en el repo.
 
-### Lo que le toca a cada quien
-
-```mermaid
-flowchart LR
-    A([git clone]) --> B[instalar --simular<br/>ver el plan]
-    B --> C{¿Te parece bien?}
-    C -- sí --> D[instalar<br/>reglas · hooks · mods · skills · MCP]
-    C -- no --> E[Opciones --sin-skills<br/>--sin-mods …]
-    E --> D
-    D --> F[Poner CONTEXT7_API_KEY<br/>en tu entorno]
-    F --> G([Reiniciar Claude Code])
-```
+![Instalación en cinco pasos](docs/img/instalacion.svg)
 
 ---
 
@@ -147,17 +136,7 @@ La parte más medida del entorno. Cada subagente que lanza Claude, y desde la ve
 de diciembre también la sesión principal, pasa por un tope que depende de cuánto lleva
 gastado la cuenta en la semana y en la ventana de 5 horas.
 
-```mermaid
-flowchart TD
-    A[Claude lanza un subagente<br/>o abres/reanudas una sesión] --> B[Hook lee el uso de la cuenta<br/>limites.json]
-    B --> C{¿Ritmo semanal<br/>por encima?}
-    C -- no --> D[Modelo y esfuerzo<br/>como se pidieron]
-    C -- sí --> E[Tope: baja a Sonnet medium<br/>o menos]
-    E --> F[Aviso ⚠️ en el chat<br/>y en el tablero]
-    D --> G{¿Esfuerzo xhigh<br/>o max?}
-    G -- sí --> H[🚨 EXTRA HIGH<br/>alarma en cada mensaje]
-    G -- no --> I([Sigue])
-```
+![Cómo se controla el gasto](docs/img/tope-de-gasto.svg)
 
 | Mecanismo | Qué hace |
 |---|---|
@@ -175,39 +154,11 @@ Detalles en [Configuración](docs/configuracion.md#modelo-de-la-sesión) y en la
 
 > Datos medidos el 2026-12-07 sobre `main` (362 commits, 74 pull requests fusionados).
 
-**Dónde está el código** (líneas por carpeta)
+![Líneas por carpeta](docs/img/lineas-por-carpeta.svg)
 
-```mermaid
-pie showData title Líneas por carpeta
-    "mods" : 18641
-    "pruebas" : 11256
-    "claude (hooks, reglas, statusline)" : 5405
-    "docs" : 4047
-    "herramientas" : 2152
-    "local-services-panel" : 1612
-    "herdr, terminal y opencode" : 751
-    "nvim" : 552
-```
+![Commits por mes](docs/img/commits-por-mes.svg)
 
-**Actividad** (commits por mes; diciembre, parcial)
-
-```mermaid
-xychart-beta
-    title "Commits por mes"
-    x-axis ["oct 2026", "nov 2026", "dic 2026"]
-    y-axis "Commits" 0 --> 300
-    bar [48, 259, 55]
-```
-
-**Pruebas por componente** (las del repo suman 944 en 43 archivos)
-
-```mermaid
-xychart-beta
-    title "Pruebas de cada mod"
-    x-axis ["tablero", "secret-guard", "spec-gate", "sound-notify", "jev-reintento", "ctx-budget", "tdd-gate", "guard-kill-visible"]
-    y-axis "Pruebas" 0 --> 700
-    bar [653, 35, 20, 18, 16, 14, 14, 6]
-```
+![Pruebas de cada mod](docs/img/pruebas-por-mod.svg)
 
 | | |
 |---|--:|

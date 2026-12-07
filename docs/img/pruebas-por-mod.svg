@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="420" viewBox="0 0 880 420" role="img" aria-label="Pruebas de cada mod" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<rect x=".5" y=".5" width="879" height="419" rx="12" fill="#ffffff" stroke="#d0d7de"/>
+<text x="28" y="40" font-size="18" font-weight="600" fill="#1f2328">Pruebas de cada mod</text>
+<text x="28" y="62" font-size="13" fill="#59636e">Casos de prueba por mod, contados en sus archivos de prueba</text>
+<line x1="385.0" y1="80" x2="385.0" y2="398" stroke="#eaeef2"/>
+<line x1="520.0" y1="80" x2="520.0" y2="398" stroke="#eaeef2"/>
+<line x1="655.0" y1="80" x2="655.0" y2="398" stroke="#eaeef2"/>
+<line x1="790.0" y1="80" x2="790.0" y2="398" stroke="#eaeef2"/>
+<text x="236" y="107" font-size="14" fill="#1f2328" text-anchor="end">tablero</text>
+<rect x="250" y="92" width="540.0" height="22" rx="4" fill="#257de0"/>
+<text x="800.0" y="108" font-size="13" font-weight="600" fill="#1f2328">653</text>
+<text x="236" y="145" font-size="14" fill="#1f2328" text-anchor="end">secret-guard</text>
+<rect x="250" y="130" width="28.9" height="22" rx="4" fill="#257de0"/>
+<text x="288.9" y="146" font-size="13" font-weight="600" fill="#1f2328">35</text>
+<text x="236" y="183" font-size="14" fill="#1f2328" text-anchor="end">spec-gate</text>
+<rect x="250" y="168" width="16.5" height="22" rx="4" fill="#257de0"/>
+<text x="276.5" y="184" font-size="13" font-weight="600" fill="#1f2328">20</text>
+<text x="236" y="221" font-size="14" fill="#1f2328" text-anchor="end">sound-notify</text>
+<rect x="250" y="206" width="14.9" height="22" rx="4" fill="#257de0"/>
+<text x="274.9" y="222" font-size="13" font-weight="600" fill="#1f2328">18</text>
+<text x="236" y="259" font-size="14" fill="#1f2328" text-anchor="end">jev-reintento</text>
+<rect x="250" y="244" width="13.2" height="22" rx="4" fill="#257de0"/>
+<text x="273.2" y="260" font-size="13" font-weight="600" fill="#1f2328">16</text>
+<text x="236" y="297" font-size="14" fill="#1f2328" text-anchor="end">ctx-budget</text>
+<rect x="250" y="282" width="11.6" height="22" rx="4" fill="#257de0"/>
+<text x="271.6" y="298" font-size="13" font-weight="600" fill="#1f2328">14</text>
+<text x="236" y="335" font-size="14" fill="#1f2328" text-anchor="end">tdd-gate</text>
+<rect x="250" y="320" width="11.6" height="22" rx="4" fill="#257de0"/>
+<text x="271.6" y="336" font-size="13" font-weight="600" fill="#1f2328">14</text>
+<text x="236" y="373" font-size="14" fill="#1f2328" text-anchor="end">guard-kill-visible</text>
+<rect x="250" y="358" width="5.0" height="22" rx="4" fill="#257de0"/>
+<text x="265.0" y="374" font-size="13" font-weight="600" fill="#1f2328">6</text></svg>
