@@ -71,7 +71,7 @@ class Guardias(unittest.TestCase):
                     self.assertEqual(obtenido.strip(), "")
                 elif esperado is not None:
                     # Cuántos procesos hay vivos cambia entre una corrida y la otra.
-                    self.assertEqual(*(re.sub(r"\d+ procesos", "N procesos", s)
+                    self.assertEqual(*(re.sub(r"\d+ (procesos|m)", r"N \1", s)
                                        for s in (obtenido, esperado)))
 
     def test_dos_bloqueos_un_deny(self):
