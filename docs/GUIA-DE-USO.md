@@ -27,7 +27,7 @@ instalado, qué hace cada pieza y qué esperar de ella.
 | Hook `hilo.py` | Al compactar, reanudar o abrir sesión | Devuelve los mensajes del usuario tal como los escribió, para no depender del resumen. Con `buscar` cita lo dicho en sesiones pasadas. |
 | Hook `caveman-activo.py` | Siempre | Activa el modo caveman al abrir la sesión y lo recuerda en cada mensaje. |
 | Mod `tablero` | Siempre | Panel con costo, contexto, subagentes y permisos. |
-| Hook `guard-subagentes.py` | Antes de cada Agent, Task o Workflow | Solo deja `haiku`, `sonnet`, `opus` o `fable`, con esfuerzo `low`, `medium`, `high` o `xhigh`. Jev puede elegir el modelo y el esfuerzo, y el tope de uso de la cuenta puede bajarlos (§3). |
+| Hook `guard-subagentes.py` | Antes de cada Agent, Task o Workflow | Solo deja `haiku`, `sonnet`, `opus` o `fable`, con esfuerzo `low`, `medium`, `high` o `xhigh`. Jev (o Haiku, si lo enciendes) puede elegir el modelo, y el tope de uso de la cuenta puede bajarlos (§3). |
 | Hook `guard-rm.py` (lo corre `guardias.py`) | Antes de cada comando de Bash | Rechaza un `rm` relativo con `/*` después de un `cd`, que haría preguntar a Claude Code aun con bypass, y pide la ruta absoluta. |
 | Mod `jev-reintento` | Después de un fallo de herramienta | Al segundo fallo seguido con el mismo error, pregunta a Jev si reintentar, cambiar de enfoque o parar. Su sugerencia llega como nota. |
 | Hook `jev-sesion.py` | En cada mensaje, solo si lo activas | Modo sombra: anota qué modelo elegiría Jev para la sesión principal, sin cambiarlo (§3). |
@@ -61,8 +61,8 @@ Jev es un modelo de decisiones de TypeSafe que se consulta por la Decisions API 
 OpenRouter (`typesafe/jev-1.14`). Solo responde preguntas cerradas, con una opción
 de una lista y una confianza.
 
-- **Modelo y esfuerzo de un subagente.** Antes de lanzar un subagente con Agent o
-  Task, `guard-subagentes.py` pregunta a Jev qué modelo y qué esfuerzo le tocan.
+- **Modelo de un subagente.** Antes de lanzar un subagente con Agent o Task,
+  `guard-subagentes.py` pregunta a Jev qué modelo le toca. El esfuerzo lo elige Claude.
   Si la confianza de Jev llega a 0,80, su elección reemplaza la de Claude. Si no
   llega, la decisión se registra y no cambia nada.
 - **Reintento.** Si la misma herramienta falla dos veces seguidas con el mismo error,
@@ -82,6 +82,23 @@ de una lista y una confianza.
   Jev no responde, la decisión queda como «sin respuesta» y pasa lo que eligió Claude.
   Cada subagente puede tardar hasta unos 2 segundos más por la consulta.
 
+#### Sin Jev: respaldo con Haiku
+
+Si no tienes clave de OpenRouter, o para cuando Jev no responda, Haiku puede decidir en su
+lugar. Está apagado; se enciende en `~/.claude/jev/config.json`:
+
+```json
+{ "respaldo": "haiku" }
+```
+
+- Usa `claude -p` con tu sesión de Claude: no pide otra clave, pero gasta de tu cuenta.
+- **Solo puede bajar el modelo**, nunca subirlo. Jev da una confianza medible y Haiku no.
+- Suma entre 1 y 2 segundos por subagente, con un máximo de 5. Si no contesta a tiempo, pasa
+  lo que eligió Claude.
+- Solo cubre el modelo de los subagentes; el reintento sigue necesitando a Jev.
+
+El tope por uso de la cuenta funciona siempre, con Jev, con Haiku o sin ninguno.
+
 #### Configuración: `~/.claude/jev/config.json`
 
 Es opcional. Si el archivo no existe o no es un objeto JSON válido, se usan los
@@ -93,6 +110,7 @@ claves principales:
 | `umbral` | `0.80` | Confianza mínima para que la elección de Jev reemplace la de Claude. |
 | `timeout` | `2.0` | Segundos máximos por consulta a Jev. |
 | `modelo_jev` | `"typesafe/jev-1.14"` | Modelo de Jev que se pide a OpenRouter. |
+| `respaldo` | apagado | Con `"haiku"`, Haiku elige el modelo cuando Jev no responde o no hay clave. |
 | `sesion` | apagado | Con `"sombra"`, anota qué modelo elegiría Jev para la sesión principal. |
 | `definiciones` | ver `jev_cliente.py` | Texto que Jev recibe para cada opción de cada pregunta (`modelo`, `esfuerzo`, `reintento`). Cada pregunta que pongas aquí reemplaza por completo la definición por defecto de esa pregunta. |
 

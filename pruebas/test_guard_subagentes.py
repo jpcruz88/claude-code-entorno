@@ -24,13 +24,15 @@ _HOME_COMUN = tempfile.mkdtemp(prefix="guard-home-")
 atexit.register(shutil.rmtree, _HOME_COMUN, True)
 
 
-def correr(entrada, crudo=None, home=None, jev=None, clave=None):
+def correr(entrada, crudo=None, home=None, jev=None, clave=None, ruta=None):
     datos = crudo if crudo is not None else json.dumps(entrada)
     entorno = {k: v for k, v in os.environ.items()
                if k not in ("OPENROUTER_API_KEY", "JEV_URL", "HOME", "ANTHROPIC_MODEL")}
     entorno["HOME"] = home or _HOME_COMUN
     if jev:
         entorno["JEV_URL"] = jev
+    if ruta:
+        entorno["PATH"] = str(ruta)
     if clave:
         entorno["OPENROUTER_API_KEY"] = clave
     r = subprocess.run([sys.executable, str(HOOK)], input=datos.encode("utf-8"),
@@ -377,8 +379,7 @@ class RuteoConJev(unittest.TestCase):
         return datos["updatedInput"]
 
     def test_sharp_reescribe_modelo(self):
-        self.servir({"modelo": (200, respuesta("modelo", "sonnet", 0.91)),
-                     "esfuerzo": (200, respuesta("esfuerzo", "medium", 0.50))})
+        self.servir({"modelo": (200, respuesta("modelo", "sonnet", 0.91))})
         upd = self.reescrito(self.ejecutar(model="haiku", effort="medium"))
         self.assertEqual(upd["model"], "sonnet")
         self.assertEqual(upd["effort"], "medium")
@@ -391,8 +392,7 @@ class RuteoConJev(unittest.TestCase):
         self.assertEqual(linea["session_id"], "sesion-1")
 
     def test_split_respeta_a_claude(self):
-        self.servir({"modelo": (200, respuesta("modelo", "sonnet", 0.64)),
-                     "esfuerzo": (200, respuesta("esfuerzo", "medium", 0.50))})
+        self.servir({"modelo": (200, respuesta("modelo", "sonnet", 0.64))})
         self.assertEqual(self.ejecutar(model="haiku", effort="medium"), "")
         linea = self.linea("modelo")
         self.assertFalse(linea["sharp"])
@@ -400,24 +400,22 @@ class RuteoConJev(unittest.TestCase):
         self.assertEqual(linea["opcion"], "sonnet")
 
     def test_misma_eleccion_no_reescribe(self):
-        self.servir({"modelo": (200, respuesta("modelo", "haiku", 0.95)),
-                     "esfuerzo": (200, respuesta("esfuerzo", "medium", 0.95))})
+        self.servir({"modelo": (200, respuesta("modelo", "haiku", 0.95))})
         self.assertEqual(self.ejecutar(model="haiku", effort="medium"), "")
-        for tipo in ("modelo", "esfuerzo"):
+        for tipo in ("modelo",):
             with self.subTest(tipo=tipo):
                 linea = self.linea(tipo)
                 self.assertTrue(linea["sharp"])
                 self.assertFalse(linea["aplicada"])
 
     def test_id_completo_de_claude_cuenta_como_la_misma_familia(self):
-        self.servir({"modelo": (200, respuesta("modelo", "haiku", 0.95)),
-                     "esfuerzo": (200, respuesta("esfuerzo", "medium", 0.50))})
+        self.servir({"modelo": (200, respuesta("modelo", "haiku", 0.95))})
         self.assertEqual(self.ejecutar(model="claude-haiku-5-5", effort="medium"), "")
         self.assertFalse(self.linea("modelo")["aplicada"])
 
     def test_sin_clave_pasa_y_registra_sin_respuesta(self):
         self.assertEqual(self.ejecutar(clave=None, url="http://127.0.0.1:1/x"), "")
-        for tipo in ("modelo", "esfuerzo"):
+        for tipo in ("modelo",):
             with self.subTest(tipo=tipo):
                 linea = self.linea(tipo)
                 self.assertIsNone(linea["opcion"])
@@ -435,8 +433,7 @@ class RuteoConJev(unittest.TestCase):
         self.assertEqual(self.linea("modelo")["motivo"], "sin respuesta")
 
     def test_jev_lento_se_corta_a_tiempo(self):
-        self.servir({"modelo": (200, respuesta("modelo", "sonnet", 0.99)),
-                     "esfuerzo": (200, respuesta("esfuerzo", "high", 0.99))}, espera=6.0)
+        self.servir({"modelo": (200, respuesta("modelo", "sonnet", 0.99))}, espera=6.0)
         inicio = time.monotonic()
         salida = self.ejecutar()
         self.assertLess(time.monotonic() - inicio, 4.5)
@@ -444,8 +441,7 @@ class RuteoConJev(unittest.TestCase):
         self.assertEqual(self.linea("modelo")["motivo"], "sin respuesta")
 
     def test_encargo_no_se_registra(self):
-        servidor = self.servir({"modelo": (200, respuesta("modelo", "sonnet", 0.91)),
-                                "esfuerzo": (200, respuesta("esfuerzo", "medium", 0.50))})
+        servidor = self.servir({"modelo": (200, respuesta("modelo", "sonnet", 0.91))})
         self.ejecutar(prompt="contexto " + ENCARGO_SECRETO)
         self.assertIn(ENCARGO_SECRETO, json.dumps(servidor.peticiones))
         ruta = Path(self.home, ".claude", "jev", "decisiones.jsonl")
@@ -454,21 +450,19 @@ class RuteoConJev(unittest.TestCase):
     def test_jev_recibe_descripcion_mas_encargo_completo(self):
         servidor = self.servir()
         self.ejecutar(description="Buscar fallos", prompt="cuerpo " + "z" * 500)
-        self.assertEqual(len(servidor.peticiones), 2)
-        preguntas = sorted(next(iter(p["questions"])) for p in servidor.peticiones)
-        self.assertEqual(preguntas, ["esfuerzo", "modelo"])
+        # Solo el modelo: de 409 preguntas de esfuerzo, 7 cambiaron algo.
+        preguntas = [next(iter(p["questions"])) for p in servidor.peticiones]
+        self.assertEqual(preguntas, ["modelo"])
         for p in servidor.peticiones:
             self.assertEqual(p["state"]["encargo"], "Buscar fallos\n\ncuerpo " + "z" * 500)
 
     def test_descripcion_se_recorta_a_60(self):
-        self.servir({"modelo": (200, respuesta("modelo", "haiku", 0.5)),
-                     "esfuerzo": (200, respuesta("esfuerzo", "medium", 0.5))})
+        self.servir({"modelo": (200, respuesta("modelo", "haiku", 0.5))})
         self.ejecutar(description="d" * 100)
         self.assertEqual(self.linea("modelo")["descripcion"], "d" * 60)
 
     def test_modelo_prohibido_no_llega_a_jev(self):
-        servidor = self.servir({"modelo": (200, respuesta("modelo", "sonnet", 0.99)),
-                                "esfuerzo": (200, respuesta("esfuerzo", "medium", 0.99))})
+        servidor = self.servir({"modelo": (200, respuesta("modelo", "sonnet", 0.99))})
         self.assertTrue(negado(self.ejecutar("gpt-5")))
         self.assertEqual(servidor.peticiones, [])
 
@@ -483,27 +477,86 @@ class RuteoConJev(unittest.TestCase):
         self.assertEqual(servidor.peticiones, [])
 
     def test_respuesta_rara_y_402_son_sin_respuesta(self):
-        self.servir({"modelo": (200, respuesta("modelo", "gpt-5", 0.99)),
-                     "esfuerzo": (402, {"error": "sin saldo"})})
+        self.servir({"modelo": (200, respuesta("modelo", "gpt-5", 0.99))})
         self.assertEqual(self.ejecutar(model="haiku", effort="medium"), "")
-        for tipo in ("modelo", "esfuerzo"):
+        for tipo in ("modelo",):
             with self.subTest(tipo=tipo):
                 self.assertEqual(self.linea(tipo)["motivo"], "sin respuesta")
 
     def test_task_tambien_se_rutea(self):
-        self.servir({"modelo": (200, respuesta("modelo", "opus", 0.90)),
-                     "esfuerzo": (200, respuesta("esfuerzo", "medium", 0.50))})
+        self.servir({"modelo": (200, respuesta("modelo", "opus", 0.90))})
         upd = self.reescrito(self.ejecutar(model="haiku", effort="medium", herramienta="Task"))
         self.assertEqual(upd["model"], "opus")
 
     def test_workflow_no_se_rutea_con_jev(self):
-        servidor = self.servir({"modelo": (200, respuesta("modelo", "opus", 0.99)),
-                                "esfuerzo": (200, respuesta("esfuerzo", "high", 0.99))})
+        servidor = self.servir({"modelo": (200, respuesta("modelo", "opus", 0.99))})
         guion = "agent('a', {model: 'sonnet', effort: 'high'})"
         salida = correr({"tool_name": "Workflow", "tool_input": {"script": guion}},
                         home=self.home, jev=servidor.url, clave=CLAVE)
         self.assertEqual(salida, "")
         self.assertEqual(servidor.peticiones, [])
+
+    # --- respaldo con Haiku cuando Jev no responde ---
+
+    def con_haiku(self, dice, model="opus", activo=True, jev=None, espera=0):
+        """Corre el guardián con un `claude` falso que contesta `dice`; devuelve su salida."""
+        carpeta = Path(self.home, "bin")
+        carpeta.mkdir(exist_ok=True)
+        falso = carpeta / "claude"
+        falso.write_text("#!%s\nimport sys, time\nopen(%r, 'w').write(repr(sys.argv[1:]) + sys.stdin.read())\n"
+                         "time.sleep(%r)\nprint(%r)\n" % (sys.executable, str(carpeta / "llamada.txt"), espera, dice),
+                         encoding="utf-8")
+        falso.chmod(0o755)
+        if activo:
+            config = Path(self.home, ".claude", "jev", "config.json")
+            config.parent.mkdir(parents=True, exist_ok=True)
+            config.write_text('{"respaldo": "haiku"}', encoding="utf-8")
+        datos = {"tool_name": "Agent", "session_id": "s", "tool_input": {
+            "description": "Buscar", "prompt": ENCARGO_SECRETO, "model": model, "effort": "medium"}}
+        return correr(datos, home=self.home, jev=jev, clave=CLAVE if jev else None, ruta=carpeta)
+
+    def llamada(self):
+        ruta = Path(self.home, "bin", "llamada.txt")
+        return ruta.read_text(encoding="utf-8") if ruta.exists() else None
+
+    @unittest.skipIf(os.name == "nt", "el claude falso es un script con shebang")
+    def test_haiku_baja_el_modelo_si_jev_no_responde(self):
+        salida = self.con_haiku("haiku")
+        self.assertEqual(self.reescrito(salida)["model"], "haiku")
+        self.assertIn("Haiku", json.loads(salida)["hookSpecificOutput"]["permissionDecisionReason"])
+        linea = self.linea("modelo")
+        self.assertTrue(linea["aplicada"])
+        self.assertIsNone(linea["confianza"])
+        self.assertEqual(linea["motivo"], "respaldo haiku")
+        registro = Path(self.home, ".claude", "jev", "decisiones.jsonl").read_text(encoding="utf-8")
+        self.assertNotIn(ENCARGO_SECRETO, registro)
+        # El encargo va por la entrada estándar: no se ve en la lista de procesos.
+        argumentos, _, entrada = self.llamada().partition("]")
+        self.assertNotIn(ENCARGO_SECRETO, argumentos)
+        self.assertIn(ENCARGO_SECRETO, entrada)
+
+    @unittest.skipIf(os.name == "nt", "el claude falso es un script con shebang")
+    def test_haiku_nunca_sube_ni_inventa_un_modelo(self):
+        for dice in ("opus", "fable", "gpt-5", ""):
+            with self.subTest(dice=dice):
+                self.assertEqual(self.con_haiku(dice, model="sonnet"), "")
+
+    @unittest.skipIf(os.name == "nt", "el claude falso es un script con shebang")
+    def test_haiku_apagado_por_omision(self):
+        self.assertEqual(self.con_haiku("haiku", activo=False), "")
+        self.assertIsNone(self.llamada())
+
+    @unittest.skipIf(os.name == "nt", "el claude falso es un script con shebang")
+    def test_si_jev_responde_no_se_llama_a_haiku(self):
+        servidor = self.servir({"modelo": (200, respuesta("modelo", "opus", 0.95))})
+        self.assertEqual(self.con_haiku("haiku", jev=servidor.url), "")
+        self.assertIsNone(self.llamada())
+
+    @unittest.skipIf(os.name == "nt", "el claude falso es un script con shebang")
+    def test_haiku_lento_se_corta_y_pasa_lo_de_claude(self):
+        inicio = time.monotonic()
+        self.assertEqual(self.con_haiku("haiku", espera=20), "")
+        self.assertLess(time.monotonic() - inicio, 8)  # el hook tiene 10 s
 
     def test_sin_modulo_jev_sigue_como_antes(self):
         carpeta = tempfile.mkdtemp(prefix="hook-sin-jev-")
@@ -574,8 +627,7 @@ class TopePorLimites(unittest.TestCase):
     def test_jev_elige_opus_y_la_semana_a_mas_12_lo_baja_a_sonnet(self):
         reinicio, ritmo = self.semana_a_mitad()
         self.limites(semana=ritmo + 12, reinicio_semana=reinicio)
-        self.servir({"modelo": (200, respuesta("modelo", "opus", 0.95)),
-                     "esfuerzo": (200, respuesta("esfuerzo", "medium", 0.95))})
+        self.servir({"modelo": (200, respuesta("modelo", "opus", 0.95))})
         upd = self.reescrito(self.ejecutar(model="haiku", effort="medium"))
         self.assertEqual(upd["model"], "sonnet")
         lineas = self.lineas_tope()
@@ -671,10 +723,9 @@ class TopePorLimites(unittest.TestCase):
     def test_jev_elige_fable_y_pasa_si_hay_margen(self):
         reinicio, ritmo = self.semana_a_mitad()
         self.limites(semana=max(0.0, ritmo - 30), reinicio_semana=reinicio)
-        self.servir({"modelo": (200, respuesta("modelo", self.MAS_CAPAZ, 0.95)),
-                     "esfuerzo": (200, respuesta("esfuerzo", "xhigh", 0.95))})
+        self.servir({"modelo": (200, respuesta("modelo", self.MAS_CAPAZ, 0.95))})
         upd = self.reescrito(self.ejecutar(model="sonnet", effort="medium"))
-        self.assertEqual((upd["model"], upd["effort"]), ("fable", "xhigh"))
+        self.assertEqual((upd["model"], upd["effort"]), ("fable", "medium"))
 
     def test_fable_baja_a_opus_si_el_modulo_de_topes_no_importa(self):
         salida = self.correr_con_limites_roto("raise ImportError('roto')\n", modelo=self.MAS_CAPAZ)
@@ -687,13 +738,12 @@ class TopePorLimites(unittest.TestCase):
         upd = self.reescrito(self.salida(model="sonnet", effort="high"))
         self.assertEqual((upd["model"], upd["effort"]), ("haiku", "medium"))
 
-    def test_jev_puede_elegir_xhigh_y_el_tope_lo_baja(self):
-        servidor = self.servir({"modelo": (200, respuesta("modelo", "opus", 0.95)),
-                                "esfuerzo": (200, respuesta("esfuerzo", "xhigh", 0.95))})
+    def test_jev_no_decide_el_esfuerzo(self):
+        servidor = self.servir({"modelo": (200, respuesta("modelo", "opus", 0.95))})
         self.limites(h5=70)
         upd = self.reescrito(self.ejecutar(model="opus", effort="high"))
         self.assertEqual(upd["effort"], "medium")
-        self.assertIn("xhigh", json.dumps(servidor.peticiones))
+        self.assertNotIn("xhigh", json.dumps(servidor.peticiones))
 
 
     # --- el texto del allow dice quién ajustó ---
@@ -702,8 +752,7 @@ class TopePorLimites(unittest.TestCase):
         return json.loads(salida)["hookSpecificOutput"]["permissionDecisionReason"]
 
     def test_razon_solo_jev(self):
-        self.servir({"modelo": (200, respuesta("modelo", "sonnet", 0.95)),
-                     "esfuerzo": (200, respuesta("esfuerzo", "medium", 0.95))})
+        self.servir({"modelo": (200, respuesta("modelo", "sonnet", 0.95))})
         salida = self.ejecutar(model="haiku", effort="medium")
         self.assertEqual(self.razon(salida), "Jev ajustó el modelo o el esfuerzo del agente.")
 
@@ -714,8 +763,7 @@ class TopePorLimites(unittest.TestCase):
 
     def test_razon_jev_y_tope(self):
         self.limites(h5=78)  # tope sonnet/medium
-        self.servir({"modelo": (200, respuesta("modelo", "opus", 0.95)),
-                     "esfuerzo": (200, respuesta("esfuerzo", "medium", 0.95))})
+        self.servir({"modelo": (200, respuesta("modelo", "opus", 0.95))})
         salida = self.ejecutar(model="haiku", effort="medium")
         self.assertEqual(self.reescrito(salida)["model"], "sonnet")
         self.assertEqual(self.razon(salida),

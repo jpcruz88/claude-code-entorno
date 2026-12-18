@@ -89,6 +89,16 @@ test('resumenJev da las tres filas en orden, con el total de todas las decisione
   expect(r.filas[2]).toEqual({ tipo: 'reintento', etiqueta: 'Reintentar o parar', confianza: null, sharp: false, estado: 'claude' })
 })
 
+test('sin decisiones de esfuerzo no sale su fila: el guardián ya no pregunta por él', () => {
+  expect(resumenJev([decision()]).filas.map(f => f.tipo)).toEqual(['modelo', 'reintento'])
+})
+
+test('el respaldo con Haiku se nombra como Haiku, no como Jev', () => {
+  const d = { claude: 'opus', confianza: null, motivo: 'respaldo haiku' }
+  expect(lineaLog(decision({ ...d, opcion: 'haiku', aplicada: true, sharp: true }))).toBe('Haiku bajó modelo opus→haiku')
+  expect(lineaLog(decision({ ...d, opcion: 'opus', aplicada: false, sharp: false }))).toBe('Haiku dejó modelo opus')
+})
+
 test('resumenJev sin decisiones deja filas vacías con null', () => {
   const r = resumenJev([])
   expect(r.total).toBe(0)
@@ -170,7 +180,7 @@ test('leerDecisiones acepta tipo tope y guarda el motivo', () => {
 test('los topes no entran en las filas de confianza ni en el total', () => {
   const r = resumenJev([decision({ confianza: 0.8 }), tope(), tope()])
   expect(r.total).toBe(1)
-  expect(r.filas.map(f => f.tipo)).toEqual(['modelo', 'esfuerzo', 'reintento'])
+  expect(r.filas.map(f => f.tipo)).toEqual(['modelo', 'reintento'])
   expect(r.filas[0]?.confianza).toBe(0.8)
 })
 

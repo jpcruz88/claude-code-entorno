@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.12.2 (tablero)
+
+- **Caja JEV:** la fila «Qué esfuerzo» solo sale si la sesión tiene decisiones de esfuerzo; el guardián ya no las pide.
+- **Registro:** lo que decide el respaldo con Haiku se lee como «Haiku bajó modelo opus→haiku».
+
 ## 1.12.1 (tablero)
 
 - **Menos redibujos en reposo:** los relojes de 5 y 10 s escribían el estado aunque nada hubiera cambiado, y cada escritura redibuja el panel. Ahora solo escriben si cambió la línea de estado, la aduana, git, CI, el servicio o alguna otra sesión.

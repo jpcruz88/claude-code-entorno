@@ -140,12 +140,13 @@ export const textoFilaJev = (confianza: number, estado: EstadoJev | null): { lar
 }
 
 /**
- * Las tres filas del tablero (una por tipo, siempre en el mismo orden) y el total de decisiones. La confianza
+ * Las filas del tablero (una por tipo, siempre en el mismo orden) y el total de decisiones. La confianza
  * es la media de las últimas 20 con respuesta de ese tipo; el `sharp` es el de la última decisión del tipo.
  */
 export const resumenJev = (ds: DecisionJev[]): { total: number; filas: FilaJev[] } => {
   const propias = ds.filter(d => d.tipo !== 'tope')
-  const filas = TIPOS.map((tipo): FilaJev => {
+  // El guardián ya no pregunta por el esfuerzo: su fila solo sale si la sesión trae decisiones de antes.
+  const filas = TIPOS.filter(t => t !== 'esfuerzo' || propias.some(d => d.tipo === t)).map((tipo): FilaJev => {
     const del = propias.filter(d => d.tipo === tipo)
     const confianzas = del
       .filter((d): d is DecisionJev & { confianza: number } => d.opcion !== null && d.confianza !== null)
@@ -194,6 +195,8 @@ export const lineaLog = (d: DecisionJev): string => {
   if (d.tipo === 'tope') return lineaTope(d)
   const objeto = OBJETO[d.tipo]
   if (d.opcion === null) return `Jev no respondió sobre ${objeto}`
+  // Haiku responde cuando Jev no puede; solo baja el modelo (ver guard-subagentes.py).
+  if (d.motivo === 'respaldo haiku') return d.aplicada ? `Haiku bajó ${objeto} ${legible(d.claude ?? '')}→${legible(d.opcion)}` : `Haiku dejó ${objeto} ${legible(d.claude ?? '')}`
   const seguro = d.confianza === null ? '' : ` (${pct(d.confianza)})`
   const solo = d.confianza === null ? '' : ` (solo ${pct(d.confianza)})`
   if (d.tipo === 'reintento') return d.sharp ? `Jev decidió: ${legible(d.opcion)}${seguro}` : `Jev no decidió si reintentar${solo}`

@@ -110,7 +110,7 @@ y el tope de uso de la cuenta lo baja en cada lanzamiento si el crédito no alca
 `xhigh` y `fable` solo pasan con margen (si no, bajan a `high` y a `opus`, o más).
 Nunca `max`. En un workflow, solo `haiku`, `sonnet` u `opus`. Lo revisa el hook
 `claude/hooks/guard-subagentes.py` en las llamadas a Agent, Task y Workflow. Si
-Jev está seguro (confianza de al menos 0,80), elige el modelo y el esfuerzo de cada
+Jev está seguro (confianza de al menos 0,80), elige el modelo de cada
 subagente; ver «Jev» en `docs/GUIA-DE-USO.md`. La configuración base fija esfuerzo medio como valor por defecto.
 
 Para cambiar el modelo por defecto en todas tus computadoras, edita
