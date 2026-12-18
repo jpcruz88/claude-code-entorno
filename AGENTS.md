@@ -9,7 +9,7 @@ repo, ve a [Si vas a modificar el repo](#si-vas-a-modificar-el-repo).
 `claude-code-entorno` es la configuración de Claude Code del usuario: reglas, hooks,
 línea de estado, plugin `superpowers`, skills de terceros y los MCP `context7` y
 `codebase-memory-mcp`. Trae ocho mods propios (`mods/`, entre ellos el tablero, un
-panel junto al chat), **Jev** (elige modelo y esfuerzo de los subagentes) con un tope de
+panel junto al chat), **Jev** (elige el modelo de los subagentes) con un tope de
 uso de la cuenta que lo recorta, la revisión diaria «Al día» (actualiza skills y plugins
 y lo resume en el tablero) y la memoria maestra privada. En Mac, además, herdr y
 Ghostty. El instalador (`instalar.ps1` en Windows, `instalar.sh` en Mac) se puede

@@ -12,9 +12,11 @@ Qué revisa:
   claude-<familia>-…) y el `effort`, low, medium, high o xhigh. Si falta cualquiera de los
   dos, se bloquea: hay que ponerlo explícito.
 - Jev (solo Agent / Task): si Claude pidió un modelo y un esfuerzo válidos, Jev elige
-  ambos. Si Jev está seguro (confianza ≥ umbral), su elección reemplaza la de Claude y se
+  el modelo (el esfuerzo no: casi nunca cambiaba nada). Si Jev está seguro (confianza ≥ umbral), su elección reemplaza la de Claude y se
   devuelve con `updatedInput`. Cada decisión queda en ~/.claude/jev/decisiones.jsonl sin
-  el encargo. Cualquier fallo de Jev deja pasar lo que eligió Claude.
+  el encargo. Cualquier fallo de Jev deja pasar lo que eligió Claude, salvo con
+  `"respaldo": "haiku"` en ~/.claude/jev/config.json: entonces decide Haiku, que solo puede
+  bajar el modelo.
 - Tope de uso (solo Agent / Task): tras Jev, jev_limites calcula el modelo y el esfuerzo
   máximos según ~/.claude/jev/limites.json. Si la elección final los supera, se baja con
   `updatedInput` y queda una línea `tope` en decisiones.jsonl. Nunca hace deny; cualquier
@@ -37,7 +39,6 @@ import json
 import os
 import re
 import sys
-import threading
 import time
 
 try:
@@ -56,7 +57,6 @@ ESFUERZO_MAX_WORKFLOW = "high"  # un workflow no se puede bajar con updatedInput
 MODELOS_PERMITIDOS = ("haiku", "sonnet", "opus", "fable")
 MODELOS_WORKFLOW = ("haiku", "sonnet", "opus")  # un workflow no se puede bajar con updatedInput
 MODELO_SIN_TOPES = "opus"  # sin poder calcular el tope, Fable baja a este
-OPCIONES_JEV = {"modelo": list(MODELOS_PERMITIDOS), "esfuerzo": list(ESFUERZOS_PERMITIDOS)}
 DESCRIPCION_MAX = 60
 TOPE_SCRIPT = 512 * 1024  # bytes que se leen de un scriptPath
 FAMILIA_MAS_CAPAZ = "fable"  # un fork con esta familia se salta el tope
@@ -84,15 +84,14 @@ def deny(motivo):
 
 
 def razon_del_ajuste(por_jev, por_tope):
-    """Dice quién cambió el modelo o el esfuerzo: Jev, el tope de uso o los dos."""
+    """Dice quién cambió el modelo o el esfuerzo. `por_jev`: "Jev", "Haiku" (su respaldo) o None."""
     if por_jev and por_tope:
-        return "Jev y el tope de uso ajustaron el modelo o el esfuerzo del agente."
-    if por_tope:
-        return "Tope de uso ajustó el modelo o el esfuerzo del agente."
-    return "Jev ajustó el modelo o el esfuerzo del agente."
+        return "%s y el tope de uso ajustaron el modelo o el esfuerzo del agente." % por_jev
+    return "%s ajustó el modelo o el esfuerzo del agente." % (
+        "Tope de uso" if por_tope else por_jev or "Jev")
 
 
-def allow(entrada_actualizada, por_jev=True, por_tope=False, por_regla=False):
+def allow(entrada_actualizada, por_jev=None, por_tope=False, por_regla=False):
     print(json.dumps({"hookSpecificOutput": {
         "hookEventName": "PreToolUse",
         "permissionDecision": "allow",
@@ -157,45 +156,40 @@ def _resolver(tipo, valor_claude, decision, config, descripcion, session_id, hor
     return (opcion if cambia else valor_claude), linea
 
 
-def _preguntar_en_paralelo(encargo, config, clave):
-    resultados = {}
-
-    def preguntar(tipo):
-        try:
-            resultados[tipo] = jev_cliente.decidir(tipo, encargo, OPCIONES_JEV[tipo], config, clave)
-        except Exception:
-            resultados[tipo] = None
-
-    hilos = [threading.Thread(target=preguntar, args=(t,), daemon=True) for t in OPCIONES_JEV]
-    for hilo in hilos:
-        hilo.start()
-    for hilo in hilos:
-        hilo.join(float(config["timeout"]) + 0.5)
-    return {t: resultados.get(t) for t in OPCIONES_JEV}
+def _respaldo_haiku(encargo, modelo, config, linea):
+    """Sin respuesta de Jev, Haiku propone un modelo. Como no da una confianza medible, solo
+    puede bajar el que eligió Claude. Devuelve el modelo final y completa `linea`."""
+    opcion, latencia = jev_cliente.decidir_con_haiku(encargo, list(MODELOS_PERMITIDOS), config)
+    if opcion is None:
+        return modelo
+    rango = MODELOS_PERMITIDOS.index
+    baja = rango(opcion) < rango(familia_de_modelo(modelo))
+    linea.update(opcion=opcion, sharp=baja, aplicada=baja, latencia_ms=latencia,
+                 motivo="respaldo haiku")
+    return opcion if baja else modelo
 
 
-def rutear_con_jev(entrada, modelo, esfuerzo, session_id):
-    """Pregunta a Jev por modelo y esfuerzo y devuelve los valores finales. Nunca lanza."""
+def rutear_con_jev(entrada, modelo, session_id):
+    """Pregunta a Jev por el modelo. Devuelve (modelo final, quién lo cambió o None). Nunca lanza."""
     if jev_cliente is None:
-        return modelo, esfuerzo
+        return modelo, None
     try:
         home = os.path.expanduser("~")
         config = jev_cliente.cargar_config(home)
         clave = jev_cliente.leer_clave(home, os.environ)
         descripcion = texto(entrada.get("description"))
         encargo = descripcion + "\n\n" + texto(entrada.get("prompt"))
-        decisiones = _preguntar_en_paralelo(encargo, config, clave) if clave else {}
+        decision = (jev_cliente.decidir("modelo", encargo, list(MODELOS_PERMITIDOS), config, clave)
+                    if clave else None)
         hora = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
-        finales, lineas = {}, []
-        for tipo, valor in (("modelo", modelo), ("esfuerzo", esfuerzo)):
-            finales[tipo], linea = _resolver(tipo, valor, decisiones.get(tipo), config,
-                                             descripcion, session_id, hora)
-            lineas.append(linea)
-        for linea in lineas:
-            jev_cliente.registrar(home, linea)
-        return finales["modelo"], finales["esfuerzo"]
+        final, linea = _resolver("modelo", modelo, decision, config, descripcion, session_id, hora)
+        quien = "Jev"
+        if decision is None and config.get("respaldo") == "haiku":
+            final, quien = _respaldo_haiku(encargo, modelo, config, linea), "Haiku"
+        jev_cliente.registrar(home, linea)
+        return final, (quien if final != modelo else None)
     except Exception:
-        return modelo, esfuerzo
+        return modelo, None
 
 
 def _sin_topes(modelo, esfuerzo):
@@ -250,14 +244,13 @@ def revisar_agente(entrada, session_id=None):
     modelo = texto(entrada.get("model")).strip()
     esfuerzo = texto(entrada.get("effort")).strip().lower()
     validar_agente(modelo, esfuerzo)  # antes de consultar a Jev: lo no permitido nunca llega a Jev
-    final_modelo, final_esfuerzo = rutear_con_jev(entrada, modelo, esfuerzo, session_id)
-    validar_agente(final_modelo, final_esfuerzo)
-    tras_jev = (final_modelo, final_esfuerzo)
-    final_modelo, final_esfuerzo = aplicar_tope_de_uso(entrada, final_modelo, final_esfuerzo,
+    final_modelo, por_jev = rutear_con_jev(entrada, modelo, session_id)
+    validar_agente(final_modelo, esfuerzo)
+    tras_jev = (final_modelo, esfuerzo)
+    final_modelo, final_esfuerzo = aplicar_tope_de_uso(entrada, final_modelo, esfuerzo,
                                                        session_id)
     tras_tope = (final_modelo, final_esfuerzo)
     final_esfuerzo = acotar_esfuerzo_barato(final_modelo, final_esfuerzo)
-    por_jev = tras_jev != (modelo, esfuerzo)
     por_tope = tras_tope != tras_jev
     por_regla = (final_modelo, final_esfuerzo) != tras_tope
     cambios = {}

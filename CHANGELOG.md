@@ -5,6 +5,8 @@ repo no tiene versiones numeradas: cada entrada es un cambio fechado.
 
 ## Sin publicar
 
+- Jev: deja de preguntar por el esfuerzo (de 409 decisiones medidas, 7 cambiaron algo). Respaldo opcional con Haiku cuando no hay Jev: `"respaldo": "haiku"` en `~/.claude/jev/config.json`. Usa `claude -p` con tu sesión de Claude, sin otra clave, y solo puede bajar el modelo.
+- tablero 1.12.2: la caja JEV refleja esos dos cambios. Ver `mods/tablero/CHANGELOG.md`.
 - tablero 1.12.1: en reposo ya no redibuja el panel cada 5 s si nada cambió. Ver `mods/tablero/CHANGELOG.md`.
 - Documentación: corrige cuatro enlaces rotos, la versión del tablero y el número de hooks; `test_documentacion.py` lo revisa desde ahora.
 - Actualización automática: los mods se actualizan desde la misma copia del repo que usa «Al día» (si el marketplace apuntaba a otra, el instalador lo corrige); unos cambios locales en `~/.config/opencode` son un aviso y ya no hacen fallar la instalación; y si el instalador falla, «Al día» enseña la causa y no la cabecera.

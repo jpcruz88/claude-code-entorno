@@ -101,7 +101,7 @@ Cada mod es un plugin propio con sus pruebas; el repo es su propio marketplace
 
 | Mod | Versión | Qué hace |
 |---|:-:|---|
-| `tablero` | 1.12.1 | Panel en español: modelo, contexto, cache, costo, cupos, git y CI, planes, subagentes, gasto por modelo y alarma 🚨 de extra high. |
+| `tablero` | 1.12.2 | Panel en español: modelo, contexto, cache, costo, cupos, git y CI, planes, subagentes, gasto por modelo y alarma 🚨 de extra high. |
 | `secret-guard` | 0.2.0 | Bloquea escribir secretos; pregunta antes de leer archivos sensibles. |
 | `tdd-gate` | 0.1.1 | Pregunta si se edita código de producción sin haber tocado una prueba. |
 | `spec-gate` | 0.1.1 | Pregunta si se edita código de producción sin una spec reciente. |

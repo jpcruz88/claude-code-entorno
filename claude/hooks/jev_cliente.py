@@ -17,7 +17,9 @@ import contextlib
 import copy
 import json
 import os
+import shutil
 import stat
+import subprocess
 import tempfile
 import threading
 import time
@@ -32,6 +34,8 @@ except ImportError:  # Windows: sin bloqueo entre procesos
     fcntl = None
 
 LIMITE_ENCARGO = 32000
+LIMITE_HAIKU = 8000
+TIEMPO_HAIKU = 5  # segundos; con los 2 de Jev cabe en los 10 del hook
 LIMITE_REGISTRO = 2000
 CAMPOS_PRIVADOS = ("encargo", "texto")
 VARIABLE_CLAVE = "OPENROUTER_API_KEY"
@@ -195,6 +199,35 @@ def _consultar(pregunta, texto, opciones, config, clave):
         return None
     except Exception:
         return None
+
+
+def decidir_con_haiku(encargo, opciones, config):
+    """Respaldo de Jev: pregunta a Haiku con `claude -p`, sin clave aparte. Devuelve
+    (opción, latencia en ms), o (None, None) si no contesta a tiempo o dice otra cosa.
+
+    Corre sin los ajustes del usuario (ni hooks ni MCP), así que no se llama a sí mismo. El
+    encargo va por la entrada estándar: no se ve en la lista de procesos.
+    """
+    try:
+        programa = shutil.which("claude") or str(Path.home() / ".local" / "bin" / "claude")
+        criterios = config["definiciones"].get("modelo", {})
+        pregunta = ("Elige el modelo más barato que baste para el encargo de abajo. No hagas el "
+                    "encargo: responde solo con una de estas palabras.\n%s\n\n<encargo>\n%s\n</encargo>"
+                    % ("\n".join("- %s: %s" % (o, criterios.get(o, o)) for o in opciones),
+                       encargo[:LIMITE_HAIKU]))
+        inicio = time.monotonic()
+        r = subprocess.run(
+            [programa, "-p", "--model", "haiku", "--effort", "low", "--setting-sources", "",
+             "--strict-mcp-config", "--tools", "", "--no-session-persistence"],
+            input=pregunta.encode("utf-8"), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+            timeout=TIEMPO_HAIKU, cwd=tempfile.gettempdir(),
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        dicho = r.stdout.decode("utf-8", "replace").strip().strip(".`*\"'").lower()
+        if r.returncode == 0 and dicho in opciones:
+            return dicho, int((time.monotonic() - inicio) * 1000)
+    except Exception:
+        pass
+    return None, None
 
 
 def es_sharp(decision, config):
