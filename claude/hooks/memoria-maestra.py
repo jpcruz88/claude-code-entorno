@@ -50,6 +50,7 @@ SECRETOS = [
     ("clave sk_live_", re.compile(r"\bsk_live_[A-Za-z0-9]{16,}")),
     ("token ghp_ de GitHub", re.compile(r"\bghp_[A-Za-z0-9]{30,}")),
     ("token github_pat_", re.compile(r"\bgithub_pat_[A-Za-z0-9_]{22,}")),
+    ("token glpat- de GitLab", re.compile(r"\bglpat-[A-Za-z0-9_-]{20,}")),
     ("clave AKIA de AWS", re.compile(r"\bAKIA[0-9A-Z]{16}\b")),
     ("token xox de Slack", re.compile(r"\bxox[abprs]-[A-Za-z0-9-]{10,}")),
     ("clave AIza de Google", re.compile(r"\bAIza[0-9A-Za-z_-]{35}")),
@@ -205,11 +206,13 @@ def _enlazar(memoria, destino):
 
 
 def url_con_clave(url):
-    """True si la URL lleva una contraseña o un token: quedaría en texto plano en .git/config."""
+    """True si la URL lleva una contraseña, un token o parámetros (donde también puede ir un
+    token): quedaría en texto plano en .git/config."""
     if "://" not in url:
         return False  # git@servidor:ruta o una carpeta local
-    usuario, arroba, _ = urllib.parse.urlsplit(url).netloc.rpartition("@")
-    return bool(arroba) and (":" in usuario or len(usuario) >= 30
+    partes = urllib.parse.urlsplit(url)
+    usuario, arroba, _ = partes.netloc.rpartition("@")
+    return bool(partes.query) or bool(arroba) and (":" in usuario or len(usuario) >= 30
                              or buscar_secreto(usuario) is not None)
 
 
@@ -472,8 +475,8 @@ def modo_configurar(argumentos):
     remoto = argumentos.remoto
     if remoto:
         if url_con_clave(remoto):
-            print("Error: la URL lleva una contraseña o un token y quedaría guardada en texto "
-                  "plano. Quítala y deja que git pida el acceso (gestor de credenciales o SSH).")
+            print("Error: la URL lleva una contraseña, un token o parámetros y quedaría "
+                  "guardada en texto plano. Quítala y deja que git pida el acceso (gestor de credenciales o SSH).")
             return 1
         if not argumentos.confirmo_privado:
             print("Error: no puedo comprobar si ese repo es privado. Revísalo y repite el "

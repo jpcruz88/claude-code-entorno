@@ -387,5 +387,26 @@ class TiempoTotal(JevBase):
         self.assertLess(time.monotonic() - inicio, 1.5)
 
 
+class RespaldoHaiku(unittest.TestCase):
+    def programa(self, encontrado):
+        """El programa que se lanza cuando `which` devuelve `encontrado`."""
+        with mock.patch.object(jev_cliente.shutil, "which", return_value=encontrado), \
+                mock.patch.object(jev_cliente.subprocess, "run") as run:
+            run.return_value = mock.Mock(returncode=0, stdout=b"haiku\n")
+            jev_cliente.decidir_con_haiku("x", OPCIONES, jev_cliente.cargar_config("/no-existe"))
+        return run.call_args[0][0][0]
+
+    def test_no_lanza_un_claude_de_la_carpeta_del_proyecto(self):
+        """En Windows con Python < 3.12, `which` mira antes en la carpeta actual."""
+        propio = str(Path.home() / ".local" / "bin" / "claude")
+        for encontrado in (os.path.join(".", "claude.exe"), "claude.exe", None):
+            with self.subTest(encontrado=encontrado):
+                self.assertEqual(self.programa(encontrado), propio)
+
+    def test_usa_el_claude_del_path(self):
+        ruta = os.path.abspath(os.path.join(os.sep, "programas", "claude"))
+        self.assertEqual(self.programa(ruta), ruta)
+
+
 if __name__ == "__main__":
     unittest.main()

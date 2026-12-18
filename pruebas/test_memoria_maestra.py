@@ -198,6 +198,7 @@ def _secretos_de_prueba():
         "sk_live_": "sk" + "_live_" + a[:24],
         "ghp_": "gh" + "p_" + a[:36],
         "github_pat_": "github" + "_pat_" + a[:30],
+        "glpat-": "gl" + "pat-" + a[:20],
         "AKIA": "AK" + "IA" + "B" * 16,
         "xox": "xo" + "xb-" + d[:12] + "-" + a[:24],
         "AIza": "AI" + "za" + a[:35],
@@ -435,11 +436,14 @@ class OtrosRemotos(ConFondo):
 
     def test_url_con_clave_se_rechaza_y_no_se_repite(self):
         for url in ("https://yo:clave123" + AZURE + "/o/p/_git/r",
-                    "https://" + "a1" * 26 + AZURE + "/o/p/_git/r"):
+                    "https://" + "a1" * 26 + AZURE + "/o/p/_git/r",
+                    "https://" + _secretos_de_prueba()["glpat-"] + "@" + "gitlab.com/g/r.git",
+                    "https://gitlab.com/g/r.git?private_token=" + "b2" * 8):
             with self.subTest(url=url[:14]):
                 codigo, salida = self.correr(url, "--confirmo-privado")
                 self.assertEqual(codigo, 1)
-                self.assertNotIn(url.split("@")[0][8:], salida)
+                self.assertNotIn(url[8:], salida)
+                self.assertIn("token", salida)
                 self.assertFalse(self.config.exists())
 
     def test_url_normal_de_azure_no_se_toma_por_clave(self):

@@ -209,7 +209,9 @@ def decidir_con_haiku(encargo, opciones, config):
     encargo va por la entrada estándar: no se ve en la lista de procesos.
     """
     try:
-        programa = shutil.which("claude") or str(Path.home() / ".local" / "bin" / "claude")
+        programa = shutil.which("claude") or ""
+        if not os.path.isabs(programa):  # relativo: sale de la carpeta del proyecto, no es de fiar
+            programa = str(Path.home() / ".local" / "bin" / "claude")
         criterios = config["definiciones"].get("modelo", {})
         pregunta = ("Elige el modelo más barato que baste para el encargo de abajo. No hagas el "
                     "encargo: responde solo con una de estas palabras.\n%s\n\n<encargo>\n%s\n</encargo>"
