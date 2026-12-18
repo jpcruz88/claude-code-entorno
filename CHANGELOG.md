@@ -5,6 +5,7 @@ repo no tiene versiones numeradas: cada entrada es un cambio fechado.
 
 ## Sin publicar
 
+- Seguridad: la memoria maestra reconoce los tokens `glpat-` de GitLab y rechaza las URL con parámetros; el respaldo con Haiku no lanza un `claude` que esté en la carpeta del proyecto.
 - Jev: deja de preguntar por el esfuerzo (de 409 decisiones medidas, 7 cambiaron algo). Respaldo opcional con Haiku cuando no hay Jev: `"respaldo": "haiku"` en `~/.claude/jev/config.json`. Usa `claude -p` con tu sesión de Claude, sin otra clave, y solo puede bajar el modelo.
 - tablero 1.12.2: la caja JEV refleja esos dos cambios. Ver `mods/tablero/CHANGELOG.md`.
 - tablero 1.12.1: en reposo ya no redibuja el panel cada 5 s si nada cambió. Ver `mods/tablero/CHANGELOG.md`.
