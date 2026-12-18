@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.12.1 (tablero)
+
+- **Menos redibujos en reposo:** los relojes de 5 y 10 s escribían el estado aunque nada hubiera cambiado, y cada escritura redibuja el panel. Ahora solo escriben si cambió la línea de estado, la aduana, git, CI, el servicio o alguna otra sesión.
+
 ## 1.12.0 (tablero)
 
 Primer paso para que el tablero no dependa de la línea de estado (que en equipos con antivirus cuesta unos 7 procesos y 5 s por actualización en cada sesión). La línea de estado sigue funcionando y manda cuando existe; esto solo añade las fuentes del motor.

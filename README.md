@@ -88,7 +88,7 @@ Si vas a **contribuir**, activa una vez por clon los hooks de privacidad:
 |---|---|---|
 | **Ajustes** | `claude/settings.base.json` | Modelo, esfuerzo, tema, hooks y línea de estado. Se **suma** a tu `settings.json` sin borrar lo tuyo. |
 | **Reglas** (13) | `claude/rules/` | Instrucciones que Claude lee en todos los proyectos: git (commit y push siempre), TDD, memoria, modelo y esfuerzo, Fable solo en subagentes, matar procesos solo por PID, código mínimo, subagentes rápidos y respuestas en modo `caveman`. |
-| **Hooks** (15) | `claude/hooks/` | `guardias.py` (kill, rm, Fable), `guard-subagentes.py`, `aviso-modelo.py`, `al-dia.py`, `hilo.py`, `caveman-activo.py`, `memoria-maestra.py`, `jev-sesion.py`… |
+| **Hooks** (16) | `claude/hooks/` | `guardias.py` (kill, rm, Fable), `guard-subagentes.py`, `aviso-modelo.py`, `al-dia.py`, `hilo.py`, `caveman-activo.py`, `memoria-maestra.py`, `jev-sesion.py`… |
 | **Línea de estado** | `claude/statusline.sh` | Modelo, carpeta, rama, contexto, costo, cupos de uso y hora. Mac, Linux y Git Bash. |
 | **Skills** (49) | `skills/lista.json` | De repositorios públicos de terceros. Opcionales: `--sin-skills`. |
 | **MCP** | `mcp/` | `context7` (documentación al día) y `codebase-memory-mcp` (mapa del código). |
@@ -101,7 +101,7 @@ Cada mod es un plugin propio con sus pruebas; el repo es su propio marketplace
 
 | Mod | Versión | Qué hace |
 |---|:-:|---|
-| `tablero` | 1.11.0 | Panel en español: modelo, contexto, cache, costo, cupos, git y CI, planes, subagentes, gasto por modelo y alarma 🚨 de extra high. |
+| `tablero` | 1.12.1 | Panel en español: modelo, contexto, cache, costo, cupos, git y CI, planes, subagentes, gasto por modelo y alarma 🚨 de extra high. |
 | `secret-guard` | 0.2.0 | Bloquea escribir secretos; pregunta antes de leer archivos sensibles. |
 | `tdd-gate` | 0.1.1 | Pregunta si se edita código de producción sin haber tocado una prueba. |
 | `spec-gate` | 0.1.1 | Pregunta si se edita código de producción sin una spec reciente. |
