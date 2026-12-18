@@ -365,9 +365,12 @@ class Instalador:
             return
         codigo, salida = self.correr([claude, "plugin", "marketplace", "list", "--json"],
                                      timeout=120)
-        mercados = {m.get("name") for m in (self._json_de(salida) or []) if isinstance(m, dict)}
-        # Siempre desde esta carpeta: si el repo se movió, así se corrige la ruta.
-        if NOMBRE_MARKETPLACE_MODS in mercados:
+        mercados = {m.get("name"): m.get("path") for m in (self._json_de(salida) or [])
+                    if isinstance(m, dict)}
+        # Siempre desde esta carpeta: si el marketplace apunta a otra copia del repo, `add` lo
+        # corrige. «Al día» solo trae cambios a esta copia; con otra, los mods no cambiarían.
+        ruta = mercados.get(NOMBRE_MARKETPLACE_MODS)
+        if ruta and os.path.realpath(ruta) == os.path.realpath(str(REPO)):
             comando = ["marketplace", "update", NOMBRE_MARKETPLACE_MODS]
         else:
             comando = ["marketplace", "add", str(REPO)]
@@ -902,10 +905,16 @@ class Instalador:
                 self.info("[simular] git pull --ff-only en %s" % destino)
             else:
                 codigo, salida = self.correr([git, "-C", str(destino), "pull", "--ff-only"])
-                if codigo != 0:
+                if codigo == 0:
+                    self.info("al día: %s" % destino)
+                elif self.correr([git, "-C", str(destino), "status", "--porcelain",
+                                  "-uno"])[1].strip():
+                    # No es un fallo: si lo fuera, «Al día» repetiría la instalación cada hora.
+                    self.aviso("opencode-config: %s tiene cambios tuyos sin commit; no la "
+                               "actualizo." % destino)
+                else:
                     self.fallo("opencode-config: no pude hacer pull: %s" % salida.strip()[:200])
                     return
-                self.info("al día: %s" % destino)
         elif otros:
             if self.simular:
                 self.info("[simular] convertiría %s en clon de opencode-config (sus archivos "

@@ -146,6 +146,17 @@ class OpencodeConfig(unittest.TestCase):
         self.assertTrue((self.cfg / "segundo.txt").exists(), "el pull debe traer el archivo")
         self.assertEqual((self.cfg / "service.json").read_bytes(), CONTRASENA.encode())
 
+    def test_con_cambios_locales_avisa_y_no_falla(self):
+        """Los cambios son del usuario: un error aquí haría fallar «Al día» todos los días."""
+        self.service_json()
+        self.correr()
+        anadir_commit(self.remoto, "opencode.jsonc")
+        (self.cfg / "opencode.jsonc").write_text("{} // mío\n", encoding="utf-8")
+        salida = self.correr()
+        self.assertIn("cambios tuyos sin commit", salida)
+        self.assertNotIn("ERROR", salida)
+        self.assertEqual(self.leer("opencode.jsonc"), "{} // mío\n")
+
     def test_sin_opencode_config_no_toca_nada(self):
         salida = self.correr("--sin-opencode-config")
         self.assertIn("Se omite (--sin-opencode-config).", salida)

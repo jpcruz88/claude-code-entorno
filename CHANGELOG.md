@@ -5,6 +5,7 @@ repo no tiene versiones numeradas: cada entrada es un cambio fechado.
 
 ## Sin publicar
 
+- Actualización automática: los mods se actualizan desde la misma copia del repo que usa «Al día» (si el marketplace apuntaba a otra, el instalador lo corrige); unos cambios locales en `~/.config/opencode` son un aviso y ya no hacen fallar la instalación; y si el instalador falla, «Al día» enseña la causa y no la cabecera.
 - Memoria maestra: la subida corre en segundo plano y junta los cambios de varios turnos en un commit (antes cada turno esperaba a git y a la red). Una subida fallida se reintenta aunque no haya cambios nuevos.
 - Memoria maestra en otros servidores (Azure DevOps, GitLab, Bitbucket u otro git) con `--remoto <URL> --confirmo-privado`. Cambiar de repo ya sube al nuevo, se respeta la rama principal del remoto, una URL inaccesible termina en error sin tocar nada y se rechazan las URL con contraseña o token.
 - Opción `--sin-statusline` / `-SinStatusline` del instalador: no deja la línea de estado (el tablero 1.12 ya muestra cache, cupos, costo y PR). Quita solo la propia y respeta una ajena.

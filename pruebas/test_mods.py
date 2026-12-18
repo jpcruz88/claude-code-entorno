@@ -101,6 +101,7 @@ class ActualizarModsYaInstalados(unittest.TestCase):
         inst.pendientes = []
         inst.llamadas = []
         inst.fallos = []
+        inst.ruta_mercado = str(RAIZ)
         inst.paso = lambda *a: None
         inst.info = lambda *a: None
         inst.aviso = lambda *a: None
@@ -117,7 +118,7 @@ class ActualizarModsYaInstalados(unittest.TestCase):
             if args[1:] == ["plugin", "list", "--json"]:
                 return 0, json.dumps([{"id": "tablero@%s" % NOMBRE_MARKETPLACE}])
             if args[1:] == ["plugin", "marketplace", "list", "--json"]:
-                return 0, json.dumps([{"name": NOMBRE_MARKETPLACE}])
+                return 0, json.dumps([{"name": NOMBRE_MARKETPLACE, "path": inst.ruta_mercado}])
             return 0, ""
 
         inst.correr = correr
@@ -132,6 +133,13 @@ class ActualizarModsYaInstalados(unittest.TestCase):
         self.assertNotIn("plugin install tablero@%s --scope user" % NOMBRE_MARKETPLACE,
                          self.inst.llamadas)
         self.assertEqual(self.inst.fallos, [])
+        self.assertIn("plugin marketplace update %s" % NOMBRE_MARKETPLACE, self.inst.llamadas)
+
+    def test_si_el_marketplace_apunta_a_otra_copia_lo_corrige(self):
+        """«Al día» actualiza esta copia: si los mods salen de otra, nunca cambian."""
+        self.inst.ruta_mercado = "/otra/copia/claude-code-entorno"
+        self.inst.mods()
+        self.assertIn("plugin marketplace add %s" % RAIZ, self.inst.llamadas)
 
 
 if __name__ == "__main__":

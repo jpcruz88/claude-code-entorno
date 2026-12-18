@@ -637,7 +637,9 @@ def actualizar_entorno(home, ejecutar, buscar_=None):
         return fallo(cmd[0] + " no encontrado")
     codigo, salida = _ok(ejecutar, [ruta, *cmd[1:]], TIEMPO_INSTALADOR)
     if codigo != 0:
-        return fallo(salida)
+        # La causa está en las líneas ERROR, no en la cabecera.
+        errores = re.findall(r"^\s*ERROR: (.+)", salida or "", re.M)
+        return fallo("; ".join(errores) or salida)
     return [{"nombre": NOMBRE_ENTORNO, "tipo": CLAVE_ENTORNO,
              "antes": (guardado or "")[:7] or "?", "despues": head[:7],
              "cambio_texto": False, "diff": None}], [], []
