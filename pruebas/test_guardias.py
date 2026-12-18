@@ -5,6 +5,7 @@ un archivo que lo fije de forma literal.
 """
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -69,7 +70,9 @@ class Guardias(unittest.TestCase):
                 if esperado is None and not salidas:
                     self.assertEqual(obtenido.strip(), "")
                 elif esperado is not None:
-                    self.assertEqual(obtenido, esperado)
+                    # Cuántos procesos hay vivos cambia entre una corrida y la otra.
+                    self.assertEqual(*(re.sub(r"\d+ procesos", "N procesos", s)
+                                       for s in (obtenido, esperado)))
 
     def test_dos_bloqueos_un_deny(self):
         # `kill -9 -1` lo bloquea guard-kill en toda plataforma; `pkill -f node` solo si
