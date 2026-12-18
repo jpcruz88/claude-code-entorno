@@ -1009,6 +1009,13 @@ class PruebaEntorno(unittest.TestCase):
     def instaladores(self):
         return [(c, t) for c, t in self.llamadas if c[0] in ("bash", "powershell")]
 
+    def test_el_fallo_dice_la_causa_y_no_la_cabecera_del_instalador(self):
+        self.guardar()
+        self.instalador = (1, "==> Claude Code: instalación del entorno (Darwin)\n" + "x" * 300
+                           + "\n    ERROR: mod tablero: sin red\n==> Resumen\n")
+        (fallo,) = self.entorno(self.revisar()["fallos"])
+        self.assertEqual(fallo["error"], "mod tablero: sin red")
+
     def entorno(self, lista):
         return [x for x in lista if x.get("tipo") == "entorno"]
 
