@@ -50,15 +50,38 @@ datos privados, así que nunca va al repo público.
 
 ### Memoria maestra privada
 
-Tu memoria se guarda en un repo **privado** de tu cuenta de GitHub
-(`memoria-maestra`), para llevarla a cualquier computadora. El hook
+Tu memoria se guarda en un repo **privado** tuyo, para llevarla a cualquier computadora.
+Por omisión es `memoria-maestra` en tu cuenta de GitHub; también puede estar en Azure
+DevOps, GitLab, Bitbucket o cualquier servidor git. El hook
 `claude/hooks/memoria-maestra.py` lo maneja:
 
 - **Al iniciar sesión** (`SessionStart`): si esta computadora no tiene memoria maestra,
   Claude te pregunta si quieres crearla. Si ya la tiene, trae los cambios del repo.
-- **Al terminar** (`Stop`): si la memoria cambió, la comitea y la sube.
+- **Al terminar cada turno** (`Stop`): deja la subida en segundo plano y no te hace esperar.
+  La subida espera dos minutos para juntar los cambios de varios turnos en un solo commit.
+  Si falla, lo intenta otra vez en el siguiente turno y te avisa.
 - **Para crearla a mano:** `python3 ~/.claude/hooks/memoria-maestra.py configurar`
   (muestra el plan) y, si te gusta, con `--aplicar`. Pide `gh auth login` la primera vez.
+
+#### Azure DevOps, GitLab u otro servidor
+
+1. Crea un repo **privado** y vacío en tu servidor.
+2. Comprueba que git ya puede entrar, por SSH o con el gestor de credenciales:
+   `git ls-remote <URL>` no debe dar error.
+3. Corre:
+
+   ```bash
+   python3 ~/.claude/hooks/memoria-maestra.py configurar --aplicar --confirmo-privado --remoto <URL>
+   ```
+
+La URL es la que muestra tu servidor en «Clonar», por HTTPS o por SSH. En Azure DevOps, por
+ejemplo: `https://dev.azure.com/<organización>/<proyecto>/_git/<repo>`.
+
+- Fuera de GitHub el hook no puede comprobar que el repo sea privado: lo confirmas tú con
+  `--confirmo-privado`.
+- No pongas contraseñas ni tokens en la URL: quedarían en texto plano y el hook la rechaza.
+- El mismo comando sirve para **cambiar de servidor**: sube la memoria al repo nuevo y deja
+  el anterior como estaba. Repítelo en tus otras computadoras.
 
 La memoria de **cada proyecto** queda como un enlace a `~/memoria-maestra/memoria/<proyecto>`,
 un clon del repo privado. El nombre del proyecto es la última carpeta de su ruta, en minúsculas

@@ -106,11 +106,11 @@ class Contexto(ConProyecto):
 
 
 class HookInicioFin(ConProyecto):
-    def correr(self, modo, datos):
+    def correr(self, modo, datos, *extra):
         entorno = dict(os.environ)
         entorno["MEMORIA_MAESTRA_CONFIG"] = str(self.config)
         entorno["CLAUDE_CONFIG_DIR"] = str(self.base)
-        r = subprocess.run([sys.executable, str(HOOK), modo], input=json.dumps(datos).encode("utf-8"),
+        r = subprocess.run([sys.executable, str(HOOK), modo] + list(extra), input=json.dumps(datos).encode("utf-8"),
                            capture_output=True, timeout=60, env=entorno)
         self.assertEqual(r.returncode, 0, r.stderr)
         return r.stdout.decode("utf-8").strip()
@@ -121,9 +121,9 @@ class HookInicioFin(ConProyecto):
         contexto = json.loads(salida)["hookSpecificOutput"]["additionalContext"]
         self.assertIn("Quedamos en la mascota.", contexto)
 
-    def test_fin_escribe_el_handoff_auto(self):
+    def test_subir_escribe_el_handoff_auto(self):
         self.repo_git()
-        self.correr("fin", {"cwd": str(self.proyecto)})
+        self.correr("subir", {}, "--cwd", str(self.proyecto), "--espera", "0")
         self.assertTrue((self.memoria / "handoff-auto.md").exists())
 
 

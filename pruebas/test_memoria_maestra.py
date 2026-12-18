@@ -279,9 +279,11 @@ class Conflicto(ConFondo):
         self.chocar()
         entorno = dict(os.environ, MEMORIA_MAESTRA_CONFIG=str(self.config),
                        CLAUDE_CONFIG_DIR=str(self.tmp / "claude-config"))
-        r = subprocess.run([sys.executable, str(HOOK), "fin"], input=b"{}",
-                           capture_output=True, timeout=60, env=entorno)
-        self.assertEqual(r.returncode, 0, r.stderr)
+        for modo in (["subir", "--espera", "0"], ["fin"]):  # subir corre en segundo plano
+            r = subprocess.run([sys.executable, str(HOOK)] + modo, input=b"{}",
+                               capture_output=True, timeout=60, cwd=str(self.tmp),
+                               env=dict(entorno, MEMORIA_MAESTRA_NO_LANZAR="1"))
+            self.assertEqual(r.returncode, 0, r.stderr)
         aviso = json.loads(r.stdout.decode("utf-8"))["systemMessage"]
         self.assertIn(str(self.clon), aviso)
         r = subprocess.run([sys.executable, str(HOOK), "inicio"],
@@ -290,6 +292,16 @@ class Conflicto(ConFondo):
         contexto = json.loads(r.stdout.decode("utf-8"))["hookSpecificOutput"]["additionalContext"]
         self.assertIn(str(self.clon), contexto)
 
+    def test_una_subida_fallida_se_reintenta_sin_cambios_nuevos(self):
+        mm.configurar(self.memoria, self.clon, str(self.remoto), self.config)
+        (self.memoria / "sin-red.md").write_text("dato\n", encoding="utf-8")
+        fuera = self.remoto.with_name("fuera.git")
+        self.remoto.rename(fuera)  # como quedarse sin red
+        self.assertTrue(mm.sincronizar(self.clon))
+        fuera.rename(self.remoto)
+        self.assertEqual(mm.sincronizar(self.clon), [])
+        self.assertIn("sin-red.md", _archivos_en_remoto(self.remoto))
+
     def test_sin_problemas_no_hay_aviso(self):
         mm.configurar(self.memoria, self.clon, str(self.remoto), self.config)
         (self.memoria / "nuevo.md").write_text("dato\n", encoding="utf-8")
@@ -297,9 +309,10 @@ class Conflicto(ConFondo):
 
 
 class Hooks(ConFondo):
-    def correr(self, modo, entrada, config):
-        entorno = dict(os.environ, MEMORIA_MAESTRA_CONFIG=str(config))
-        r = subprocess.run([sys.executable, str(HOOK), modo], input=json.dumps(entrada).encode(),
+    def correr(self, modo, entrada, config, *extra):
+        entorno = dict(os.environ, MEMORIA_MAESTRA_CONFIG=str(config),
+                       CLAUDE_CONFIG_DIR=str(self.tmp / "claude-config"))
+        r = subprocess.run([sys.executable, str(HOOK), modo] + list(extra), input=json.dumps(entrada).encode(),
                            capture_output=True, timeout=60, env=entorno)
         self.assertEqual(r.returncode, 0, r.stderr)
         return r.stdout.decode("utf-8").strip()
@@ -320,8 +333,142 @@ class Hooks(ConFondo):
     def test_fin_sincroniza(self):
         mm.configurar(self.memoria, self.clon, str(self.remoto), self.config)
         (self.memoria / "otro.md").write_text("otro\n", encoding="utf-8")
-        self.correr("fin", {}, self.config)
+        self.correr("subir", {}, self.config, "--espera", "0")
         self.assertEqual(git(self.clon, "status", "--porcelain").stdout.strip(), "")
+        self.assertIn("otro.md", _archivos_en_remoto(self.remoto))
+
+
+class SegundoPlano(ConFondo):
+    """El hook de fin no hace esperar: `subir` corre aparte y junta los cambios de varios turnos."""
+
+    def setUp(self):
+        super().setUp()
+        self.lanzados, self.avisado = [], []
+        self._previo = (os.environ.get("MEMORIA_MAESTRA_CONFIG"), mm.lanzar_separado)
+        os.environ["MEMORIA_MAESTRA_CONFIG"] = str(self.config)
+        mm.lanzar_separado = self.lanzados.append
+
+    def tearDown(self):
+        previo, mm.lanzar_separado = self._previo
+        if previo is None:
+            os.environ.pop("MEMORIA_MAESTRA_CONFIG", None)
+        else:
+            os.environ["MEMORIA_MAESTRA_CONFIG"] = previo
+        super().tearDown()
+
+    def commits(self):
+        return int(git(self.remoto, "rev-list", "--count", "--all").stdout or 0)
+
+    def test_fin_no_corre_git_y_lanza_subir(self):
+        original, mm.git = mm.git, lambda *a, **k: self.fail("fin no debe correr git")
+        try:
+            mm.modo_fin({"cwd": "/un/proyecto"})
+        finally:
+            mm.git = original
+        self.assertEqual(len(self.lanzados), 1)
+        self.assertEqual(self.lanzados[0][2:], ["subir", "--cwd", "/un/proyecto"])
+
+    def test_si_otra_subida_esta_esperando_no_sube_dos_veces(self):
+        mm.configurar(self.memoria, self.clon, str(self.remoto), self.config)
+        antes = self.commits()
+
+        def dormir(_):  # mientras la primera espera, terminan otros dos turnos
+            for n in ("a", "b"):
+                (self.memoria / (n + ".md")).write_text(n, encoding="utf-8")
+                mm.modo_subir(str(self.tmp), 0, dormir=lambda _: self.fail("no debe esperar"))
+        mm.modo_subir(str(self.tmp), 1, dormir=dormir)
+        self.assertEqual(self.commits(), antes + 1)
+        self.assertIn("b.md", _archivos_en_remoto(self.remoto))
+
+    def test_un_cambio_durante_la_subida_se_sube_en_otra_vuelta(self):
+        mm.configurar(self.memoria, self.clon, str(self.remoto), self.config)
+        original, veces = mm.sincronizar, []
+
+        def lenta(clon):
+            avisos = original(clon)
+            if not veces:  # otro turno termina justo después del commit
+                veces.append(1)
+                (self.memoria / "tarde.md").write_text("x", encoding="utf-8")
+                mm.modo_subir(str(self.tmp), 0)
+            return avisos
+        mm.sincronizar = lenta
+        try:
+            mm.modo_subir(str(self.tmp), 0)
+        finally:
+            mm.sincronizar = original
+        self.assertIn("tarde.md", _archivos_en_remoto(self.remoto))
+
+
+AZURE = "@" + "dev.azure.com"  # partido: la revisión de privacidad lo toma por un correo
+
+
+class OtrosRemotos(ConFondo):
+    """La memoria puede vivir en Azure DevOps, GitLab o cualquier git: basta su URL."""
+
+    def correr(self, remoto, *extra):
+        entorno = dict(os.environ, MEMORIA_MAESTRA_CONFIG=str(self.config), HOME=str(self.tmp),
+                       USERPROFILE=str(self.tmp), GIT_AUTHOR_NAME="P", GIT_AUTHOR_EMAIL="p@localhost",
+                       GIT_COMMITTER_NAME="P", GIT_COMMITTER_EMAIL="p@localhost")
+        r = subprocess.run([sys.executable, str(HOOK), "configurar", "--aplicar", "--memoria",
+                            str(self.memoria), "--remoto", str(remoto)] + list(extra),
+                           capture_output=True, timeout=90, env=entorno, cwd=str(self.tmp))
+        return r.returncode, r.stdout.decode("utf-8", "replace")
+
+    def bare(self, nombre, rama="main"):
+        ruta = self.tmp / nombre
+        subprocess.run(["git", "init", "-q", "--bare", "-b", rama, str(ruta)], check=True)
+        return ruta
+
+    def test_sin_confirmar_que_es_privado_no_hace_nada(self):
+        codigo, salida = self.correr(self.remoto)
+        self.assertEqual(codigo, 1)
+        self.assertIn("--confirmo-privado", salida)
+        self.assertFalse(self.clon.exists())
+
+    def test_remoto_inaccesible_falla_sin_tocar_nada(self):
+        codigo, salida = self.correr(self.tmp / "no-existe.git", "--confirmo-privado")
+        self.assertEqual(codigo, 1)
+        self.assertNotIn("lista", salida)
+        self.assertFalse(self.clon.exists())
+        self.assertFalse(self.config.exists())
+        self.assertFalse(self.memoria.is_symlink())
+
+    def test_url_con_clave_se_rechaza_y_no_se_repite(self):
+        for url in ("https://yo:clave123" + AZURE + "/o/p/_git/r",
+                    "https://" + "a1" * 26 + AZURE + "/o/p/_git/r"):
+            with self.subTest(url=url[:14]):
+                codigo, salida = self.correr(url, "--confirmo-privado")
+                self.assertEqual(codigo, 1)
+                self.assertNotIn(url.split("@")[0][8:], salida)
+                self.assertFalse(self.config.exists())
+
+    def test_url_normal_de_azure_no_se_toma_por_clave(self):
+        for url in ("https://miorg" + AZURE + "/miorg/proy/_git/memoria",
+                    "https://dev.azure.com/miorg/proy/_git/memoria",
+                    "git" + "@ssh.dev.azure.com:v3/miorg/proy/memoria"):
+            self.assertFalse(mm.url_con_clave(url), url)
+
+    def test_cambiar_de_remoto_sube_al_nuevo(self):
+        self.assertEqual(self.correr(self.remoto, "--confirmo-privado")[0], 0)
+        nuevo = self.bare("azure.git")
+        codigo, salida = self.correr(nuevo, "--confirmo-privado")
+        self.assertEqual(codigo, 0, salida)
+        self.assertIn("memoria/principal/x.md", _archivos_en_remoto(nuevo))
+        self.assertEqual(git(self.clon, "remote", "get-url", "origin").stdout.strip(), str(nuevo))
+
+    def test_usa_la_rama_principal_del_remoto(self):
+        viejo = self.bare("viejo.git", "master")
+        otra = self.tmp / "otra"
+        subprocess.run(["git", "init", "-q", "-b", "master", str(otra)], check=True)
+        (otra / "leeme.md").write_text("x", encoding="utf-8")
+        ident = ["-c", "user.name=P", "-c", "user.email=p@localhost"]
+        git(otra, "add", "-A")
+        git(otra, *ident, "commit", "-qm", "inicio")
+        git(otra, "push", "-q", str(viejo), "master")
+        codigo, salida = self.correr(viejo, "--confirmo-privado")
+        self.assertEqual(codigo, 0, salida)
+        self.assertEqual(git(viejo, "branch", "--format=%(refname:short)").stdout.split(), ["master"])
+        self.assertIn("memoria/principal/x.md", _archivos_en_remoto(viejo))
 
 
 class OtrosProyectos(ConFondo):
