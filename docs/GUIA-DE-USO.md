@@ -230,8 +230,9 @@ queda lejos de ese reinicio, el ritmo ideal deja de coincidir con tu semana real
 - Sirve para lo que no se deduce del código: preferencias, decisiones y contexto
   de proyectos. No sirve para guardar código ni historial de git.
 - Si Claude guarda algo que no debe, bórralo del archivo; es texto plano.
-- El contenido no va al repo público. Se guarda en tu repo privado `memoria-maestra`,
-  que el hook `memoria-maestra.py` sincroniza al iniciar y al terminar cada sesión.
+- El contenido no va al repo público. Se guarda en un repo privado tuyo (GitHub,
+  Azure DevOps, GitLab u otro), que el hook `memoria-maestra.py` trae al iniciar y sube en
+  segundo plano. Ver [cómo configurarlo](configuracion.md#memoria-maestra-privada).
 
 ## 6. Skills
 
