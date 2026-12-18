@@ -106,8 +106,8 @@ En cada push a `main` y en cada pull request, GitHub Actions (`.github/workflows
 - **Windows:** PSScriptAnalyzer sobre `instalar.ps1` y las pruebas que aplican a
   Windows.
 
-Guía de uso del día a día: [`docs/GUIA-DE-USO.md`](docs/GUIA-DE-USO.md). Cómo
-contribuir: [`CONTRIBUTING.md`](CONTRIBUTING.md). Cambios: [`CHANGELOG.md`](CHANGELOG.md).
+Guía de uso del día a día: [`docs/GUIA-DE-USO.md`](GUIA-DE-USO.md). Cómo
+contribuir: [`CONTRIBUTING.md`](../CONTRIBUTING.md). Cambios: [`CHANGELOG.md`](../CHANGELOG.md).
 
 Prueban el hook (casos permitidos y bloqueados en Bash y PowerShell), la línea de
 estado (con un JSON como el que manda Claude Code), la fusión de settings, la

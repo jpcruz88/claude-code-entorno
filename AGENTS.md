@@ -170,7 +170,8 @@ Empieza refrescando el PATH y comprueba, uno por uno:
    `codebase-memory-mcp`. Sin clave, `context7` puede salir conectado (con
    límites de uso más bajos) o con un aviso de configuración: las dos cosas son
    normales hasta que el usuario ponga la clave y reinicie; no intentes arreglarlo.
-3. **Ajustes:** deben salir una línea con `statusLine` y otra con `guardias.py`.
+3. **Ajustes:** debe salir una línea con `guardias.py` y, si no se usó
+   `-SinStatusline`, otra con `statusLine`.
 
    ```powershell
    Select-String -Path "$env:USERPROFILE\.claude\settings.json" -Pattern '"statusLine"', 'guardias.py'
@@ -210,7 +211,8 @@ Dile al usuario, en pocas líneas:
 
   2. Cerrar Claude Code y todas las terminales, abrir una nueva y entrar otra vez
      con `claude`.
-  3. Comprobar en Claude Code que se ve la línea de estado abajo, y revisar
+  3. Comprobar en Claude Code que se ve el tablero y, si se instaló, la línea de
+     estado de abajo, y revisar
      `/plugin` (superpowers), `/mcp` (context7 y codebase-memory-mcp conectados) y
      `/hooks` (`guardias.py` en PreToolUse).
 
@@ -256,6 +258,7 @@ Los mismos pasos, con `instalar.sh`:
    cd ~/claude-code-entorno && python3 -m unittest discover -s pruebas
    ```
 
+   Con `--sin-statusline` no sale la línea `statusLine`: es lo esperado.
    El hook debe imprimir `"permissionDecision": "deny"` y las pruebas terminar en
    `OK`. Si se instaló herdr: `herdr integration status` debe decir
    `claude: current` y `herdr plugin list` mostrar `permgps.telegram-agents`.

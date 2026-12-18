@@ -22,7 +22,7 @@ npx -p typescript tsc -p .
 
 All three must pass. The type check needs `.claude-plugin/types/`, which Claude Code writes the first time it loads the mod.
 
-CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the same three checks on every pull request and on each push to `main`.
+CI ([`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)) runs the same three checks on every pull request and on each push to `main`.
 
 ## Ground rules
 

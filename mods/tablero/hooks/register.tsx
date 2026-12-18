@@ -16,7 +16,7 @@ import { URL_SERVICIO, leerServicio } from './servicio'
 import { contarConfig, contarHooks, servidoresMcp, soloImporta } from './config-cargada'
 import { consejoGasto, topGasto } from './gasto'
 import { DEFAULT_TIEMPO, abrir, cerrar, resumenTiempo, terminarTurno } from './tiempo'
-import { abiertas, estadoSesion, leerSesiones } from './sesiones'
+import { abiertas, estadoSesion, leerSesiones, mismasSesiones } from './sesiones'
 import { anotar, destinoHerdr, envioDe, filasConversaciones, leerConversaciones, resumenConversaciones, type Envio, type Mensaje, type Turno } from './conversaciones'
 import type { RegistroSesion } from '../types'
 import {
@@ -328,7 +328,9 @@ const leerOtras = async ($: EngineInterface) => {
       .filter(f => f.kind === 'file' && f.name.endsWith('.json'))
       .map(async f => ({ nombre: f.name, texto: String(await $.fs.read(`${carpeta}/${f.name}`).catch(() => '')) })),
   )
-  await update($, otras, () => leerSesiones(textos, id, ahora))
+  const nuevas = leerSesiones(textos, id, ahora)
+  if (mismasSesiones(listOf<RegistroSesion>(await read($, otras)), nuevas)) return
+  await update($, otras, () => nuevas)
 }
 let vueltaFuentes = 0
 // El último intento de leer el CI: con qué PR y cuándo (ms), para no lanzar gh más de una vez por minuto.
@@ -338,7 +340,13 @@ let prIntento: { en: number | null; hallado: boolean } = { en: null, hallado: fa
 /** Lo que tarde más que `ms` se da por perdido: el panel no espera a una red lenta. */
 const conTope = <T,>($: EngineInterface, ms: number, p: Promise<T>): Promise<T | null> =>
   Promise.race([p.catch(() => null), $.clock.sleep(ms).then(() => null)])
-const ponerFuente = ($: EngineInterface, parte: Partial<Fuentes>) => update($, fuentes, f => ({ ...normalize(DEFAULT_FUENTES, f), ...parte }))
+// Los relojes leen cada pocos segundos datos que casi nunca cambian, y cada escritura pide un redibujo.
+const igual = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+const ponerFuente = async ($: EngineInterface, parte: Partial<Fuentes>) => {
+  const v = normalize(DEFAULT_FUENTES, await read($, fuentes))
+  if (igual(v, { ...v, ...parte })) return
+  await update($, fuentes, f => ({ ...normalize(DEFAULT_FUENTES, f), ...parte }))
+}
 const leerGit = async ($: EngineInterface) => {
   const cwd = await $.session.cwd().catch(() => '')
   const stat = await conTope($, 5000, $.process.run(['git', 'diff', '--shortstat', 'HEAD'], { cwd, timeoutMs: 5000 }))
@@ -401,10 +409,13 @@ const refrescarExtra = async ($: EngineInterface) => {
   const texto = home && id && /^[A-Za-z0-9_-]+$/.test(id) ? await $.fs.read(`${home}/.claude/tablero/linea/${id}.json`).catch(() => null) : null
   const linea = typeof texto === 'string' ? leerLinea(texto, ahora / 1000) : null
   const hoy = diaLocal(ahora)
-  await update($, extra, x => {
+  const conLinea = (x: unknown): Extra => {
     const v = normalize(DEFAULT_EXTRA, x)
     return { ...v, linea, ...(v.dia === hoy ? {} : { dia: hoy, base: costo ?? 0 }) }
-  })
+  }
+  const previo = await read($, extra)
+  if (igual(normalize(DEFAULT_EXTRA, previo), conLinea(previo))) return
+  await update($, extra, conLinea)
 }
 
 const jev = atom({ plugin: 'tablero', key: 'jev' } as const, { decisiones: [], limites: null, alDia: null } as JevEstado)
@@ -827,13 +838,13 @@ export const register: Register = (on, options) => {
         try {
           const home = await casa($)
           const leido = JSON.parse((await $.fs.read(`${home}/${ARCHIVO_ADUANA}`)) as string) as EstadoAduana
-          await update($, aduana, () => leido)
+          if (!igual(await read($, aduana), leido)) await update($, aduana, () => leido)
           if (leido.terminado && leido.actualizado !== aduanaAvisada) {
             aduanaAvisada = leido.actualizado
             $.ui.toast(`Aduana: pruebas terminadas, ${leido.hechas}/${leido.total}`)
           }
         } catch {
-          await update($, aduana, () => null)
+          if ((await read($, aduana)) !== null) await update($, aduana, () => null)
         }
       })
     }

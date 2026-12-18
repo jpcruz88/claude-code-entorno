@@ -34,6 +34,12 @@ const valido = (v: unknown): v is RegistroSesion => {
 export const abiertas = (otras: readonly RegistroSesion[], ahoraMs: number): RegistroSesion[] =>
   otras.filter(r => ahoraMs - r.actualizado <= VIVA_MS)
 
+const sinHora = (clave: string, v: unknown) => (clave === 'actualizado' ? undefined : v)
+/** ¿Igual para el panel? La hora de una sesión abierta cambia en cada lectura: solo cuenta si la guardada está por
+ *  caducar (a los VIVA_MS dejaría de verse como abierta). */
+export const mismasSesiones = (a: readonly RegistroSesion[], b: readonly RegistroSesion[]): boolean =>
+  JSON.stringify(a, sinHora) === JSON.stringify(b, sinHora) && b.every((r, i) => r.actualizado - (a[i]?.actualizado ?? 0) < VIVA_MS / 2)
+
 /** Los registros de las demás sesiones: sin la propia, sin los rotos ni los de más de 24 h, los que esperan primero.
  *  Una sesión que lleva más de 30 s sin escribir cuenta como inactiva desde su última escritura. */
 export const leerSesiones = (textos: readonly { nombre: string; texto: string }[], propia: string, ahoraMs: number): RegistroSesion[] =>
