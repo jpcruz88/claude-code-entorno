@@ -165,3 +165,10 @@ instalaría.
 ├── herramientas/                  scripts de apoyo (fusión, exportación, privacidad)
 └── pruebas/                       pruebas automáticas
 ```
+
+## Auditoría quincenal
+
+`python3 herramientas/auditoria.py` junta el estado del repo y del entorno y pide a Claude
+(Sonnet, sin herramientas) un informe de lo que falta. Queda en `~/.claude/auditoria/` y
+gasta cupo de tu cuenta. No viene activada. En Mac, `--programar` la corre los días 1 y 15
+y avisa al terminar.

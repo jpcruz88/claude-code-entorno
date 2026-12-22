@@ -5,6 +5,7 @@ repo no tiene versiones numeradas: cada entrada es un cambio fechado.
 
 ## Sin publicar
 
+- `herramientas/auditoria.py`: informe de lo que falta en el entorno y el repo. Opcional; `--programar` la corre los días 1 y 15 en Mac.
 - «Al día» avisa en el tablero cuando aparece una skill copiada a mano, que nada actualizaría.
 - Repo: CI también en macOS, Dependabot para las acciones, plantillas de issue y de PR.
 - «Al día» actualiza también REA (`rea update`), si está instalado, y reinstala su skill donde ya estaba (`rea setup`).
