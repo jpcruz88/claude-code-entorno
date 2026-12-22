@@ -61,7 +61,8 @@ VARIABLES = re.compile(r"(?<![${:])\b(CONTEXT7_API_KEY|AWS_PROFILE|AWS_ACCESS_KE
                        r"|OPENAI_API_KEY|OPENROUTER_API_KEY|DEEPSEEK_API_KEY|GITHUB_TOKEN)['\"]?\s*[=:]\s*['\"]?([^\s'\"]*)")
 IPS_PERMITIDAS = {"127.0.0.1", "0.0.0.0", "255.255.255.255"}
 CORREOS_PERMITIDOS = re.compile(r"(noreply@anthropic\.com|@ejemplo\.(com|org|invalid)"
-                                r"|@example\.(com|org)|^git@github\.com$)", re.I)
+                                r"|@example\.(com|org)|^git@github\.com$|^support@github\.com$"  # privacidad-ok
+                                r"|dependabot\[bot\]@users\.noreply\.github\.com$)", re.I)
 TAMANO_MAXIMO = 2 * 1024 * 1024
 
 
@@ -153,6 +154,9 @@ def es_binario(datos):
 CORREO_GITHUB = "noreply" + "@github.com"  # correo genérico de GitHub, no personal
 
 
+CORREO_DEPENDABOT = "+dependabot[bot]" + "@users.noreply.github.com"
+
+
 def revisar_identidades(repo):
     """Autor y committer de todos los commits deben ser la identidad local acordada."""
     nombre = git(repo, "config", "--local", "user.name")[1].decode("utf-8", "replace").strip()
@@ -173,7 +177,8 @@ def revisar_identidades(repo):
         # commits viejos hechos con un nombre de usuario distinto): lo que no debe salir
         # es el correo, y ese se compara siempre.
         # Los merges de GitHub (al integrar un PR) llevan su correo genérico: no es personal.
-        if ae not in (correo, CORREO_GITHUB):
+        # Dependabot firma sus commits con su propio correo de bot.
+        if ae not in (correo, CORREO_GITHUB) and not ae.endswith(CORREO_DEPENDABOT):
             hallazgos.append(("commit " + h, 0, "autor distinto del acordado", enmascarar(ae)))
         if ce not in (correo, CORREO_GITHUB):
             hallazgos.append(("commit " + h, 0, "committer distinto del acordado", enmascarar(ce)))

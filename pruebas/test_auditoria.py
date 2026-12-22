@@ -32,6 +32,13 @@ class Auditoria(unittest.TestCase):
         self.assertTrue(datos["CI de main"].startswith("no se pudo leer"))
         self.assertFalse([c for c, _ in self.llamadas if c[0] == "claude" and "-p" in c])
 
+    def test_poda_las_referencias_viejas_y_pide_el_estado_del_ci(self):
+        auditoria.datos(RAIZ, self.home, self.ejecutar)
+        cmds = [c for c, _ in self.llamadas]
+        poda = ["git", "-C", str(RAIZ), "fetch", "-q", "--prune"]
+        self.assertLess(cmds.index(poda), cmds.index(["git", "-C", str(RAIZ), "branch", "-a"]))
+        self.assertIn("status,conclusion,displayTitle", [a for c in cmds for a in c])
+
     def test_cuenta_subagentes_por_modelo_y_esfuerzo(self):
         carpeta = self.home / ".claude" / "projects" / "-p-demo" / "s1" / "subagents"
         carpeta.mkdir(parents=True)
