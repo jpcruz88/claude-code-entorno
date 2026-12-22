@@ -205,6 +205,21 @@ class PruebaFoto(unittest.TestCase):
         self.salidas[("rea", "--version")] = (0, "7.0.0\n")
         self.assertEqual(self.foto()["programa:rea"]["version"], "7.0.0")
 
+    def test_rea_tambien_reinstala_la_skill_donde_ya_estaba(self):
+        """`rea update` solo actualiza el programa: la skill la copia `rea setup`."""
+        self.salidas[("rea", "--version")] = (0, "7.0.0\n")
+        (self.home / ".claude" / "skills" / "reverse-engineer-anything").mkdir(parents=True)
+        pasos = {x[0]: x[1] for x in cargar().pasos(self.foto(), "skills@1")}
+        self.assertEqual(pasos["programa:rea-skill"],
+                         ["rea", "setup", "--skill-client", "claude_code", "--skill=true", "--yes"])
+        claves = list(pasos)
+        self.assertLess(claves.index("programa:rea"), claves.index("programa:rea-skill"))
+
+    def test_rea_sin_skill_no_la_instala(self):
+        self.salidas[("rea", "--version")] = (0, "7.0.0\n")
+        self.assertNotIn("programa:rea-skill",
+                         [x[0] for x in cargar().pasos(self.foto(), "skills@1")])
+
     def test_comando_con_error_deja_la_fuente_vacia(self):
         self.salidas[("opencode", "--version")] = (1, "boom")
         f = self.foto()
