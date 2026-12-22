@@ -178,6 +178,24 @@ class Historial(unittest.TestCase):
             self.assertIn("nombre de archivo: término privado", tipos_)
 
 
+    def test_los_commits_de_dependabot_se_aceptan(self):
+        """Sin esto, al fusionar el primer PR del bot el pre-push bloquea todo lo demás."""
+        with tempfile.TemporaryDirectory() as d:
+            repo = Path(d)
+            self.git(repo, "init", "-q", "-b", "main")
+            acordado = "acordada" + "@ejemplo.invalid"
+            self.git(repo, "config", "user.name", "Persona Acordada")
+            self.git(repo, "config", "user.email", acordado)
+            (repo / "a.txt").write_text("hola\n")
+            self.git(repo, "add", "a.txt")
+            bot = "49699333+dependabot[bot]" + "@users.noreply.github.com"
+            web = "noreply" + "@github.com"
+            firma = "Signed-off-by: dependabot[bot] <" + "support" + "@github.com>"
+            self.git(repo, "commit", "-q", "-m", "chore: bump\n\n" + firma,
+                     GIT_AUTHOR_NAME="dependabot[bot]", GIT_AUTHOR_EMAIL=bot,
+                     GIT_COMMITTER_NAME="GitHub", GIT_COMMITTER_EMAIL=web)
+            self.assertEqual(rp.revisar(repo, [], historial=True), [])
+
     def test_mismo_correo_con_otro_nombre_se_acepta(self):
         # Commits viejos del mismo correo acordado con otro nombre de usuario de git.
         with tempfile.TemporaryDirectory() as d:
