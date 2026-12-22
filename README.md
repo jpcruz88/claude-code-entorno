@@ -1,6 +1,8 @@
 <div align="center">
 
-# claude-code-entorno
+# Exoesqueleto
+
+**Claude pone la inteligencia; esto le da fuerza, protección y sensores.**
 
 **Mi entorno completo de [Claude Code](https://code.claude.com), listo para instalar en cualquier computadora con un solo comando.**
 

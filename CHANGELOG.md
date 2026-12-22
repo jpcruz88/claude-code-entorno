@@ -6,6 +6,10 @@ cada una se publica sola en [Releases](https://github.com/jpcruz88/claude-code-e
 Las entradas anteriores a la 1.0.0 van por fecha. Los mods tienen su propia versión y su
 propio changelog en `mods/<nombre>/`.
 
+## 1.1.0 — 2026-12-22
+
+- El entorno se llama **Exoesqueleto**. La dirección del repo y los comandos de instalación no cambian.
+
 ## 1.0.0 — 2026-12-22
 
 - El repo pasa a tener versiones: archivo `VERSION`, release automática al llegar a `main` y revisión en el CI de que cada cambio suba la versión.
