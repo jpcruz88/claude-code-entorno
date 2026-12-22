@@ -5,6 +5,8 @@ repo no tiene versiones numeradas: cada entrada es un cambio fechado.
 
 ## Sin publicar
 
+- «Al día» avisa en el tablero cuando aparece una skill copiada a mano, que nada actualizaría.
+- Repo: CI también en macOS, Dependabot para las acciones, plantillas de issue y de PR.
 - «Al día» actualiza también REA (`rea update`), si está instalado, y reinstala su skill donde ya estaba (`rea setup`).
 - Superpowers sale del marketplace de su autor (`obra/superpowers-marketplace`): el directorio oficial lo tenía fijado en 7.0.2. El instalador quita la copia vieja. Regla nueva `skills-al-dia.md`: todo lo que se instale debe poder actualizarse solo.
 - Seguridad: la memoria maestra reconoce los tokens `glpat-` de GitLab y rechaza las URL con parámetros; el respaldo con Haiku no lanza un `claude` que esté en la carpeta del proyecto.

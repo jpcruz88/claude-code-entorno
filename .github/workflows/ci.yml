@@ -63,6 +63,44 @@ jobs:
           ./gitleaks detect --source . --log-opts="--all" --no-banner
           ./gitleaks detect --no-git --source . --no-banner
 
+  pruebas-mac:
+    name: Pruebas (macOS)
+    runs-on: macos-latest
+    env:
+      # Sin __pycache__: gitleaks revisa todos los archivos del directorio.
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Herramientas (jq, uv y Claude Code CLI)
+        run: |
+          command -v jq || brew install jq
+          pip install uv
+          # Versión fijada: la misma con la que se probaron los mods. Subirla a propósito.
+          npm install -g @anthropic-ai/claude-code@2.1.335
+
+      - name: Pruebas del repo
+        run: python3 -m unittest discover -s pruebas -v
+
+      - name: Pruebas de los mods (claude plugin test)
+        # Mismo CLI fijado de arriba. Corre todas las carpetas aunque una falle y
+        # termina en error si alguna falló.
+        run: |
+          fallos=0
+          for carpeta in mods/*/; do
+            echo "==> $carpeta"
+            claude plugin test "$carpeta" || fallos=1
+          done
+          exit "$fallos"
+
   instalador-windows:
     name: instalar.ps1 (Windows)
     runs-on: windows-latest

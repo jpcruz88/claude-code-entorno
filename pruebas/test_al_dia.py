@@ -579,6 +579,17 @@ class PruebaRevision(unittest.TestCase):
     def comandos(self):
         return [c for c, _ in self.llamadas]
 
+    # ---- skills que no se actualizan solas ----
+    def test_avisa_una_vez_de_la_skill_copiada_a_mano(self):
+        for nombre in ("copiada", "caveman", "synced", "reverse-engineer-anything",
+                       "codebase-memory", ".trash"):
+            (self.home / ".claude" / "skills" / nombre).mkdir(parents=True)
+        r = self.revisar()
+        self.assertEqual(r["pendientes"], [
+            {"nombre": "copiada", "tipo": "skill", "motivo": "no se actualiza sola"}])
+        despues = self.revisar(ahora=self.ahora + 90_000)
+        self.assertEqual(despues["pendientes"], [])
+
     # ---- cambios ----
     def test_skill_con_texto_nuevo_guarda_el_diff(self):
         r = self.revisar()
