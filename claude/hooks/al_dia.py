@@ -369,6 +369,20 @@ def _foto_programa(clave, nombre, tipo, programa, ejecutar, buscar_, home, extra
     return {clave: entrada}
 
 
+# Dónde deja `rea setup` su skill, según el cliente.
+SKILL_REA = {"claude_code": ".claude", "shared": ".agents"}
+
+
+def _foto_rea(home, ejecutar, buscar_):
+    r = _foto_programa("programa:rea", "REA", "programa", "rea", ejecutar, buscar_, home,
+                       lambda t: _palabra(t, -1))
+    if r:
+        r["programa:rea"]["skill_en"] = [
+            cliente for cliente, carpeta_ in SKILL_REA.items()
+            if (Path(home) / carpeta_ / "skills" / "reverse-engineer-anything").is_dir()]
+    return r
+
+
 def _foto_neovim(home):
     try:
         contenido = (Path(home) / ".config" / "nvim" / "lazy-lock.json").read_bytes()
@@ -396,8 +410,7 @@ def foto(home, ejecutar, buscar=buscar):
         lambda: _foto_programa("programa:opencode", "opencode", "programa", "opencode",
                                ejecutar, buscar, home,
                                lambda t: _palabra(t, -1).removeprefix("v")),
-        lambda: _foto_programa("programa:rea", "REA", "programa", "rea",
-                               ejecutar, buscar, home, lambda t: _palabra(t, -1)),
+        lambda: _foto_rea(home, ejecutar, buscar),
         lambda: _foto_programa("programa:claude", "Claude Code", "programa", "claude",
                                ejecutar, buscar, home, lambda t: _palabra(t, 0)),
         lambda: _foto_neovim(home),
@@ -479,6 +492,9 @@ def pasos(antes, cli_skills):
     if any(k.startswith("plugin:herdr/") for k in antes):
         # Sin terminal, herdr exige --yes para actualizar plugins.
         r.append(("plugin:herdr/*", ["herdr", "plugin", "update", "--yes"], TIEMPO_PASO))
+    # `rea update` no toca la skill: la reinstala `rea setup`, solo donde ya estaba.
+    skill_rea = [x for cliente in antes.get("programa:rea", {}).get("skill_en", [])
+                 for x in ("--skill-client", cliente)]
     finales = [
         ("programa:opencode", ["opencode", "upgrade"]),
         ("programa:rea", ["rea", "update"]),   # también refresca la skill que instaló
@@ -488,6 +504,9 @@ def pasos(antes, cli_skills):
     for clave, cmd in finales:
         if clave in antes:
             r.append((clave, _con_brew(clave, cmd, antes), TIEMPO_PROGRAMA))
+        if clave == "programa:rea" and skill_rea:
+            r.append(("programa:rea-skill",
+                      ["rea", "setup", *skill_rea, "--skill=true", "--yes"], TIEMPO_PASO))
     return r
 
 
