@@ -74,10 +74,11 @@ def datos(repo, home, ejecutar):
         return salida.strip()[:4000] if codigo == 0 else "no se pudo leer: " + salida.strip()[:200]
 
     skills = Path(home) / ".claude" / "skills"
+    cmd("git", "-C", str(repo), "fetch", "-q", "--prune")  # sin esto salen ramas ya borradas
     return {
         "PR abiertos": cmd("gh", "pr", "list", "--json", "number,title,createdAt"),
         "CI de main": cmd("gh", "run", "list", "--branch", "main", "-L", "5",
-                          "--json", "conclusion,displayTitle"),
+                          "--json", "status,conclusion,displayTitle"),
         "Alertas de dependencias": cmd("gh", "api", "repos/{owner}/{repo}/dependabot/alerts?state=open",
                                        "--jq", "[.[].security_advisory.summary]"),
         "Ramas y cambios sin subir": cmd("git", "-C", str(repo), "status", "-sb") + "\n"
