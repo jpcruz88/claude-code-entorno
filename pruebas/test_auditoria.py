@@ -39,6 +39,25 @@ class Auditoria(unittest.TestCase):
         self.assertLess(cmds.index(poda), cmds.index(["git", "-C", str(RAIZ), "branch", "-a"]))
         self.assertIn("status,conclusion,displayTitle", [a for c in cmds for a in c])
 
+    def test_avisa_de_modelos_sin_esfuerzo_y_de_familias_nuevas(self):
+        claude = self.home / ".claude"
+        (claude / "projects" / "-p-demo" / "s1" / "subagents").mkdir(parents=True)
+        (claude / "settings.json").write_text(json.dumps(
+            {"modelSettings": {"claude-opus-9-1": {"effortLevel": "medium"}}}))
+
+        def linea(modelo):
+            return json.dumps({"type": "assistant", "message": {"model": modelo}},
+                              separators=(",", ":")) + "\n"
+
+        (claude / "projects" / "-p-demo" / "s1.jsonl").write_text(
+            linea("claude-opus-9-1[1m]") + linea("claude-sonnet-9-1") + linea("<synthetic>"))
+        (claude / "projects" / "-p-demo" / "s1" / "subagents" / "agent-1.jsonl").write_text(
+            linea("claude-nueva-1") + linea("claude-haiku-9-1"))
+        self.assertEqual(auditoria.modelos(self.home, 14), {
+            "sin esfuerzo en settings.json": ["claude-sonnet-9-1"],
+            "de familia que el guardián no conoce": ["claude-nueva-1"]})
+        self.assertIn("Modelos", " ".join(auditoria.datos(RAIZ, self.home, self.ejecutar)))
+
     def test_cuenta_subagentes_por_modelo_y_esfuerzo(self):
         carpeta = self.home / ".claude" / "projects" / "-p-demo" / "s1" / "subagents"
         carpeta.mkdir(parents=True)

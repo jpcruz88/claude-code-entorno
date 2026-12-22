@@ -172,3 +172,8 @@ instalaría.
 (Sonnet, sin herramientas) un informe de lo que falta. Queda en `~/.claude/auditoria/` y
 gasta cupo de tu cuenta. No viene activada. En Mac, `--programar` la corre los días 1 y 15
 y avisa al terminar.
+
+Cuando sale una versión nueva, la elección de modelo sigue sola porque va por familia
+(`haiku`, `sonnet`, `opus`, `fable`). El esfuerzo no: `modelSettings` lo fija por versión.
+La auditoría avisa de los modelos usados sin esfuerzo configurado y de familias que el
+guardián no conoce.

@@ -5,6 +5,7 @@ repo no tiene versiones numeradas: cada entrada es un cambio fechado.
 
 ## Sin publicar
 
+- Esfuerzo `medium` para `claude-opus-5-6` y `claude-sonnet-5-6`. La auditoría avisa de los modelos usados sin esfuerzo configurado y de familias que el guardián no conoce.
 - `herramientas/auditoria.py`: informe de lo que falta en el entorno y el repo. Opcional; `--programar` la corre los días 1 y 15 en Mac.
 - «Al día» avisa en el tablero cuando aparece una skill copiada a mano, que nada actualizaría.
 - Repo: CI también en macOS, Dependabot para las acciones, plantillas de issue y de PR.

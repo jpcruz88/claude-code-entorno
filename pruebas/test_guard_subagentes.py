@@ -276,6 +276,10 @@ class Configuracion(unittest.TestCase):
     def test_hook_se_exporta(self):
         self.assertIn("guard-subagentes.py", self.filtros["settings"]["hooks_permitidos"])
 
+    def test_los_modelos_vigentes_tienen_esfuerzo(self):
+        for modelo in ("claude-opus-5-6", "claude-sonnet-5-6", "claude-haiku-5-5"):
+            self.assertIn(modelo, self.ajustes["modelSettings"])
+
     def test_esfuerzo_de_haiku_es_medio_y_no_hay_esfuerzos_altos(self):
         ms = self.ajustes["modelSettings"]
         self.assertEqual(ms["claude-haiku-5-5"]["effortLevel"], "medium")

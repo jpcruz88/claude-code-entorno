@@ -11,6 +11,7 @@ import collections
 import json
 import os
 import plistlib
+import re
 import shutil
 import subprocess
 import sys
@@ -18,6 +19,8 @@ import time
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO / "claude" / "hooks"))
+from jev_limites import MODELOS as FAMILIAS  # noqa: E402
 ETIQUETA = "dev.claude-code-entorno.auditoria"
 DIAS = 14
 PEDIDO = """Eres el auditor de un entorno de Claude Code y de su repositorio. Con los datos de
@@ -60,6 +63,43 @@ def subagentes(home, dias):
     return dict(cuenta.most_common(15))
 
 
+def modelos(home, dias):
+    """Modelos usados hace poco a los que les falta configuración.
+
+    El esfuerzo se mira solo en las sesiones: los subagentes lo llevan en cada lanzamiento.
+    """
+    claude = Path(home) / ".claude"
+    try:
+        ajustes = json.loads((claude / "settings.json").read_text(encoding="utf-8"))
+        con_esfuerzo = set(ajustes.get("modelSettings") or {})
+    except (OSError, ValueError, AttributeError):
+        con_esfuerzo = set()
+    corte = time.time() - dias * 86400
+    sin_esfuerzo, desconocidos = set(), set()
+    for f in (claude / "projects").rglob("*.jsonl"):
+        try:
+            if f.stat().st_mtime < corte:
+                continue
+            with open(f, encoding="utf-8", errors="replace") as lineas:
+                for linea in lineas:
+                    if '"model":"claude-' not in linea:
+                        continue
+                    d = json.loads(linea)
+                    if d.get("type") != "assistant":
+                        continue
+                    modelo = re.sub(r"\[1m\]|-\d{8}$", "", d["message"]["model"])
+                    if not modelo.startswith("claude-"):
+                        continue
+                    if modelo.split("-")[1] not in FAMILIAS:
+                        desconocidos.add(modelo)
+                    elif "subagents" not in f.parts and modelo not in con_esfuerzo:
+                        sin_esfuerzo.add(modelo)
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+    return {"sin esfuerzo en settings.json": sorted(sin_esfuerzo),
+            "de familia que el guardián no conoce": sorted(desconocidos)}
+
+
 def _leer(ruta):
     try:
         return Path(ruta).read_text(encoding="utf-8")[:4000]
@@ -89,6 +129,7 @@ def datos(repo, home, ejecutar):
         "Skills instaladas": str(len(list(skills.iterdir()))) if skills.is_dir() else "no hay",
         "Subagentes de %d días (proyecto, modelo, esfuerzo)" % DIAS:
             json.dumps(subagentes(home, DIAS), ensure_ascii=False),
+        "Modelos por configurar": json.dumps(modelos(home, DIAS), ensure_ascii=False),
     }
 
 
