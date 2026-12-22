@@ -5,6 +5,7 @@ repo no tiene versiones numeradas: cada entrada es un cambio fechado.
 
 ## Sin publicar
 
+- Regla nueva `comandos-legibles.md`: los agentes escriben los scripts en archivos y usan comandos cortos, para que Claude Code no pida confirmación porque no puede leer el comando.
 - «Al día» actualiza impeccable con su propio instalador (skill, agentes y motor), sin tocar hooks. Una skill que falla al actualizarse ya no cuenta como al día aunque el comando salga con 0.
 - Esfuerzo `medium` para `claude-opus-5-6` y `claude-sonnet-5-6`. La auditoría avisa de los modelos usados sin esfuerzo configurado y de familias que el guardián no conoce.
 - `herramientas/auditoria.py`: informe de lo que falta en el entorno y el repo. Opcional; `--programar` la corre los días 1 y 15 en Mac.
