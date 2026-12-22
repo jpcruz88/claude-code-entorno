@@ -32,6 +32,13 @@ class Documentacion(unittest.TestCase):
         hooks = [p for p in (RAIZ / "claude" / "hooks").glob("*.py") if not p.name.startswith("._")]
         self.assertIn("| **Hooks** (%d) |" % len(hooks), (RAIZ / "README.md").read_text(encoding="utf-8"))
 
+    def test_la_version_del_repo_es_la_primera_del_changelog(self):
+        version = (RAIZ / "VERSION").read_text(encoding="utf-8").strip()
+        self.assertRegex(version, r"^\d+\.\d+\.\d+$")
+        cambios = (RAIZ / "CHANGELOG.md").read_text(encoding="utf-8")
+        primera = re.search(r"^## (.+)$", cambios, flags=re.M).group(1)
+        self.assertRegex(primera, "^%s — \\d{4}-\\d{2}-\\d{2}$" % re.escape(version))
+
 
 if __name__ == "__main__":
     unittest.main()
