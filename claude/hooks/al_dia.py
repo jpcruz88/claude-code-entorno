@@ -405,6 +405,19 @@ def _foto_rea(home, ejecutar, buscar_):
     return r
 
 
+def _foto_impeccable(home):
+    """Impeccable trae su propio actualizador (skill, agentes y motor); solo si ya está."""
+    for carpeta_ in (".agents", ".claude"):
+        try:
+            version = (Path(home) / carpeta_ / "skills" / "impeccable" / "scripts"
+                       / "VERSION").read_text(encoding="utf-8").strip()
+        except (OSError, ValueError):
+            continue
+        if version:
+            return {"programa:impeccable": _entrada("Impeccable", "programa", version[:20])}
+    return {}
+
+
 def _foto_neovim(home):
     try:
         contenido = (Path(home) / ".config" / "nvim" / "lazy-lock.json").read_bytes()
@@ -435,6 +448,7 @@ def foto(home, ejecutar, buscar=buscar):
         lambda: _foto_rea(home, ejecutar, buscar),
         lambda: _foto_programa("programa:claude", "Claude Code", "programa", "claude",
                                ejecutar, buscar, home, lambda t: _palabra(t, 0)),
+        lambda: _foto_impeccable(home),
         lambda: _foto_neovim(home),
     ]
     r = {}
@@ -521,6 +535,9 @@ def pasos(antes, cli_skills):
         ("programa:opencode", ["opencode", "upgrade"]),
         ("programa:rea", ["rea", "update"]),   # también refresca la skill que instaló
         ("programa:neovim-plugins", ["nvim", "--headless", "+Lazy! update", "+qa"]),
+        # Sin hooks: una actualización sin nadie delante no debe tocar settings.json.
+        ("programa:impeccable", ["npx", "-y", "impeccable@latest", "update", "--user", "--yes",
+                                 "--no-hooks"]),
         ("programa:claude", ["claude", "update"]),   # el último: puede reemplazar al binario
     ]
     for clave, cmd in finales:
@@ -724,7 +741,8 @@ def revisar(home, ahora, ejecutar, buscar=buscar, solo=None, cli_skills=None):
             codigo, salida = ejecutar([ruta, *cmd[1:]], timeout)
         except Exception as e:
             codigo, salida = 1, str(e)
-        if codigo == 0:
+        # El CLI de skills imprime «✗ Failed…» y sale con 0.
+        if codigo == 0 and not (clave.startswith("skill:") and "\u2717 Failed" in (salida or "")):
             continue
         nombre, tipo = _identidad_fallo(clave, antes)
         if clave == "MCP:codebase-memory" and any(

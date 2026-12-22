@@ -215,6 +215,20 @@ class PruebaFoto(unittest.TestCase):
         claves = list(pasos)
         self.assertLess(claves.index("programa:rea"), claves.index("programa:rea-skill"))
 
+    def test_impeccable_se_actualiza_con_su_propio_instalador(self):
+        """`skills update` no toca sus agentes ni su motor, y la skill pide este comando."""
+        scripts = self.home / ".agents" / "skills" / "impeccable" / "scripts"
+        scripts.mkdir(parents=True)
+        (scripts / "VERSION").write_text("0.1.55\n")
+        self.assertEqual(self.foto()["programa:impeccable"]["version"], "0.1.55")
+        pasos = {x[0]: x[1] for x in cargar().pasos(self.foto(), "skills@1")}
+        self.assertEqual(pasos["programa:impeccable"],
+                         ["npx", "-y", "impeccable@latest", "update", "--user", "--yes",
+                          "--no-hooks"])
+
+    def test_sin_impeccable_no_se_instala(self):
+        self.assertNotIn("programa:impeccable", self.foto())
+
     def test_rea_sin_skill_no_la_instala(self):
         self.salidas[("rea", "--version")] = (0, "7.0.0\n")
         self.assertNotIn("programa:rea-skill",
@@ -664,6 +678,15 @@ class PruebaRevision(unittest.TestCase):
         self.assertIn("skill:brand-identity", ultima["repetir"])
         # la revisión siguió: caveman sí se actualizó
         self.assertEqual(len(self.por_nombre(r["cambios"], "caveman")), 1)
+
+    def test_skill_que_no_se_actualiza_y_sale_con_0_es_fallo(self):
+        """El CLI de skills imprime el fallo y termina bien: sin esto contaba como al día."""
+        self.respuestas[("npx", "-y", self.SK, "update", "brand-identity", "-g", "-y")] = (
+            0, "Updating brand-identity\u2026\n  \x1b[38;5;102m\u2717 Failed to check skills from x/y\x1b[0m\n")
+        r = self.revisar()
+        self.assertEqual([f["nombre"] for f in r["fallos"]], ["brand-identity"])
+        ultima = json.loads((self.home / ".claude" / "al-dia" / "ultima-revision.json").read_text())
+        self.assertIn("skill:brand-identity", ultima["repetir"])
 
     def test_error_largo_se_acorta_a_120(self):
         self.respuestas[("npx", "-y", self.SK, "update", "brand-identity", "-g", "-y")] = (
