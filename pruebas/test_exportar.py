@@ -17,7 +17,7 @@ SETTINGS = {
     "permissions": {"allow": ["mcp__algo"]},
     "extraKnownMarketplaces": {"x": {"source": {"source": "github", "repo": "a/b"}}},
     "statusLine": {"type": "command", "command": "~/.claude/statusline.sh"},
-    "enabledPlugins": {"superpowers@claude-plugins-official": True, "otro@claude-plugins-official": True},
+    "enabledPlugins": {"superpowers@superpowers-marketplace": True, "otro@claude-plugins-official": True},
     "hooks": {
         "PreToolUse": [{"matcher": "Bash", "hooks": [
             {"type": "command", "command": "~/.claude/hooks/guardias.py", "timeout": 15}]}],
@@ -93,7 +93,7 @@ class Exportar(unittest.TestCase):
         self.assertEqual(list(base), ["model", "statusLine", "hooks", "enabledPlugins", "theme"])
         # /model guarda el modelo de esta Mac sin que se note: el repo publica siempre el fijo.
         self.assertEqual(base["model"], "sonnet")
-        self.assertEqual(base["enabledPlugins"], {"superpowers@claude-plugins-official": True})
+        self.assertEqual(base["enabledPlugins"], {"superpowers@superpowers-marketplace": True})
         self.assertNotIn("herramienta-privada", json.dumps(base))
         self.assertEqual(base["hooks"]["PreToolUse"][0]["matcher"],
                          "Agent|Task|Workflow|Bash|PowerShell|Write|Edit|NotebookEdit")

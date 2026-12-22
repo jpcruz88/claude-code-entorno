@@ -5,6 +5,7 @@ repo no tiene versiones numeradas: cada entrada es un cambio fechado.
 
 ## Sin publicar
 
+- Superpowers sale del marketplace de su autor (`obra/superpowers-marketplace`): el directorio oficial lo tenía fijado en 7.0.2. El instalador quita la copia vieja. Regla nueva `skills-al-dia.md`: todo lo que se instale debe poder actualizarse solo.
 - Seguridad: la memoria maestra reconoce los tokens `glpat-` de GitLab y rechaza las URL con parámetros; el respaldo con Haiku no lanza un `claude` que esté en la carpeta del proyecto.
 - Jev: deja de preguntar por el esfuerzo (de 409 decisiones medidas, 7 cambiaron algo). Respaldo opcional con Haiku cuando no hay Jev: `"respaldo": "haiku"` en `~/.claude/jev/config.json`. Usa `claude -p` con tu sesión de Claude, sin otra clave, y solo puede bajar el modelo.
 - tablero 1.12.2: la caja JEV refleja esos dos cambios. Ver `mods/tablero/CHANGELOG.md`.

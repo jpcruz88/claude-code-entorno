@@ -38,6 +38,8 @@ ES_WINDOWS = os.name == "nt"
 ES_MAC = sys.platform == "darwin"
 ETIQUETA_VIGIA = "dev.claude-code-entorno.herdr-avisos"
 MARKETPLACES_CONOCIDOS = {"claude-plugins-official": "anthropics/claude-plugins-official"}
+# Plugin que cambió de marketplace: {viejo: nuevo}. El viejo se quita cuando el nuevo ya está.
+PLUGINS_SUSTITUIDOS = {"superpowers@claude-plugins-official": "superpowers@superpowers-marketplace"}
 # Este repo es su propio marketplace de mods (.claude-plugin/marketplace.json).
 # Mods que ya no existen porque otro los absorbió: se desinstalan al actualizar (tablero 1.3.0 absorbió los tres
 # primeros; barra-plan sustituyó antes a plan-progress).
@@ -278,6 +280,9 @@ class Instalador:
                     self.info("ya instalado: %s" % pid)
                 else:
                     self.info("[simular] haría: claude plugin install %s --scope user" % pid)
+            for viejo in PLUGINS_SUSTITUIDOS:
+                if viejo in instalados:
+                    self.info("[simular] haría: claude plugin uninstall %s --scope user" % viejo)
             return
         claude = self.claude()
         if not claude:
@@ -312,8 +317,16 @@ class Instalador:
             codigo, salida = self.correr([claude, "plugin", "install", pid, "--scope", "user"])
             if codigo == 0:
                 self.info("instalado: %s" % pid)
+                instalados.add(pid)
             else:
                 self.fallo("plugin %s: %s" % (pid, resumen_error(salida)))
+        for viejo, nuevo in PLUGINS_SUSTITUIDOS.items():
+            if viejo not in instalados or nuevo not in instalados:
+                continue
+            self.info("$ claude plugin uninstall %s --scope user" % viejo)
+            codigo, salida = self.correr([claude, "plugin", "uninstall", viejo, "--scope", "user"])
+            if codigo != 0:
+                self.fallo("retirar %s: %s" % (viejo, resumen_error(salida)))
 
     # ------------------------------------------------------------ 3b. mods
     def nombres_mods(self):

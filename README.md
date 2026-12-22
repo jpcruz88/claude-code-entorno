@@ -92,7 +92,7 @@ Si vas a **contribuir**, activa una vez por clon los hooks de privacidad:
 | **Línea de estado** | `claude/statusline.sh` | Modelo, carpeta, rama, contexto, costo, cupos de uso y hora. Mac, Linux y Git Bash. |
 | **Skills** (49) | `skills/lista.json` | De repositorios públicos de terceros. Opcionales: `--sin-skills`. |
 | **MCP** | `mcp/` | `context7` (documentación al día) y `codebase-memory-mcp` (mapa del código). |
-| **Plugin** | `plugins.txt` | `superpowers`. |
+| **Plugin** | `plugins.txt` | `superpowers`, del marketplace de su autor para recibir cada versión. |
 
 ### Mods (8)
 
