@@ -26,7 +26,8 @@ INSTALAR_PS1 = RAIZ / "instalar.ps1"
 # Sin OpenCode: su init de shell también agrega una línea al rc (se prueba en test_opencode.py).
 # Sin config de OpenCode: evita un git clone real (se prueba en test_opencode_config.py).
 OPCIONES = ["--sin-skills", "--sin-codebase-memory", "--sin-herdr", "--sin-stats",
-            "--sin-terminal", "--sin-opencode", "--sin-opencode-config"]
+            "--sin-terminal", "--sin-opencode", "--sin-opencode-config",
+            "--sin-nvim"]  # Neovim se prueba en test_nvim.py; sin esto depende de si el equipo lo tiene
 
 # claude de mentira: anota cada llamada y contesta lo mínimo.
 CLAUDE_FALSO = """#!/bin/sh
