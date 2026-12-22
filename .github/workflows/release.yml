@@ -1,0 +1,29 @@
+name: Release
+
+# Publica la release de la versión escrita en VERSION, con su sección del CHANGELOG.
+on:
+  push:
+    branches: [main]
+    paths: [VERSION]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Publicar si todavía no existe
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(tr -d '[:space:]' < VERSION)
+          if gh release view "v$version" >/dev/null 2>&1; then
+            echo "v$version ya está publicada"
+            exit 0
+          fi
+          awk -v v="$version" '/^## /{dentro = ($2 == v); next} dentro' CHANGELOG.md > notas.md
+          gh release create "v$version" --target "$GITHUB_SHA" --title "v$version" --notes-file notas.md

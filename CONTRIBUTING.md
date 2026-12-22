@@ -30,9 +30,12 @@ otros la reusen: los cambios se revisan para que no entre nada privado.
 3. **Revisa privacidad y secretos:** `./exportar.sh` (sin `--aplicar` no escribe
    nada). Si todo está en orden, los hooks y el CI hacen lo mismo en cada commit,
    push y pull request.
-4. **Commit:** convenciones de `claude/rules/git.md` (Conventional Commits en español,
+4. **Versión:** sube el número en `VERSION` (parche para arreglos, menor para algo
+   nuevo, mayor si obliga a quien lo usa a hacer algo) y anota el cambio arriba de
+   `CHANGELOG.md` con `## x.y.z — AAAA-MM-DD`. Si cambias un mod, sube también la suya.
+5. **Commit:** convenciones de `claude/rules/git.md` (Conventional Commits en español,
    con la línea `Co-Authored-By` si lo escribe Claude Code).
-5. **Pull request:** describe qué cambia y cómo lo probaste. El CI debe quedar en
+6. **Pull request:** describe qué cambia y cómo lo probaste. El CI debe quedar en
    verde (Linux y Windows).
 
 ## Qué no se acepta

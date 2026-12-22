@@ -1,10 +1,14 @@
 # Cambios
 
-El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). El
-repo no tiene versiones numeradas: cada entrada es un cambio fechado.
+El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las
+versiones, [SemVer](https://semver.org/lang/es/). La versión actual está en `VERSION`;
+cada una se publica sola en [Releases](https://github.com/jpcruz88/claude-code-entorno/releases).
+Las entradas anteriores a la 1.0.0 van por fecha. Los mods tienen su propia versión y su
+propio changelog en `mods/<nombre>/`.
 
-## Sin publicar
+## 1.0.0 — 2026-12-22
 
+- El repo pasa a tener versiones: archivo `VERSION`, release automática al llegar a `main` y revisión en el CI de que cada cambio suba la versión.
 - Skills `grilling`, `domain-modeling` y `codebase-design`: `grill-me` e `improve-codebase-architecture` las llaman y fallaban con «Unknown skill».
 - Regla nueva `comandos-legibles.md`: los agentes escriben los scripts en archivos y usan comandos cortos, para que Claude Code no pida confirmación porque no puede leer el comando.
 - «Al día» actualiza impeccable con su propio instalador (skill, agentes y motor), sin tocar hooks. Una skill que falla al actualizarse ya no cuenta como al día aunque el comando salga con 0.

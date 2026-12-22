@@ -308,6 +308,8 @@ Esto no es para instalar, sino para quien mantiene el repo:
   solo con `HOME` en una carpeta temporal, nunca contra la configuración real.
 - `instalar.ps1` debe conservar el BOM (UTF-8) y los finales de línea CRLF: sin
   BOM, PowerShell 5.1 rompe las tildes. Lo comprueba `pruebas/test_instalar.py`.
+- Cada cambio sube `VERSION` y agrega su sección arriba de `CHANGELOG.md`
+  (`## x.y.z — AAAA-MM-DD`); el CI rechaza un pull request que no suba la versión.
 - Los mensajes de commit terminan solo con la línea `Co-Authored-By`, sin la
   línea `Claude-Session`.
 - **Archivos `._*` de macOS.** Son metadatos (AppleDouble) que aparecen al copiar

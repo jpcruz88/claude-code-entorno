@@ -7,6 +7,7 @@
 Reglas · hooks · mods · línea de estado · skills · servidores MCP · terminal · memoria
 
 [![CI](https://github.com/jpcruz88/claude-code-entorno/actions/workflows/ci.yml/badge.svg)](https://github.com/jpcruz88/claude-code-entorno/actions/workflows/ci.yml)
+[![Versión](https://img.shields.io/github/v/release/jpcruz88/claude-code-entorno?label=versi%C3%B3n)](CHANGELOG.md)
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-blue.svg)](LICENSE)
 ![Plataformas](https://img.shields.io/badge/plataformas-macOS%20%C2%B7%20Linux%20%C2%B7%20Windows-lightgrey)
 ![Pruebas](https://img.shields.io/badge/pruebas-944%20del%20repo%20%2B%20%E2%89%88776%20de%20mods-brightgreen)
