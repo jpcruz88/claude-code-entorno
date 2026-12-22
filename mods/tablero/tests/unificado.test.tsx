@@ -31,21 +31,21 @@ const motor = (on: On, o: Opciones = {}) => {
   on('ui.open', () => ({ value: (o.colocado ?? true) ? { isPlaced: true as const } : { isPlaced: false as const, reason: 'estrecho' } }) as never)
   on('tool.register', () => ({ value: { tool: TOOL } }))
   on('command.register', () => ({ value: { command: 'tablero' } }))
-  on('session.cwd', () => ({ value: '/x/claude-code-entorno' }))
-  on('session.root', () => ({ value: '/x/claude-code-entorno' }))
+  on('session.cwd', () => ({ value: '/x/exoesqueleto' }))
+  on('session.root', () => ({ value: '/x/exoesqueleto' }))
   on('session.id', () => ({ value: 'abc' }))
   on('session.measure', (_$, e) => ({ changed: e.changed }))
   on('env.get', (_$, e) => ({ value: entorno[e.name] }))
   on('fs.stat', (_$, e) => {
     const ruta = String(e.path).replace(/\\/g, '/').replace(/^[A-Za-z]:/, '')
-    if (o.claudeMdSoloImporta && (ruta === '/x/claude-code-entorno/CLAUDE.md' || ruta === '/x/claude-code-entorno/AGENTS.md')) {
+    if (o.claudeMdSoloImporta && (ruta === '/x/exoesqueleto/CLAUDE.md' || ruta === '/x/exoesqueleto/AGENTS.md')) {
       return { value: { kind: 'file', size: 10, mtimeMs: 0, isLink: false } } as never
     }
     throw new Error('ENOENT')
   })
   on('fs.read', (_$, e) => {
     if (o.conversaciones && String(e.path).replace(/\\/g, '/').replace(/^[A-Za-z]:/, '') === '/casa/.claude/tablero/conversaciones/otra.json') return { value: JSON.stringify(o.conversaciones.lista) }
-    if (o.claudeMdSoloImporta && String(e.path).replace(/\\/g, '/').replace(/^[A-Za-z]:/, '') === '/x/claude-code-entorno/CLAUDE.md') return { value: '@AGENTS.md\n' }
+    if (o.claudeMdSoloImporta && String(e.path).replace(/\\/g, '/').replace(/^[A-Za-z]:/, '') === '/x/exoesqueleto/CLAUDE.md') return { value: '@AGENTS.md\n' }
     if (String(e.path).replace(/\\/g, '/').replace(/^[A-Za-z]:/, '').endsWith('/.claude/tablero/sesiones/otra.json')) {
       return {
         value: JSON.stringify({ id: 'otra', nombre: 'Mazda', carpeta: 'mazda', estado: 'espera', desde: reloj.now() - 120_000, costo: 2, base: 0, dia: '2026-11-24', actualizado: o.otraCerrada ? reloj.now() - 24 * 60_000 : reloj.now() }),
@@ -93,7 +93,7 @@ const motor = (on: On, o: Opciones = {}) => {
 }
 
 const preparar = async ($: any, reloj: { advance: (ms: number) => Promise<void> }) => {
-  await $.session.start({ cwd: '/x/claude-code-entorno', surface: 'terminal', isInteractive: true })
+  await $.session.start({ cwd: '/x/exoesqueleto', surface: 'terminal', isInteractive: true })
   await $.session.measure({
     context: { window: 1_000_000, tokens: 85_000, percent: 8 },
     rateLimits: [
@@ -130,7 +130,7 @@ test('Sesión: etiquetas con mayúscula y sin datos repetidos', async ($, on) =>
   }
   expect(faltan).toEqual([])
   expect(await ui.find({ text: /^Cache +● Caliente +Caduca en 3:12/ })).toBeDefined()
-  expect(await ui.find({ text: /^Proyecto +claude-code-entorno · «Nuevo mod de prueba»/ })).toBeDefined()
+  expect(await ui.find({ text: /^Proyecto +exoesqueleto · «Nuevo mod de prueba»/ })).toBeDefined()
   expect(await ui.find({ text: /^Git +3 archivos \+24 −7 .*↑1 sin subir .*PR #41.*✓ CI pasa/ })).toBeDefined()
   const todo = (await textos(ui)).join('\n')
   expect(todo).not.toContain('bypassPermissions')

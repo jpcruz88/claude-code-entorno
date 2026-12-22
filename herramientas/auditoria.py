@@ -21,7 +21,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "claude" / "hooks"))
 from jev_limites import MODELOS as FAMILIAS  # noqa: E402
-ETIQUETA = "dev.claude-code-entorno.auditoria"
+ETIQUETA = "dev.exoesqueleto.auditoria"
 DIAS = 14
 PEDIDO = """Eres el auditor de un entorno de Claude Code y de su repositorio. Con los datos de
 abajo, escribe en español un informe corto en markdown: qué falta, qué está roto o a medias y

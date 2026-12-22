@@ -74,7 +74,7 @@ def nombre_actual(repo):
     """dueño/repo al que redirige GitHub si el repo cambió de nombre, o None."""
     abrir = urllib.request.build_opener(_SinRedireccion).open
     pedido = urllib.request.Request("https://github.com/%s" % repo, method="HEAD",
-                                    headers={"User-Agent": "claude-code-entorno"})
+                                    headers={"User-Agent": "exoesqueleto"})
     try:
         abrir(pedido, timeout=30)
         return None

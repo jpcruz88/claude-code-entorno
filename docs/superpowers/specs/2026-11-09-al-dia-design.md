@@ -10,7 +10,7 @@ El usuario nunca sabe si sus skills, plugins y servidores MCP están al día, y 
 
 1. Una vez al día, al empezar la primera sesión de Claude Code, se actualiza en segundo plano todo lo de terceros que instala el entorno:
    - **Skills**: todas las del lock global `~/.agents/.skill-lock.json`, no solo las de `skills/lista.json`. El usuario quiere todo al día, también lo que instaló a mano. (Decisión de Claude.)
-   - **Plugins**: todos los que muestra `claude plugin list`, salvo los del marketplace `claude-code-entorno` (los mods de este repo). Hoy son `superpowers@claude-plugins-official` y `savvy-progress@claude-kit`. Antes se refrescan sus marketplaces. (Decisión de Claude.)
+   - **Plugins**: todos los que muestra `claude plugin list`, salvo los del marketplace `exoesqueleto` (los mods de este repo). Hoy son `superpowers@claude-plugins-official` y `savvy-progress@claude-kit`. Antes se refrescan sus marketplaces. (Decisión de Claude.)
    - **`codebase-memory-mcp`**, el binario local (`codebase-memory-mcp update -y`).
    - **herdr** y sus plugins: `herdr update` y `herdr plugin update` (hoy `permgps/herdr-telegram-agents`).
    - **opencode**: `opencode upgrade`.

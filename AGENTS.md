@@ -6,7 +6,7 @@ repo, ve a [Si vas a modificar el repo](#si-vas-a-modificar-el-repo).
 
 ## Qué es y cuál es tu tarea
 
-`claude-code-entorno` es la configuración de Claude Code del usuario: reglas, hooks,
+`exoesqueleto` es la configuración de Claude Code del usuario: reglas, hooks,
 línea de estado, plugin `superpowers`, skills de terceros y los MCP `context7` y
 `codebase-memory-mcp`. Trae ocho mods propios (`mods/`, entre ellos el tablero, un
 panel junto al chat), **Jev** (elige el modelo de los subagentes) con un tope de
@@ -125,7 +125,7 @@ winget --version; git --version; claude --version
 ### 2. Bajar o actualizar el repo
 
 ```powershell
-$repo = Join-Path $env:USERPROFILE 'claude-code-entorno'; if (Test-Path (Join-Path $repo '.git')) { git -C $repo pull --ff-only } else { git clone https://github.com/jpcruz88/claude-code-entorno.git $repo }
+$repo = Join-Path $env:USERPROFILE 'exoesqueleto'; if (Test-Path (Join-Path $repo '.git')) { git -C $repo pull --ff-only } else { git clone https://github.com/jpcruz88/exoesqueleto.git $repo }
 ```
 
 Si la carpeta existe pero no es un repo de git, o `git pull` falla, enséñale el
@@ -134,7 +134,7 @@ error al usuario y para.
 ### 3. Simular y enseñar el plan
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\claude-code-entorno\instalar.ps1" -Simular -NoInteractivo
+powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\exoesqueleto\instalar.ps1" -Simular -NoInteractivo
 ```
 
 Resume al usuario: qué programas instalaría con winget, si hay políticas de la
@@ -148,7 +148,7 @@ y de que tarda unos 10 minutos. Espera su confirmación.
 Con sus respuestas, quitando `-SinSkills` o `-SinCodebaseMemory` si dijo que sí:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\claude-code-entorno\instalar.ps1" -NoInteractivo -SinSkills -SinCodebaseMemory
+powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\exoesqueleto\instalar.ps1" -NoInteractivo -SinSkills -SinCodebaseMemory
 ```
 
 - Tarda unos 10 minutos (más con skills). Córrelo en segundo plano o con el
@@ -182,14 +182,14 @@ Empieza refrescando el PATH y comprueba, uno por uno:
    no bloquea y hay que decírselo al usuario. Si no existe `py`, usa `python`.
 
    ```powershell
-   Get-Content "$env:USERPROFILE\claude-code-entorno\pruebas\datos\hook-taskkill.json" -Raw | py -3 "$env:USERPROFILE\.claude\hooks\guardias.py"
+   Get-Content "$env:USERPROFILE\exoesqueleto\pruebas\datos\hook-taskkill.json" -Raw | py -3 "$env:USERPROFILE\.claude\hooks\guardias.py"
    ```
 
 5. **Pruebas del repo:** deben terminar en `OK` (las que no aplican a Windows
    salen como `skipped`).
 
    ```powershell
-   Set-Location "$env:USERPROFILE\claude-code-entorno"; py -3 -m unittest discover -s pruebas
+   Set-Location "$env:USERPROFILE\exoesqueleto"; py -3 -m unittest discover -s pruebas
    ```
 
 ### 6. Cierre
@@ -234,28 +234,28 @@ Los mismos pasos, con `instalar.sh`:
 2. **Bajar o actualizar el repo:**
 
    ```bash
-   if [ -d ~/claude-code-entorno/.git ]; then git -C ~/claude-code-entorno pull --ff-only; else git clone https://github.com/jpcruz88/claude-code-entorno.git ~/claude-code-entorno; fi
+   if [ -d ~/exoesqueleto/.git ]; then git -C ~/exoesqueleto pull --ff-only; else git clone https://github.com/jpcruz88/exoesqueleto.git ~/exoesqueleto; fi
    ```
 
 3. **Simular, enseñar el plan y preguntar** (reglas 1 y 2):
 
    ```bash
-   bash ~/claude-code-entorno/instalar.sh --simular --no-interactivo
+   bash ~/exoesqueleto/instalar.sh --simular --no-interactivo
    ```
 
 4. **Instalar**, quitando `--sin-skills` o `--sin-codebase-memory` si el usuario
    dijo que sí (en segundo plano o con tiempo de espera largo; repetirlo es seguro):
 
    ```bash
-   bash ~/claude-code-entorno/instalar.sh --no-interactivo --sin-skills --sin-codebase-memory
+   bash ~/exoesqueleto/instalar.sh --no-interactivo --sin-skills --sin-codebase-memory
    ```
 
 5. **Verificar:** `claude plugin list` y `claude mcp list` como en Windows, y:
 
    ```bash
    grep -E '"statusLine"|guardias.py' ~/.claude/settings.json
-   python3 ~/.claude/hooks/guardias.py < ~/claude-code-entorno/pruebas/datos/hook-taskkill.json
-   cd ~/claude-code-entorno && python3 -m unittest discover -s pruebas
+   python3 ~/.claude/hooks/guardias.py < ~/exoesqueleto/pruebas/datos/hook-taskkill.json
+   cd ~/exoesqueleto && python3 -m unittest discover -s pruebas
    ```
 
    Con `--sin-statusline` no sale la línea `statusLine`: es lo esperado.

@@ -1,7 +1,7 @@
-## Cambios a mods de claude-code-entorno: pasos completos
+## Cambios a mods de exoesqueleto: pasos completos
 
-Los mods (`mods/<nombre>/` en `~/claude-code-entorno`) se cargan desde la caché de
-plugins, indexada por versión (`~/.claude/plugins/cache/claude-code-entorno/<mod>/<versión>`).
+Los mods (`mods/<nombre>/` en `~/exoesqueleto`) se cargan desde la caché de
+plugins, indexada por versión (`~/.claude/plugins/cache/exoesqueleto/<mod>/<versión>`).
 Si no subes la versión, `claude plugin update` no copia nada y Claude sigue usando
 la copia vieja. Por eso «no se ve el cambio» casi siempre es esto.
 
@@ -9,7 +9,7 @@ Cada vez que cambies un mod, haz estos pasos en orden, sin esperar a que te los 
 
 1. **Prueba primero** (TDD, ver `tdd.md`): una prueba que falle por la razón esperada,
    luego el código mínimo.
-2. **Corre la suite del mod:** `claude plugin test mods/<nombre>` (desde `~/claude-code-entorno`).
+2. **Corre la suite del mod:** `claude plugin test mods/<nombre>` (desde `~/exoesqueleto`).
    Debe quedar todo en verde; muestra la salida real.
 3. **Sube la versión** en `mods/<nombre>/.claude-plugin/plugin.json` (patch o minor,
    nunca la misma que ya está instalada).
@@ -17,8 +17,8 @@ Cada vez que cambies un mod, haz estos pasos en orden, sin esperar a que te los 
    de «Unreleased» pasan a la versión nueva.
 5. **Commit y push** (ver `git.md`): mensaje Conventional Commits en español y la línea
    `Co-Authored-By`. Nunca `--no-verify`.
-6. **Actualiza el plugin:** `claude plugin update <nombre>@claude-code-entorno`.
-7. **Verifica la caché:** `diff -rq` entre `~/.claude/plugins/cache/claude-code-entorno/<nombre>/<versión>`
+6. **Actualiza el plugin:** `claude plugin update <nombre>@exoesqueleto`.
+7. **Verifica la caché:** `diff -rq` entre `~/.claude/plugins/cache/exoesqueleto/<nombre>/<versión>`
    y `mods/<nombre>` debe salir sin diferencias (solo `.gitignore` y `node_modules`
    se ignoran).
 8. **Dile al usuario que reinicie Claude** una vez, y di qué debe mirar. No digas que

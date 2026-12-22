@@ -21,8 +21,8 @@ SCRIPT = RAIZ / "universal-control.sh"
 
 LOCAL = ".local"
 DESTINO = "ana@estudio" + LOCAL
-CONF = ".config/claude-code-entorno/universal-control.conf"
-ETIQUETA = "com.claude-code-entorno.universal-control"
+CONF = ".config/exoesqueleto/universal-control.conf"
+ETIQUETA = "com.exoesqueleto.universal-control"
 PLIST = "Library/LaunchAgents/%s.plist" % ETIQUETA
 
 DSID = "1234567890"
@@ -192,7 +192,7 @@ class UniversalControlSh(unittest.TestCase):
         return len(archivo.read_text(encoding="utf-8").splitlines()) if archivo.exists() else 0
 
     def reporte(self):
-        ruta = self.home / "Library" / "Logs" / "claude-code-entorno" / "universal-control.log"
+        ruta = self.home / "Library" / "Logs" / "exoesqueleto" / "universal-control.log"
         return ruta.read_text(encoding="utf-8") if ruta.exists() else ""
 
     def romper(self, programa):
@@ -964,7 +964,7 @@ class UniversalControlSh(unittest.TestCase):
         reporte = self.reporte()
         self.assertEqual(reporte.count("Universal Control listo."), 1, reporte)
         self.assertEqual(len([l for l in reporte.splitlines() if l[:2] == "20"]), 1, reporte)
-        carpeta = self.home / "Library" / "Logs" / "claude-code-entorno"
+        carpeta = self.home / "Library" / "Logs" / "exoesqueleto"
         self.assertEqual([p.name for p in carpeta.iterdir()], ["universal-control.log"])
 
     def test_al_iniciar_espera_a_que_se_unan(self):
@@ -1069,7 +1069,7 @@ class UniversalControlSh(unittest.TestCase):
         self.assertIs(p["RunAtLoad"], True)
         self.assertEqual(p["EnvironmentVariables"]["PATH"], "/usr/bin:/bin:/usr/sbin:/sbin")
         self.assertEqual(p["StandardErrorPath"], str(
-            self.home / "Library" / "Logs" / "claude-code-entorno"
+            self.home / "Library" / "Logs" / "exoesqueleto"
             / "universal-control.errores.log"))
         self.assertEqual(self.llamadas("launchctl"), [
             "bootout gui/501/" + ETIQUETA,
@@ -1080,7 +1080,7 @@ class UniversalControlSh(unittest.TestCase):
         self.assertFalse((self.home / "Library" / "LaunchAgents").exists())
         codigo, salida = self.correr("--instalar")
         self.assertEqual(codigo, 0, salida)
-        self.assertTrue((self.home / "Library" / "Logs" / "claude-code-entorno").is_dir())
+        self.assertTrue((self.home / "Library" / "Logs" / "exoesqueleto").is_dir())
 
     def test_instalar_sin_configurar(self):
         codigo, salida = self.correr("--instalar")

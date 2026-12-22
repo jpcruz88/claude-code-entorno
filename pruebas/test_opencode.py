@@ -21,8 +21,8 @@ RAIZ = Path(__file__).resolve().parent.parent
 INSTALAR_COMUN = RAIZ / "herramientas" / "instalar_comun.py"
 INIT = RAIZ / "opencode" / "opencode.sh"
 SCRIPT = RAIZ / "opencode" / "opencode-go-modelos"
-LINEA = ('[ -f "$HOME/.config/claude-code-entorno/opencode.sh" ] && '
-         '. "$HOME/.config/claude-code-entorno/opencode.sh"')
+LINEA = ('[ -f "$HOME/.config/exoesqueleto/opencode.sh" ] && '
+         '. "$HOME/.config/exoesqueleto/opencode.sh"')
 
 CLAUDE_FALSO = """#!/bin/sh
 case "$*" in
@@ -66,7 +66,7 @@ class PasoOpenCode(unittest.TestCase):
 
     @property
     def init(self):
-        return self.home / ".config" / "claude-code-entorno" / "opencode.sh"
+        return self.home / ".config" / "exoesqueleto" / "opencode.sh"
 
     @property
     def script(self):
@@ -198,8 +198,8 @@ class ArchivoOpenCode(unittest.TestCase):
 
 
 INIT_PS1 = RAIZ / "opencode" / "opencode.ps1"
-LINEA_PS1 = ('if (Test-Path "$HOME\\.config\\claude-code-entorno\\opencode.ps1") '
-             '{ . "$HOME\\.config\\claude-code-entorno\\opencode.ps1" }')
+LINEA_PS1 = ('if (Test-Path "$HOME\\.config\\exoesqueleto\\opencode.ps1") '
+             '{ . "$HOME\\.config\\exoesqueleto\\opencode.ps1" }')
 
 
 class PasoOpenCodeWindows(unittest.TestCase):
@@ -239,7 +239,7 @@ class PasoOpenCodeWindows(unittest.TestCase):
 
     @property
     def init(self):
-        return self.home / ".config" / "claude-code-entorno" / "opencode.ps1"
+        return self.home / ".config" / "exoesqueleto" / "opencode.ps1"
 
     def test_copia_el_init_y_lo_carga_en_cada_perfil(self):
         self.perfiles[0].parent.mkdir(parents=True)

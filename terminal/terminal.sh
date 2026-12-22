@@ -1,4 +1,4 @@
-# Herramientas de terminal de claude-code-entorno: eza, bat, zoxide, fzf y atuin.
+# Herramientas de terminal de exoesqueleto: eza, bat, zoxide, fzf y atuin.
 # Lo carga ~/.zshrc (o ~/.bashrc) con una línea que agrega el instalador.
 # Cada parte se salta si falta su programa, así nunca rompe la terminal.
 #

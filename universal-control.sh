@@ -33,7 +33,7 @@
 #       Guarda cuál es la otra Mac. Antes entra a ella por ssh (sin contraseña, sin
 #       preguntar nada) para leer su nombre; si no puede, no guarda nada, sale con 1,
 #       muestra el error de ssh y explica qué revisar y cómo dejar la llave. La
-#       configuración queda en ~/.config/claude-code-entorno/universal-control.conf
+#       configuración queda en ~/.config/exoesqueleto/universal-control.conf
 #       (DESTINO y NOMBRE).
 #
 #   ./universal-control.sh --al-iniciar
@@ -41,16 +41,16 @@
 #       segundos (15 por omisión) hasta que esté listo o pasen UC_ESPERA segundos (300 por
 #       omisión), para dar tiempo a que las dos Mac se unan. No imprime nada. Al terminar
 #       guarda el reporte del último intento, con la fecha y hora en la primera línea, en
-#       ~/Library/Logs/claude-code-entorno/universal-control.log (cada vez lo reemplaza).
+#       ~/Library/Logs/exoesqueleto/universal-control.log (cada vez lo reemplaza).
 #       Si quedó listo no avisa y sale con 0; si no, manda una sola notificación con la
 #       causa y sale con 1. Sin configuración avisa «Falta configurar Universal Control»
 #       y sale con 2, sin esperar.
 #
 #   ./universal-control.sh --instalar
 #       Crea la tarea de inicio de sesión de macOS (launchd) que corre --al-iniciar cada vez
-#       que entras: escribe ~/Library/LaunchAgents/com.claude-code-entorno.universal-control.plist
+#       que entras: escribe ~/Library/LaunchAgents/com.exoesqueleto.universal-control.plist
 #       y la carga con launchctl. Los errores de la tarea van a
-#       ~/Library/Logs/claude-code-entorno/universal-control.errores.log. Repetirlo da el
+#       ~/Library/Logs/exoesqueleto/universal-control.errores.log. Repetirlo da el
 #       mismo resultado. Sin configuración dice cómo configurar y sale con 2.
 #
 #   ./universal-control.sh --quitar
@@ -70,9 +70,9 @@
 # Si un comando falta o falla, la clave sale como ? o vacía; nunca se aborta.
 set -uo pipefail
 
-CONF="$HOME/.config/claude-code-entorno/universal-control.conf"
-REPORTE="$HOME/Library/Logs/claude-code-entorno/universal-control.log"
-ETIQUETA="com.claude-code-entorno.universal-control"
+CONF="$HOME/.config/exoesqueleto/universal-control.conf"
+REPORTE="$HOME/Library/Logs/exoesqueleto/universal-control.log"
+ETIQUETA="com.exoesqueleto.universal-control"
 PLIST="$HOME/Library/LaunchAgents/${ETIQUETA}.plist"
 ERRORES_LOG="${REPORTE%/*}/universal-control.errores.log"
 # Todo ssh va sin preguntar nada, sin esperar más de 5 segundos para conectar y sin quedarse

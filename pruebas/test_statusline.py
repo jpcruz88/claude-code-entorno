@@ -381,7 +381,7 @@ class LineaParaTablero(unittest.TestCase):
     def con_tablero(self, activo):
         ajustes = self.home / ".claude" / "settings.json"
         ajustes.parent.mkdir(parents=True, exist_ok=True)
-        planes = {"tablero@claude-code-entorno": True} if activo else {}
+        planes = {"tablero@exoesqueleto": True} if activo else {}
         ajustes.write_text(json.dumps({"enabledPlugins": planes}), encoding="utf-8")
 
     def test_escribe_linea_por_sesion(self):
@@ -545,7 +545,7 @@ class ProgramasLanzados(unittest.TestCase):
         if tablero:
             ajustes = self.home / ".claude" / "settings.json"
             ajustes.parent.mkdir(parents=True, exist_ok=True)
-            ajustes.write_text(json.dumps({"enabledPlugins": {"tablero@claude-code-entorno": True}}),
+            ajustes.write_text(json.dumps({"enabledPlugins": {"tablero@exoesqueleto": True}}),
                                encoding="utf-8")
         env = dict(os.environ, TZ="UTC", HOME=str(self.home), BASH_ENV=self.posix(self.antepone))
         r = subprocess.run([BASH, str(SCRIPT)], input=json.dumps(datos).encode("utf-8"),

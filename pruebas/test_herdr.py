@@ -64,7 +64,7 @@ esac
 """
 ES_MAC = sys.platform == "darwin"
 VIGIA = RAIZ / "herdr" / "avisos.py"
-ETIQUETA_VIGIA = "dev.claude-code-entorno.herdr-avisos"
+ETIQUETA_VIGIA = "dev.exoesqueleto.herdr-avisos"
 
 
 def config_esperada():

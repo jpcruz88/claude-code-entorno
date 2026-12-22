@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.12.3 (tablero)
+
+- El marketplace pasa a llamarse `exoesqueleto`, el nombre nuevo del entorno.
+
 ## 1.12.2 (tablero)
 
 - **Caja JEV:** la fila «Qué esfuerzo» solo sale si la sesión tiene decisiones de esfuerzo; el guardián ya no las pide.

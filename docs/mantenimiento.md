@@ -9,7 +9,7 @@
 En la **Mac principal**, cuando cambie algo de la configuración:
 
 ```bash
-cd claude-code-entorno
+cd exoesqueleto
 ./exportar.sh            # muestra qué cambiaría; no escribe nada en el repo
 ./exportar.sh --aplicar  # escribe los cambios y corre pruebas, privacidad y gitleaks
 git diff                 # revisar qué cambió
@@ -28,7 +28,7 @@ powershell -ExecutionPolicy Bypass -File .\instalar.ps1   # Windows
 ```
 
 (o pedirle a Claude Code: «Actualiza mi entorno de Claude Code siguiendo el
-AGENTS.md de ~/claude-code-entorno»).
+AGENTS.md de ~/exoesqueleto»).
 
 ### Qué hace `exportar.sh`
 
@@ -60,7 +60,7 @@ Con `--aplicar` hace todo lo siguiente sobre el repo real.
 
 La lista de términos privados (nombres de clientes, teléfono…) **no está en el
 repo**, porque sería publicarlos: vive en
-`../claude-code-entorno-privado/terminos-privados.txt`, junto al repo, o donde
+`../exoesqueleto-privado/terminos-privados.txt`, junto al repo, o donde
 diga la variable `ENTORNO_TERMINOS_PRIVADOS`. Un término por línea.
 Los hooks de git (`pre-commit` y `pre-push`) **no dejan hacer commit ni push sin
 ella**: una copia del repo sin la lista solo revisaba patrones genéricos y así se

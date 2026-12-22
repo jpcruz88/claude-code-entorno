@@ -8,8 +8,8 @@
 
 Reglas · hooks · mods · línea de estado · skills · servidores MCP · terminal · memoria
 
-[![CI](https://github.com/jpcruz88/claude-code-entorno/actions/workflows/ci.yml/badge.svg)](https://github.com/jpcruz88/claude-code-entorno/actions/workflows/ci.yml)
-[![Versión](https://img.shields.io/github/v/release/jpcruz88/claude-code-entorno?label=versi%C3%B3n)](CHANGELOG.md)
+[![CI](https://github.com/jpcruz88/exoesqueleto/actions/workflows/ci.yml/badge.svg)](https://github.com/jpcruz88/exoesqueleto/actions/workflows/ci.yml)
+[![Versión](https://img.shields.io/github/v/release/jpcruz88/exoesqueleto?label=versi%C3%B3n)](CHANGELOG.md)
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-blue.svg)](LICENSE)
 ![Plataformas](https://img.shields.io/badge/plataformas-macOS%20%C2%B7%20Linux%20%C2%B7%20Windows-lightgrey)
 ![Pruebas](https://img.shields.io/badge/pruebas-944%20del%20repo%20%2B%20%E2%89%88776%20de%20mods-brightgreen)
@@ -48,7 +48,7 @@ Solo trae lo **genérico**: nada de proyectos, clientes, claves ni rutas persona
 **Mac o Linux**
 
 ```bash
-git clone https://github.com/jpcruz88/claude-code-entorno.git && cd claude-code-entorno
+git clone https://github.com/jpcruz88/exoesqueleto.git && cd exoesqueleto
 ./instalar.sh --simular   # ver qué haría, sin cambiar nada
 ./instalar.sh             # instalar
 ```
@@ -56,7 +56,7 @@ git clone https://github.com/jpcruz88/claude-code-entorno.git && cd claude-code-
 **Windows** (PowerShell, sin administrador)
 
 ```powershell
-git clone https://github.com/jpcruz88/claude-code-entorno.git; cd claude-code-entorno
+git clone https://github.com/jpcruz88/exoesqueleto.git; cd exoesqueleto
 powershell -ExecutionPolicy Bypass -File .\instalar.ps1 -Simular   # ver qué haría
 powershell -ExecutionPolicy Bypass -File .\instalar.ps1            # instalar
 ```
@@ -69,7 +69,7 @@ Si vas a **contribuir**, activa una vez por clon los hooks de privacidad:
 > **¿Prefieres que lo haga Claude?** Abre Claude Code en tu carpeta de usuario y pega:
 >
 > ```text
-> Instala mi entorno de Claude Code. Si no está git, instálalo (en Windows con winget; en Mac con xcode-select --install). Luego clona https://github.com/jpcruz88/claude-code-entorno en mi carpeta de usuario (o haz git pull si ya está) y sigue su AGENTS.md al pie de la letra.
+> Instala mi entorno de Claude Code. Si no está git, instálalo (en Windows con winget; en Mac con xcode-select --install). Luego clona https://github.com/jpcruz88/exoesqueleto en mi carpeta de usuario (o haz git pull si ya está) y sigue su AGENTS.md al pie de la letra.
 > ```
 >
 > Sigue [AGENTS.md](AGENTS.md): primero te enseña lo que va a hacer, te pregunta lo
@@ -104,7 +104,7 @@ Cada mod es un plugin propio con sus pruebas; el repo es su propio marketplace
 
 | Mod | Versión | Qué hace |
 |---|:-:|---|
-| `tablero` | 1.12.2 | Panel en español: modelo, contexto, cache, costo, cupos, git y CI, planes, subagentes, gasto por modelo y alarma 🚨 de extra high. |
+| `tablero` | 1.12.3 | Panel en español: modelo, contexto, cache, costo, cupos, git y CI, planes, subagentes, gasto por modelo y alarma 🚨 de extra high. |
 | `secret-guard` | 0.2.0 | Bloquea escribir secretos; pregunta antes de leer archivos sensibles. |
 | `tdd-gate` | 0.1.1 | Pregunta si se edita código de producción sin haber tocado una prueba. |
 | `spec-gate` | 0.1.1 | Pregunta si se edita código de producción sin una spec reciente. |

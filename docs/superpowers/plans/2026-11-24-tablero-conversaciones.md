@@ -195,5 +195,5 @@ En `tests/sesiones.test.ts`: un registro con `turnoFin: AHORA - 1000` es válido
 - [ ] **Step 1:** subir a `1.4.0` en los tres sitios; CHANGELOG y README.
 - [ ] **Step 2:** `claude plugin test mods/tablero` → 0 fail; `./exportar.sh` → termina con código 0.
 - [ ] **Step 3:** commit `feat(tablero): 1.4.0, conversaciones entre sesiones`, push, PR a `main`.
-- [ ] **Step 4:** `claude plugin update tablero@claude-code-entorno`; `diff -rq -x .gitignore -x node_modules -x '._*' ~/.claude/plugins/cache/claude-code-entorno/tablero/1.4.0 mods/tablero` sin diferencias.
+- [ ] **Step 4:** `claude plugin update tablero@exoesqueleto`; `diff -rq -x .gitignore -x node_modules -x '._*' ~/.claude/plugins/cache/exoesqueleto/tablero/1.4.0 mods/tablero` sin diferencias.
 - [ ] **Step 5: prueba real.** En herdr, abrir una pestaña nueva con `claude --dangerously-skip-permissions` (nombre `prueba-conv`), mandarle `herdr agent prompt prueba-conv "Responde solo: hola" --wait` desde una sesión con 1.4.0 y comprobar en `~/.claude/tablero/conversaciones/<id>.json` el mensaje con `a` resuelto y `esperaFin`; comprobar que el registro de Sesiones de `prueba-conv` tiene `turnoFin` posterior. Cerrar la pestaña de prueba por su id de pestaña. Enseñar la salida real al usuario y pedirle que mire la sección en pantalla.

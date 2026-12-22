@@ -236,10 +236,10 @@ Configurarlo costó una tarde, con estos hallazgos:
 
 | Qué | Dónde |
 |---|---|
-| Configuración (la otra Mac) | `~/.config/claude-code-entorno/universal-control.conf` |
-| Último reporte, con fecha y hora | `~/Library/Logs/claude-code-entorno/universal-control.log` |
-| Errores de la tarea de inicio de sesión | `~/Library/Logs/claude-code-entorno/universal-control.errores.log` |
-| Tarea de inicio de sesión | `~/Library/LaunchAgents/com.claude-code-entorno.universal-control.plist` |
+| Configuración (la otra Mac) | `~/.config/exoesqueleto/universal-control.conf` |
+| Último reporte, con fecha y hora | `~/Library/Logs/exoesqueleto/universal-control.log` |
+| Errores de la tarea de inicio de sesión | `~/Library/Logs/exoesqueleto/universal-control.errores.log` |
+| Tarea de inicio de sesión | `~/Library/LaunchAgents/com.exoesqueleto.universal-control.plist` |
 
 El reporte se reemplaza en cada inicio de sesión: guarda solo el último intento.
 Estos archivos viven en tu carpeta de usuario, fuera del repo.

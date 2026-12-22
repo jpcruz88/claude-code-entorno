@@ -30,7 +30,7 @@ Jev (TypeSafe, en OpenRouter, `typesafe/jev-1.13`) no escribe texto. Recibe un t
 
 ## Restricciones
 
-- El repo `claude-code-entorno` es **público**. Nada de rutas de usuario, clientes ni datos personales en código, pruebas o documentos. Antes de cada commit se corre `./exportar.sh` (pruebas, gitleaks y revisión de privacidad).
+- El repo `exoesqueleto` es **público**. Nada de rutas de usuario, clientes ni datos personales en código, pruebas o documentos. Antes de cada commit se corre `./exportar.sh` (pruebas, gitleaks y revisión de privacidad).
 - TDD en todo cambio de comportamiento. Las pruebas de Python se corren con `python3 -m unittest discover -s pruebas`, y las del mod con las que ya usa `mods/tablero/tests`.
 - Python 3.6 o más nuevo, sin dependencias externas (como los guardianes actuales).
 - Los subagentes que se lancen para construir esto usan Haiku con esfuerzo medio (regla vigente del usuario).

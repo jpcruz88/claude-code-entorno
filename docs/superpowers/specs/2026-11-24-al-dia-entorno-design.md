@@ -5,7 +5,7 @@ Fecha: 2026-11-24. Aprobado por el usuario en el chat («adelante»).
 ## Para qué
 
 El usuario quiere que cada máquina con este entorno busque una vez al día si hay
-cambios nuevos en `main` del repo `claude-code-entorno` y los instale sola, sin
+cambios nuevos en `main` del repo `exoesqueleto` y los instale sola, sin
 tener que correr `git pull` y el instalador a mano.
 
 «Al día» (`claude/hooks/al-dia.py` + `al_dia.py`) ya corre una vez al día, en
@@ -61,10 +61,10 @@ completa (y en el reintento, si falló):
 6. Si no: corre el instalador (Mac: `bash <repo>/instalar.sh --no-interactivo
    <opciones>`; Windows: `powershell -NoProfile -ExecutionPolicy Bypass -File
    <repo>\instalar.ps1 -NoInteractivo <opciones>`), con 30 min de límite. Si sale
-   con 0: cambio «claude-code-entorno: <sha7 antes> → <sha7 después>». Si no:
+   con 0: cambio «exoesqueleto: <sha7 antes> → <sha7 después>». Si no:
    fallo con su error, y se reintenta como los demás fallos.
 
-El nombre en el resultado es `claude-code-entorno` y el tipo `entorno`. El
+El nombre en el resultado es `exoesqueleto` y el tipo `entorno`. El
 tablero, para el tipo `entorno`, enseña el motivo del pendiente o el error del
 fallo en lugar del texto genérico.
 

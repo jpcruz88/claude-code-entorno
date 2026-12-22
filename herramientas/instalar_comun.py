@@ -33,10 +33,11 @@ AQUI = Path(__file__).resolve().parent
 REPO = AQUI.parent
 sys.path.insert(0, str(AQUI))
 import fusionar_settings  # noqa: E402
+import migrar_nombre  # noqa: E402
 
 ES_WINDOWS = os.name == "nt"
 ES_MAC = sys.platform == "darwin"
-ETIQUETA_VIGIA = "dev.claude-code-entorno.herdr-avisos"
+ETIQUETA_VIGIA = "dev.exoesqueleto.herdr-avisos"
 MARKETPLACES_CONOCIDOS = {"claude-plugins-official": "anthropics/claude-plugins-official"}
 # Plugin que cambió de marketplace: {viejo: nuevo}. El viejo se quita cuando el nuevo ya está.
 PLUGINS_SUSTITUIDOS = {"superpowers@claude-plugins-official": "superpowers@superpowers-marketplace"}
@@ -44,7 +45,7 @@ PLUGINS_SUSTITUIDOS = {"superpowers@claude-plugins-official": "superpowers@super
 # Mods que ya no existen porque otro los absorbió: se desinstalan al actualizar (tablero 1.3.0 absorbió los tres
 # primeros; barra-plan sustituyó antes a plan-progress).
 MODS_RETIRADOS = ["barra-plan", "aduana-panel", "caveman-badge", "plan-progress"]
-NOMBRE_MARKETPLACE_MODS = "claude-code-entorno"
+NOMBRE_MARKETPLACE_MODS = "exoesqueleto"
 MARCADOR_CBM = "{{RUTA_CODEBASE_MEMORY_MCP}}"
 MARCADOR_HERDR = "{{RUTA_HERDR}}"
 MARCADOR_ESPERA = "{{RUTA_ESPERA}}"
@@ -329,6 +330,40 @@ class Instalador:
                 self.fallo("retirar %s: %s" % (viejo, resumen_error(salida)))
 
     # ------------------------------------------------------------ 3b. mods
+    def quitar_marketplace_viejo(self, claude):
+        """Quita el marketplace con el nombre anterior del entorno. Devuelve los mods que el
+        usuario tenía apagados y las opciones que les había puesto, para reponerlos."""
+        codigo, salida = self.correr([claude, "plugin", "list", "--json"], timeout=120)
+        lista = self._json_de(salida) if codigo == 0 else None
+        sufijo = "@" + migrar_nombre.VIEJO
+        apagados = [p["id"][:-len(sufijo)] for p in (lista or []) if isinstance(p, dict)
+                    and str(p.get("id")).endswith(sufijo) and p.get("enabled") is False]
+        try:
+            ajustes = json.loads((self.claude_dir / "settings.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            ajustes = {}
+        opciones = {k[:-len(sufijo)]: v for k, v in (ajustes.get("pluginConfigs") or {}).items()
+                    if k.endswith(sufijo)}
+        self.info("$ claude plugin marketplace remove %s" % migrar_nombre.VIEJO)
+        codigo, salida = self.correr([claude, "plugin", "marketplace", "remove", migrar_nombre.VIEJO])
+        if codigo != 0:
+            self.fallo("quitar el marketplace anterior: %s" % resumen_error(salida))
+        return apagados, opciones
+
+    def reponer_mods(self, claude, apagados, opciones):
+        for nombre in apagados:
+            if nombre in self.nombres_mods():
+                self.correr([claude, "plugin", "disable", "%s@%s" % (nombre, NOMBRE_MARKETPLACE_MODS)])
+        ruta = self.claude_dir / "settings.json"
+        if not opciones or not ruta.is_file():
+            return
+        ajustes = json.loads(ruta.read_text(encoding="utf-8"))
+        configs = ajustes.setdefault("pluginConfigs", {})
+        for nombre, valor in opciones.items():
+            configs.pop("%s@%s" % (nombre, migrar_nombre.VIEJO), None)
+            configs["%s@%s" % (nombre, NOMBRE_MARKETPLACE_MODS)] = valor
+        ruta.write_text(json.dumps(ajustes, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
     def nombres_mods(self):
         datos = json.loads((REPO / ".claude-plugin" / "marketplace.json")
                            .read_text(encoding="utf-8"))
@@ -380,6 +415,9 @@ class Instalador:
                                      timeout=120)
         mercados = {m.get("name"): m.get("path") for m in (self._json_de(salida) or [])
                     if isinstance(m, dict)}
+        apagados, opciones = [], {}
+        if migrar_nombre.VIEJO in mercados:
+            apagados, opciones = self.quitar_marketplace_viejo(claude)
         # Siempre desde esta carpeta: si el marketplace apunta a otra copia del repo, `add` lo
         # corrige. «Al día» solo trae cambios a esta copia; con otra, los mods no cambiarían.
         ruta = mercados.get(NOMBRE_MARKETPLACE_MODS)
@@ -405,6 +443,7 @@ class Instalador:
                 self.info("%s: %s" % ("al día" if accion == "update" else "instalado", pid))
             else:
                 self.fallo("mod %s: %s" % (nombre, resumen_error(salida)))
+        self.reponer_mods(claude, apagados, opciones)
         self.limpiar_cache_mods()
 
     def limpiar_cache_mods(self):
@@ -723,18 +762,18 @@ class Instalador:
                            "con bypass (--dangerously-skip-permissions).")
             return
         origen = REPO / "terminal" / "terminal.sh"
-        destino = self.home / ".config" / "claude-code-entorno" / "terminal.sh"
+        destino = self.home / ".config" / "exoesqueleto" / "terminal.sh"
         self.instalar_archivo(origen.read_bytes().replace(b"\r\n", b"\n"), destino,
                               origen.relative_to(REPO))
         shell = Path(os.environ.get("SHELL") or "bash").name
         rc = self.home / (".zshrc" if shell == "zsh" else ".bashrc")
-        linea = ('[ -f "$HOME/.config/claude-code-entorno/terminal.sh" ] && '
-                 '. "$HOME/.config/claude-code-entorno/terminal.sh"')
+        linea = ('[ -f "$HOME/.config/exoesqueleto/terminal.sh" ] && '
+                 '. "$HOME/.config/exoesqueleto/terminal.sh"')
         texto = rc.read_text(encoding="utf-8") if rc.exists() else ""
         nuevo = texto
         if linea not in nuevo:
             separador = "\n" if nuevo and not nuevo.endswith("\n") else ""
-            nuevo += ("%s\n# Herramientas de terminal de claude-code-entorno (ver su README)\n%s\n"
+            nuevo += ("%s\n# Herramientas de terminal de exoesqueleto (ver su README)\n%s\n"
                       % (separador, linea))
         # Con --saltar-aviso-permisos, `claude --resume <id>` (y -r, -c, --continue) reanuda
         # la sesión con bypass. terminal.sh mira la variable al cargarse: va antes de la línea.
@@ -773,7 +812,7 @@ class Instalador:
             self.info("Se omite (--sin-opencode).")
             return
         origen = REPO / "opencode" / "opencode.sh"
-        destino = self.home / ".config" / "claude-code-entorno" / "opencode.sh"
+        destino = self.home / ".config" / "exoesqueleto" / "opencode.sh"
         self.instalar_archivo(origen.read_bytes().replace(b"\r\n", b"\n"), destino,
                               origen.relative_to(REPO))
         script = REPO / "opencode" / "opencode-go-modelos"
@@ -782,8 +821,8 @@ class Instalador:
                               script.relative_to(REPO), ejecutable=True)
         shell = Path(os.environ.get("SHELL") or "bash").name
         rc = self.home / (".zshrc" if shell == "zsh" else ".bashrc")
-        linea = ('[ -f "$HOME/.config/claude-code-entorno/opencode.sh" ] && '
-                 '. "$HOME/.config/claude-code-entorno/opencode.sh"')
+        linea = ('[ -f "$HOME/.config/exoesqueleto/opencode.sh" ] && '
+                 '. "$HOME/.config/exoesqueleto/opencode.sh"')
         texto = rc.read_text(encoding="utf-8") if rc.exists() else ""
         if linea in texto:
             self.info("al día: %s ya lo carga" % rc)
@@ -814,10 +853,10 @@ class Instalador:
             self.info("Se omite (--sin-opencode).")
             return
         origen = REPO / "opencode" / "opencode.ps1"
-        destino = self.home / ".config" / "claude-code-entorno" / "opencode.ps1"
+        destino = self.home / ".config" / "exoesqueleto" / "opencode.ps1"
         self.instalar_archivo(origen.read_bytes(), destino, origen.relative_to(REPO))
-        linea = ('if (Test-Path "$HOME\\.config\\claude-code-entorno\\opencode.ps1") '
-                 '{ . "$HOME\\.config\\claude-code-entorno\\opencode.ps1" }')
+        linea = ('if (Test-Path "$HOME\\.config\\exoesqueleto\\opencode.ps1") '
+                 '{ . "$HOME\\.config\\exoesqueleto\\opencode.ps1" }')
         if self.agregar_a_perfiles_ps(linea, "OpenCode como respaldo de Claude Code (ver README)"):
             self.pendientes.append("Abre una terminal de PowerShell nueva para usar cl-go, cl-or y cl-ds.")
         self.pendientes.append(
@@ -858,7 +897,7 @@ class Instalador:
         if self.plataforma == "windows":
             if self.agregar_a_perfiles_ps(
                     "function cl { claude --dangerously-skip-permissions @args }",
-                    "Atajo cl: Claude Code sin pedir permisos (claude-code-entorno)"):
+                    "Atajo cl: Claude Code sin pedir permisos (exoesqueleto)"):
                 self.pendientes.append("Abre una terminal de PowerShell nueva para usar cl.")
             return
         origen = REPO / "terminal" / "cl"
@@ -1014,6 +1053,13 @@ class Instalador:
                 self.fallo("git config: %s" % salida.strip())
 
     # ------------------------------------------------------------ resumen
+    def migrar(self):
+        """Deja una instalación del nombre anterior con las rutas y tareas del nuevo."""
+        launchctl = self.buscar("launchctl", ["/bin/launchctl"]) if ES_MAC else None
+        migrar_nombre.migrar(self.home, REPO, perfiles=self.perfiles_ps, simular=self.simular,
+                             launchctl=launchctl, correr=lambda cmd: self.correr(cmd, timeout=30),
+                             informar=self.info)
+
     def resumen(self):
         self.paso("Resumen")
         if self.simular:
@@ -1105,7 +1151,7 @@ def main(argv=None):
     if os.path.isabs(a.python_hooks) and not a.python_hooks.startswith('"'):
         a.python_hooks = '"%s"' % a.python_hooks  # ruta con posibles espacios
     inst = Instalador(a)
-    for paso in (inst.archivos, inst.carpeta_jev, inst.settings, inst.plugins, inst.mods, inst.skills, inst.mcp,
+    for paso in (inst.migrar, inst.archivos, inst.carpeta_jev, inst.settings, inst.plugins, inst.mods, inst.skills, inst.mcp,
                  inst.herdr, inst.ghostty, inst.nvim, inst.terminal, inst.atajo_cl, inst.opencode,
                  inst.opencode_config, inst.git):
         try:

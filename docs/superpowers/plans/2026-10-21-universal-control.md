@@ -41,10 +41,10 @@ son la referencia).
   bash, donde `log` no es un comando interno, y así se puede sustituir en las
   pruebas. La advertencia sobre zsh es para el README.
 - Rutas fijas:
-  - configuración: `$HOME/.config/claude-code-entorno/universal-control.conf`;
-  - reporte: `$HOME/Library/Logs/claude-code-entorno/universal-control.log`;
-  - tarea de inicio de sesión: `$HOME/Library/LaunchAgents/com.claude-code-entorno.universal-control.plist`
-    (etiqueta `com.claude-code-entorno.universal-control`).
+  - configuración: `$HOME/.config/exoesqueleto/universal-control.conf`;
+  - reporte: `$HOME/Library/Logs/exoesqueleto/universal-control.log`;
+  - tarea de inicio de sesión: `$HOME/Library/LaunchAgents/com.exoesqueleto.universal-control.plist`
+    (etiqueta `com.exoesqueleto.universal-control`).
 - Espera al iniciar sesión: `UC_ESPERA` segundos (300 por omisión), revisando cada
   `UC_INTERVALO` segundos (15 por omisión).
 - Códigos de salida: 0 listo, 1 no listo, 2 falta configurar o el uso es incorrecto.
@@ -241,7 +241,7 @@ Estos casos van como pruebas en la tarea que es dueña del código:
   def test_configurar_guarda_destino_y_nombre(self):
       codigo, salida = self.correr("--configurar", DESTINO)
       self.assertEqual(codigo, 0, salida)
-      conf = (self.home / ".config/claude-code-entorno/universal-control.conf").read_text()
+      conf = (self.home / ".config/exoesqueleto/universal-control.conf").read_text()
       self.assertIn("DESTINO=" + DESTINO, conf)
       self.assertIn("NOMBRE=Mac del estudio", conf)
       self.assertIn("-o BatchMode=yes", self.llamadas("ssh")[0])
@@ -251,7 +251,7 @@ Estos casos van como pruebas en la tarea que es dueña del código:
       self.marcar(".sin-ssh")
       codigo, salida = self.correr("--configurar", DESTINO)
       self.assertEqual(codigo, 1, salida)
-      self.assertFalse((self.home / ".config/claude-code-entorno/universal-control.conf").exists())
+      self.assertFalse((self.home / ".config/exoesqueleto/universal-control.conf").exists())
       self.assertIn("./conectar.sh " + DESTINO, salida)
       self.assertIn("ssh-copy-id", salida)
 
@@ -407,7 +407,7 @@ no llegó, el `NOMBRE` de la configuración):
   - `ProgramArguments` = `["/bin/bash", "<ruta absoluta del script>", "--al-iniciar"]`;
   - `RunAtLoad` = verdadero;
   - `EnvironmentVariables.PATH` = `/usr/bin:/bin:/usr/sbin:/sbin`;
-  - `StandardErrorPath` = `$HOME/Library/Logs/claude-code-entorno/universal-control.errores.log`.
+  - `StandardErrorPath` = `$HOME/Library/Logs/exoesqueleto/universal-control.errores.log`.
 
   Luego corre `launchctl bootout gui/<uid>/<etiqueta>` (sin importar si falla) y
   `launchctl bootstrap gui/<uid> <plist>`. Repetirlo da el mismo resultado.
@@ -424,7 +424,7 @@ no llegó, el `NOMBRE` de la configuración):
       codigo, salida = self.correr("--instalar")
       self.assertEqual(codigo, 0, salida)
       p = plistlib.loads(self.plist.read_bytes())
-      self.assertEqual(p["Label"], "com.claude-code-entorno.universal-control")
+      self.assertEqual(p["Label"], "com.exoesqueleto.universal-control")
       self.assertEqual(p["ProgramArguments"], ["/bin/bash", str(SCRIPT), "--al-iniciar"])
       self.assertTrue(p["RunAtLoad"])
       self.assertEqual(p["EnvironmentVariables"]["PATH"], "/usr/bin:/bin:/usr/sbin:/sbin")
@@ -479,7 +479,7 @@ dio. Esa dirección no se escribe en el repo.
 - [ ] **Paso 2:** `./universal-control.sh` → código 0 y `Universal Control listo.`.
   Se comparan las líneas del reporte con lo visto hoy en los registros.
 - [ ] **Paso 3:** con permiso del usuario, `./universal-control.sh --instalar` →
-  `launchctl print gui/$(id -u)/com.claude-code-entorno.universal-control` muestra
+  `launchctl print gui/$(id -u)/com.exoesqueleto.universal-control` muestra
   la tarea, y el reporte se actualiza sin ninguna notificación.
 - [ ] **Paso 4:** prueba de falla, con permiso del usuario: apagar Handoff en la
   otra Mac, correr `UC_ESPERA=30 ./universal-control.sh --al-iniciar`, confirmar

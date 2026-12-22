@@ -127,7 +127,7 @@ class PruebaFoto(unittest.TestCase):
             ("claude", "plugin", "list", "--json"): (0, json.dumps([
                 {"id": "superpowers@claude-plugins-official", "version": "5.1.0",
                  "installPath": "/x/superpowers"},
-                {"id": "tablero@claude-code-entorno", "version": "0.6.1",
+                {"id": "tablero@exoesqueleto", "version": "0.6.1",
                  "installPath": "/x/tablero"}])),
             ("codebase-memory-mcp", "--version"): (0, "codebase-memory-mcp 0.12.0\n"),
             ("herdr", "--version"): (0, "herdr 0.9.5"),
@@ -513,7 +513,7 @@ class PruebaRevision(unittest.TestCase):
         self.plugins = {
             self.SP: ("7.0.0", str(self.home / "plugins" / "superpowers" / "7.0.0")),
             "otro@claude-plugins-official": ("1.0.0", str(self.home / "plugins" / "otro" / "1.0.0")),
-            "tablero@claude-code-entorno": ("0.7.0", str(self.home / "plugins" / "tablero")),
+            "tablero@exoesqueleto": ("0.7.0", str(self.home / "plugins" / "tablero")),
         }
         for v, ruta in self.plugins.values():
             self._texto(Path(ruta) / "README.md", "igual\n")
@@ -664,7 +664,7 @@ class PruebaRevision(unittest.TestCase):
     def test_mods_del_repo_no_se_actualizan(self):
         self.revisar()
         for c in self.comandos():
-            self.assertNotIn("tablero@claude-code-entorno", c)
+            self.assertNotIn("tablero@exoesqueleto", c)
 
     # ---- fallos ----
     def test_fallo_de_skill_va_a_fallos_y_a_repetir(self):
@@ -965,7 +965,7 @@ class PruebaRevision(unittest.TestCase):
         return modulo
 
     def test_cli_skills_con_el_hook_instalado_sale_del_repo_en_home(self):
-        self._texto(self.home / "claude-code-entorno" / "herramientas" / "instalar_comun.py",
+        self._texto(self.home / "exoesqueleto" / "herramientas" / "instalar_comun.py",
                     'import os\nSKILLS_CLI = "skills@9.9.9"\n')
         m = self.cargar_instalado()
         self.assertEqual(m.skills_cli(self.home), "skills@9.9.9")
@@ -1010,7 +1010,7 @@ def cargar_hook():
 class PruebaEntorno(unittest.TestCase):
     """actualizar_entorno: trae main del repo y reinstala con las opciones guardadas."""
 
-    REPO = "/repo/claude-code-entorno"
+    REPO = "/repo/exoesqueleto"
     VIEJO = "a" * 40
     NUEVO = "b" * 40
 
@@ -1088,7 +1088,7 @@ class PruebaEntorno(unittest.TestCase):
                                "--sin-skills"])
         self.assertEqual(tiempo, 1800)
         self.assertEqual(self.entorno(r["cambios"]), [{
-            "nombre": "claude-code-entorno", "tipo": "entorno", "antes": "aaaaaaa",
+            "nombre": "exoesqueleto", "tipo": "entorno", "antes": "aaaaaaa",
             "despues": "bbbbbbb", "cambio_texto": False, "diff": None}])
 
     def test_va_antes_que_los_demas_pasos(self):
@@ -1119,7 +1119,7 @@ class PruebaEntorno(unittest.TestCase):
         self.assertNotIn(["git", "-C", self.REPO, "pull", "--ff-only", "-q"], self.comandos())
         self.assertEqual(self.instaladores(), [])
         self.assertEqual(self.entorno(r["pendientes"]), [{
-            "nombre": "claude-code-entorno", "tipo": "entorno",
+            "nombre": "exoesqueleto", "tipo": "entorno",
             "motivo": "copia con cambios sin commit · no se tocó"}])
 
     def test_copia_en_otra_rama_no_se_toca(self):

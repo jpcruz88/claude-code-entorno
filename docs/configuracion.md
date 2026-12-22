@@ -170,9 +170,9 @@ omitirlos).
 
 El repo es su propio marketplace: `.claude-plugin/marketplace.json` lista cada mod
 con su carpeta. El instalador agrega el marketplace por la ruta de este repo y
-después instala `<mod>@claude-code-entorno`. Por eso, si mueves la carpeta del
+después instala `<mod>@exoesqueleto`. Por eso, si mueves la carpeta del
 repo, vuelve a correr el instalador; si falla, quita primero el marketplace con
-`claude plugin marketplace remove claude-code-entorno`.
+`claude plugin marketplace remove exoesqueleto`.
 
 Cada mod se prueba con `claude plugin test mods/<nombre>`; `exportar.sh` las corre
 todas. Licencia MIT (ver `LICENSE`); `tablero` conserva el aviso de Flightdeck.

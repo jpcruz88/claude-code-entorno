@@ -24,7 +24,7 @@ tablero, statusline), y hay tres franjas sueltas encima del prompt
    - `caveman-badge`: el modo se muestra en la cabecera como `Caveman full`;
      se deja de usar `$.ui.status`.
 2. **La statusline (`claude/statusline.sh`) deja de imprimir** cuando
-   `tablero@claude-code-entorno` está activo en `enabledPlugins`. Sigue
+   `tablero@exoesqueleto` está activo en `enabledPlugins`. Sigue
    escribiendo `~/.claude/jev/limites.json` y además escribe
    `~/.claude/tablero/linea/<session_id>.json` (atómico) con lo que solo ella
    recibe: `session_name`, `thinking`, `prompt_cache` (`warm`, `ttl`,

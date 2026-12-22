@@ -1,7 +1,7 @@
 """Pruebas de los mods (mods/) y de su instalación desde el propio repo.
 
 El repo es su propio marketplace (.claude-plugin/marketplace.json): cada mod de
-mods/ se instala con `claude plugin install <mod>@claude-code-entorno`. Los
+mods/ se instala con `claude plugin install <mod>@exoesqueleto`. Los
 instaladores lo hacen por defecto; --sin-mods lo omite.
 """
 import importlib.util
@@ -15,7 +15,7 @@ from pathlib import Path
 from test_instalar import OPCIONES, RAIZ, BaseInstalarSh, programas_listos
 
 MARKETPLACE = RAIZ / ".claude-plugin" / "marketplace.json"
-NOMBRE_MARKETPLACE = "claude-code-entorno"
+NOMBRE_MARKETPLACE = "exoesqueleto"
 
 
 class MarketplaceDeMods(unittest.TestCase):
@@ -137,7 +137,7 @@ class ActualizarModsYaInstalados(unittest.TestCase):
 
     def test_si_el_marketplace_apunta_a_otra_copia_lo_corrige(self):
         """«Al día» actualiza esta copia: si los mods salen de otra, nunca cambian."""
-        self.inst.ruta_mercado = "/otra/copia/claude-code-entorno"
+        self.inst.ruta_mercado = "/otra/copia/exoesqueleto"
         self.inst.mods()
         self.assertIn("plugin marketplace add %s" % RAIZ, self.inst.llamadas)
 
