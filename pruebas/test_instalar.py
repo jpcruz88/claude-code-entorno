@@ -219,7 +219,7 @@ class InstalarStats(BaseInstalarSh):
     """El monitor de la barra de menú (brew, defaults, osascript y open son de mentira)."""
 
     OPCIONES = ["--no-interactivo", "--sin-skills", "--sin-codebase-memory", "--sin-herdr",
-                "--sin-terminal"]
+                "--sin-terminal", "--sin-nvim"]
     MODULOS = ["eu.exelban.Stats CPU_state true", "eu.exelban.Stats GPU_state true",
                "eu.exelban.Stats RAM_state true", "eu.exelban.Stats Disk_state true",
                "eu.exelban.Stats Network_state false"]
