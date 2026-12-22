@@ -165,7 +165,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\claude-cod
 
 Empieza refrescando el PATH y comprueba, uno por uno:
 
-1. **Plugin:** `claude plugin list` muestra `superpowers@claude-plugins-official`.
+1. **Plugin:** `claude plugin list` muestra `superpowers@superpowers-marketplace`.
 2. **MCP:** `claude mcp list` muestra `context7` y, si se eligió,
    `codebase-memory-mcp`. Sin clave, `context7` puede salir conectado (con
    límites de uso más bajos) o con un aviso de configuración: las dos cosas son

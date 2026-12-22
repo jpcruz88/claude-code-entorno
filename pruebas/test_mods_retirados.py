@@ -69,7 +69,26 @@ class ModsRetirados(unittest.TestCase):
         llamadas = self.llamadas()
         self.assertIn("plugin uninstall barra-plan@claude-code-entorno --scope user", llamadas)
         self.assertNotIn("plugin uninstall caveman-badge", llamadas)
-        self.assertNotIn("plugin uninstall superpowers", llamadas)
+        self.assertNotIn("plugin uninstall superpowers@superpowers-marketplace", llamadas)
+
+    def test_superpowers_pasa_al_marketplace_del_autor(self):
+        """El directorio oficial fija una versión: se instala la del autor y se quita la vieja."""
+        self.correr()
+        llamadas = self.llamadas()
+        nuevo = "plugin install superpowers@superpowers-marketplace --scope user"
+        viejo = "plugin uninstall superpowers@claude-plugins-official --scope user"
+        self.assertIn("plugin marketplace add obra/superpowers-marketplace", llamadas)
+        self.assertIn(nuevo, llamadas)
+        self.assertIn(viejo, llamadas)
+        self.assertLess(llamadas.index(nuevo), llamadas.index(viejo))
+
+    def test_si_falla_la_nueva_no_quita_la_vieja(self):
+        ruta = self.bin / "claude"
+        ruta.write_text(CLAUDE_FALSO.replace(
+            'case "$*" in\n', 'case "$*" in\n  "plugin install superpowers"*) exit 1 ;;\n'),
+            encoding="utf-8")
+        self.correr()
+        self.assertNotIn("plugin uninstall superpowers", self.llamadas())
 
     def test_instala_el_mod_de_reintento(self):
         self.correr()

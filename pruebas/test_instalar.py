@@ -156,7 +156,7 @@ class InstalarShNoInteractivo(BaseInstalarSh):
         for regla in sorted((RAIZ / "claude" / "rules").glob("*.md")):  # todas las reglas del repo
             self.assertTrue((self.home / ".claude" / "rules" / regla.name).is_file(), regla.name)
         llamadas = (self.home / "llamadas-claude.txt").read_text(encoding="utf-8")
-        self.assertIn("plugin install superpowers@claude-plugins-official --scope user", llamadas)
+        self.assertIn("plugin install superpowers@superpowers-marketplace --scope user", llamadas)
         self.assertIn("mcp add-json --scope user context7", llamadas)
         self.assertFalse((self.home / ".bashrc").exists())  # no guardó ninguna clave
         self.assertIn("Se omite (--sin-herdr).", salida)

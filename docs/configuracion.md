@@ -243,7 +243,7 @@ instalador avisa si las encuentra y qué claves importantes traen:
 |---|---|---|
 | `disableAllHooks` | No corre ningún hook **ni la línea de estado**. | Nada que hacer desde aquí; pedir excepción a TI si hace falta. |
 | `allowManagedHooksOnly` | Solo corren los hooks de la empresa: `guardias.py` no. | Seguir la regla `matar-procesos.md` (Claude la lee igual). |
-| `strictKnownMarketplaces` | Solo se instalan plugins de marketplaces aprobados. | Pedir a TI que aprueben `anthropics/claude-plugins-official`, o vivir sin `superpowers`. |
+| `strictKnownMarketplaces` | Solo se instalan plugins de marketplaces aprobados. | Pedir a TI que aprueben `obra/superpowers-marketplace`, o vivir sin `superpowers`. |
 | `allowedMcpServers` / `allowManagedMcpServersOnly` / `managed-mcp.json` | Solo cargan los MCP permitidos. | Pedir que permitan `https://mcp.context7.com/*`. Mientras, la regla `context7.md` usa el comando `npx ctx7`, que no necesita MCP. |
 | `deniedMcpServers` | Esos MCP no cargan. | Igual que arriba. |
 | `allowManagedPermissionRulesOnly` | Se ignoran los permisos propios. | Este repo no trae permisos; no afecta. |
