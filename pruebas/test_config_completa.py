@@ -121,5 +121,21 @@ class ConfiguracionCompleta(unittest.TestCase):
         self.assertEqual(config["ui"]["toast"]["delivery"], "off")
 
 
+class TestSkillsQueLlamanAOtras(unittest.TestCase):
+    """Algunas skills solo mandan llamar a otra: sin ella fallan con «Unknown skill»."""
+
+    DEPENDENCIAS = {
+        "grill-me": ["grilling"],
+        "improve-codebase-architecture": ["codebase-design", "domain-modeling", "grilling"],
+    }
+
+    def test_la_lista_trae_las_skills_que_llaman(self):
+        lista = json.loads((RAIZ / "skills" / "lista.json").read_text(encoding="utf-8"))
+        nombres = {s["nombre"] for s in lista["skills"]}
+        for skill, pide in self.DEPENDENCIAS.items():
+            if skill in nombres:
+                self.assertEqual(sorted(set(pide) - nombres), [], f"{skill} no puede correr")
+
+
 if __name__ == "__main__":
     unittest.main()

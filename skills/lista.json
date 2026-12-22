@@ -46,6 +46,10 @@
       "origen": "sickn33/agentic-awesome-skills@clean-code"
     },
     {
+      "nombre": "codebase-design",
+      "origen": "mattpocock/skills@codebase-design"
+    },
+    {
       "nombre": "conventional-commit",
       "origen": "github/awesome-copilot@conventional-commit"
     },
@@ -68,6 +72,10 @@
     {
       "nombre": "documentation-writer",
       "origen": "github/awesome-copilot@documentation-writer"
+    },
+    {
+      "nombre": "domain-modeling",
+      "origen": "mattpocock/skills@domain-modeling"
     },
     {
       "nombre": "domain-name-brainstormer",
@@ -108,6 +116,10 @@
     {
       "nombre": "grill-me",
       "origen": "mattpocock/skills@grill-me"
+    },
+    {
+      "nombre": "grilling",
+      "origen": "mattpocock/skills@grilling"
     },
     {
       "nombre": "impeccable",

@@ -5,6 +5,7 @@ repo no tiene versiones numeradas: cada entrada es un cambio fechado.
 
 ## Sin publicar
 
+- Skills `grilling`, `domain-modeling` y `codebase-design`: `grill-me` e `improve-codebase-architecture` las llaman y fallaban con «Unknown skill».
 - Regla nueva `comandos-legibles.md`: los agentes escriben los scripts en archivos y usan comandos cortos, para que Claude Code no pida confirmación porque no puede leer el comando.
 - «Al día» actualiza impeccable con su propio instalador (skill, agentes y motor), sin tocar hooks. Una skill que falla al actualizarse ya no cuenta como al día aunque el comando salga con 0.
 - Esfuerzo `medium` para `claude-opus-5-6` y `claude-sonnet-5-6`. La auditoría avisa de los modelos usados sin esfuerzo configurado y de familias que el guardián no conoce.
