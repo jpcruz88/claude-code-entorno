@@ -201,6 +201,10 @@ class PruebaFoto(unittest.TestCase):
         self.assertIn("programa:herdr", f)
         self.assertIn("skill:caveman", f)
 
+    def test_rea_entra_para_que_su_skill_se_actualice(self):
+        self.salidas[("rea", "--version")] = (0, "7.0.0\n")
+        self.assertEqual(self.foto()["programa:rea"]["version"], "7.0.0")
+
     def test_comando_con_error_deja_la_fuente_vacia(self):
         self.salidas[("opencode", "--version")] = (1, "boom")
         f = self.foto()
@@ -822,6 +826,7 @@ class PruebaRevision(unittest.TestCase):
             "MCP:codebase-memory": e("codebase-memory", "MCP"),
             "programa:herdr": e("herdr", "programa"),
             "programa:opencode": e("opencode", "programa"),
+            "programa:rea": e("REA", "programa"),
             "programa:neovim-plugins": e("plugins de Neovim", "programa"),
             "programa:claude": e("Claude Code", "programa"),
         }
@@ -832,7 +837,8 @@ class PruebaRevision(unittest.TestCase):
             "marketplace:mk1", "marketplace:mk2",
             "plugin:a@mk1", "plugin:b@mk1", "plugin:c@mk2",
             "skill:caveman", "MCP:codebase-memory", "programa:herdr", "plugin:herdr/*",
-            "programa:opencode", "programa:neovim-plugins", "programa:claude"])
+            "programa:opencode", "programa:rea", "programa:neovim-plugins",
+            "programa:claude"])
         comandos = {x[0]: x[1] for x in p}
         self.assertEqual(comandos["marketplace:mk1"],
                          ["claude", "plugin", "marketplace", "update", "mk1"])
@@ -843,6 +849,7 @@ class PruebaRevision(unittest.TestCase):
         self.assertEqual(comandos["programa:herdr"], ["herdr", "update"])
         self.assertEqual(comandos["plugin:herdr/*"], ["herdr", "plugin", "update", "--yes"])
         self.assertEqual(comandos["programa:opencode"], ["opencode", "upgrade"])
+        self.assertEqual(comandos["programa:rea"], ["rea", "update"])
         self.assertEqual(comandos["programa:neovim-plugins"],
                          ["nvim", "--headless", "+Lazy! update", "+qa"])
         self.assertEqual(comandos["programa:claude"], ["claude", "update"])
