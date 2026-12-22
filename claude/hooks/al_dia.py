@@ -396,6 +396,8 @@ def foto(home, ejecutar, buscar=buscar):
         lambda: _foto_programa("programa:opencode", "opencode", "programa", "opencode",
                                ejecutar, buscar, home,
                                lambda t: _palabra(t, -1).removeprefix("v")),
+        lambda: _foto_programa("programa:rea", "REA", "programa", "rea",
+                               ejecutar, buscar, home, lambda t: _palabra(t, -1)),
         lambda: _foto_programa("programa:claude", "Claude Code", "programa", "claude",
                                ejecutar, buscar, home, lambda t: _palabra(t, 0)),
         lambda: _foto_neovim(home),
@@ -479,6 +481,7 @@ def pasos(antes, cli_skills):
         r.append(("plugin:herdr/*", ["herdr", "plugin", "update", "--yes"], TIEMPO_PASO))
     finales = [
         ("programa:opencode", ["opencode", "upgrade"]),
+        ("programa:rea", ["rea", "update"]),   # también refresca la skill que instaló
         ("programa:neovim-plugins", ["nvim", "--headless", "+Lazy! update", "+qa"]),
         ("programa:claude", ["claude", "update"]),   # el último: puede reemplazar al binario
     ]
