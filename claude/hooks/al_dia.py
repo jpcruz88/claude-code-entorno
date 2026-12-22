@@ -296,6 +296,28 @@ def _foto_skills(home):
     return r
 
 
+# Skills que no están en el lock porque las actualiza otro: claude.ai, REA y codebase-memory-mcp.
+SKILLS_DE_PROGRAMAS = {"synced", "reverse-engineer-anything", "codebase-memory"}
+
+
+def _skills_sin_origen(home):
+    """Skills copiadas a mano desde la última revisión: nada las actualiza. Avisa una sola vez."""
+    lock = leer_json(Path(home) / ".agents" / ".skill-lock.json") or {}
+    con_origen = lock.get("skills") if isinstance(lock.get("skills"), dict) else {}
+    try:
+        actuales = {p.name for p in (Path(home) / ".claude" / "skills").iterdir()
+                    if p.is_dir() and not p.name.startswith(".")}
+    except OSError:
+        return []
+    sin = sorted(actuales - set(con_origen) - SKILLS_DE_PROGRAMAS)
+    ruta = carpeta(home) / "sin-origen.json"
+    avisadas = (leer_json(ruta) or {}).get("avisadas")
+    if sin != avisadas:
+        escribir_json(ruta, {"avisadas": sin})
+    return [{"nombre": n, "tipo": "skill", "motivo": "no se actualiza sola"}
+            for n in sin if n not in (avisadas or [])]
+
+
 MARKETPLACES_SIN_ACTUALIZAR = ("claude-code-entorno", "synced", "skills-dir", "builtin")
 
 # Fórmula de Homebrew de cada programa, para actualizarlo con `brew upgrade` si se instaló así.
@@ -691,6 +713,8 @@ def revisar(home, ahora, ejecutar, buscar=buscar, solo=None, cli_skills=None):
             textos_antes[clave] = textos(datos["carpeta"])
 
     fallos, pendientes = list(ent_fallos), list(ent_pendientes)
+    if solo is None:
+        pendientes += _skills_sin_origen(home)
     malas = [CLAVE_ENTORNO] if ent_fallos else []
     for clave, cmd, timeout in lista:
         ruta = buscar(cmd[0], home)
