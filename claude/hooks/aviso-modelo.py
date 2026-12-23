@@ -5,7 +5,7 @@ UserPromptSubmit, en cada mensaje (también en sesiones abiertas antes de instal
 avisa con un texto llamativo si la sesión usa esfuerzo `xhigh` o `max`, o si su modelo
 o esfuerzo pasan del tope del ritmo semanal (el mismo de los subagentes, jev_limites).
 
-PreModelSwitch: por encima del ritmo, `/model` no deja subir por encima del tope. Sin
+PreModelSwitch: por encima del ritmo, `/model` pide confirmar antes de subir. Sin
 dato de uso no bloquea; con `CLAUDE_SIN_TOPE=1` en el entorno tampoco.
 
 `aviso-modelo.py --arranque <argumentos de claude>`: lo llaman la función `claude` de
@@ -172,10 +172,10 @@ def _cambio_de_modelo(entrada, home, env):
         return None
     return {"hookSpecificOutput": {
         "hookEventName": "PreModelSwitch",
-        "permissionDecision": "deny",
+        "permissionDecision": "ask",
         "permissionDecisionReason": (
-            "Vas por encima del ritmo semanal (%s): el tope ahora es %s · %s, así que no "
-            "subo a %s. Para saltarlo a propósito, arranca Claude con CLAUDE_SIN_TOPE=1." % (
+            "Vas por encima del ritmo semanal (%s): el tope ahora es %s · %s. "
+            "¿Cambiar a %s de todos modos?" % (
                 tope["motivo"], tope["modelo_max"], tope["esfuerzo_max"], pedido))}}
 
 

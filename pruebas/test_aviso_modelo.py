@@ -203,18 +203,18 @@ class EnCadaMensaje(ConCarpeta):
 
 
 class CambioDeModelo(ConCarpeta):
-    """PreModelSwitch: por encima del ritmo semanal, /model no sube por encima del tope."""
+    """PreModelSwitch: por encima del ritmo semanal, /model pide confirmar antes de subir."""
 
     def cambio(self, pedido, env=None):
         datos = {"hook_event_name": "PreModelSwitch", "requested_model": pedido, "source": "command"}
         return am.main(datos, self.home, env or {})
 
-    def test_por_encima_del_ritmo_rechaza_opus(self):
+    def test_por_encima_del_ritmo_pide_confirmar_y_no_bloquea(self):
         self.limites(five_hour=90)
         salida = self.cambio("opus")["hookSpecificOutput"]
-        self.assertEqual(salida["permissionDecision"], "deny")
+        self.assertEqual(salida["permissionDecision"], "ask")
         self.assertIn("haiku", salida["permissionDecisionReason"])
-        self.assertIn("CLAUDE_SIN_TOPE", salida["permissionDecisionReason"])
+        self.assertIn("opus", salida["permissionDecisionReason"])
 
     def test_deja_bajar(self):
         self.limites(five_hour=90)
