@@ -9,7 +9,8 @@ const iso = (s: number) => new Date(s * 1000).toISOString()
 const cinco = (usado: number, s: number): CupoMotor => ({ kind: 'five_hour', percentUsed: usado, resetsAt: iso(s) })
 const semana = (usado: number, s: number): CupoMotor => ({ kind: 'seven_day', percentUsed: usado, resetsAt: iso(s) })
 const previo = (cinco_: unknown) => JSON.stringify({ actualizado: 1, five_hour: cinco_ })
-const salida = (p: string | null, cupos: CupoMotor[]) => JSON.parse(mezclarLimites(p, cupos, AHORA) ?? 'null')
+const salida = (p: string | null, cupos: CupoMotor[], fresco = false) =>
+  JSON.parse(mezclarLimites(p, cupos, AHORA, fresco) ?? 'null')
 
 test('sin previo escribe las dos ventanas con el ahora', () => {
   expect(salida(null, [cinco(23.5, R), semana(41.2, R + 86400)])).toEqual({
@@ -24,8 +25,21 @@ test('mismo reinicio con tolerancia de 60 s: el uso y el reinicio mayores', () =
   expect(r.five_hour).toEqual({ usado: 50, reinicio: R + 40 })
 })
 
-test('mismo reinicio con uso mayor sube', () => {
-  expect(salida(previo({ usado: 30, reinicio: R }), [cinco(55, R)]).five_hour.usado).toBe(55)
+test('una lectura fresca con el mismo reinicio sube el uso', () => {
+  expect(salida(previo({ usado: 30, reinicio: R }), [cinco(55, R)], true).five_hour.usado).toBe(55)
+})
+
+test('una lectura fresca baja el uso aunque el reinicio no cambie (cupo puesto a cero)', () => {
+  expect(salida(previo({ usado: 90, reinicio: R }), [cinco(4, R)], true).five_hour).toEqual({ usado: 4, reinicio: R })
+})
+
+test('un dato sin novedad no vuelve a subir el uso', () => {
+  expect(salida(previo({ usado: 4, reinicio: R }), [cinco(90, R)]).five_hour.usado).toBe(4)
+})
+
+test('conserva lo que la statusline anotó de cada sesión', () => {
+  const p = JSON.stringify({ actualizado: 1, five_hour: { usado: 4, reinicio: R }, visto: { a: { five_hour: 4 } } })
+  expect(salida(p, [cinco(5, R)], true).visto).toEqual({ a: { five_hour: 4 } })
 })
 
 test('reinicio posterior en más de 60 s: gana el nuevo', () => {

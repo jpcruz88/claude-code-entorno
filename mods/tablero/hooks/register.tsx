@@ -199,7 +199,7 @@ const guardarMensaje = ($: EngineInterface, m: Mensaje) => {
 // escritura lee el previo) y como mucho una vez por minuto salvo que un cupo se haya movido.
 let colaLimites: Promise<unknown> = Promise.resolve()
 let ultimaEscrituraLimites = -Infinity
-const escribirLimites = ($: EngineInterface, cupos: readonly CupoMotor[], forzar: boolean) => {
+const escribirLimites = ($: EngineInterface, cupos: readonly CupoMotor[], forzar: boolean, fresco = false) => {
   const paso = colaLimites.then(async () => {
     const ahora = await $.clock.now()
     if (!forzar && ahora - ultimaEscrituraLimites < 60_000) return
@@ -209,7 +209,7 @@ const escribirLimites = ($: EngineInterface, cupos: readonly CupoMotor[], forzar
     // `$.fs.write` crea las carpetas que falten, así que ~/.claude/jev no necesita mkdir.
     const carpeta = `${hogar}/.claude/jev`
     const previo = await $.fs.read(`${carpeta}/limites.json`).catch(() => null)
-    const texto = mezclarLimites(previo, cupos, Math.floor(ahora / 1000))
+    const texto = mezclarLimites(previo, cupos, Math.floor(ahora / 1000), fresco)
     if (texto === null) return
     // Directo y sin temporal: pesa ~120 bytes y los lectores toleran un JSON a medio escribir (el rename de fs no existe en Claude Code 2.1.331).
     await $.fs.write(`${carpeta}/limites.json`, texto)
@@ -1054,7 +1054,8 @@ export const register: Register = (on, options) => {
         limits: e.rateLimits.map(limitOf),
       }
     })
-    void escribirLimites($, e.rateLimits, e.changed.includes('rateLimits'))
+    const cupoMovido = e.changed.includes('rateLimits')
+    void escribirLimites($, e.rateLimits, cupoMovido, cupoMovido)
     if (e.promptCache) {
       const pc = e.promptCache
       await update($, extra, x => ({

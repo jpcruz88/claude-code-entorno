@@ -105,7 +105,7 @@ class GuardaUso(unittest.TestCase):
         codigo, salida = correr(self.ejemplo(), home=self.home)
         self.assertEqual(codigo, 0)
         datos = json.loads(self.archivo.read_text(encoding="utf-8"))
-        self.assertEqual(sorted(datos), ["actualizado", "five_hour", "seven_day"])
+        self.assertEqual(sorted(datos), ["actualizado", "five_hour", "seven_day", "visto"])
         self.assertGreaterEqual(datos["actualizado"], antes)
         self.assertLessEqual(datos["actualizado"], int(time.time()))
         self.assertEqual(datos["five_hour"], {"usado": 23.5, "reinicio": 1738425600})
@@ -120,20 +120,34 @@ class GuardaUso(unittest.TestCase):
         self.assertEqual(escrito["five_hour"]["reinicio"], 1738425600)
         self.assertIsInstance(escrito["five_hour"]["reinicio"], int)
 
-    def _escribir(self, usado, reinicio, ventana="seven_day"):
+    def _escribir(self, usado, reinicio, ventana="seven_day", sesion="a"):
         datos = self.ejemplo()
+        datos["session_id"] = sesion
         datos["rate_limits"][ventana] = {"used_percentage": usado, "resets_at": reinicio}
         correr(datos, home=self.home)
         return json.loads(self.archivo.read_text(encoding="utf-8"))
 
     def test_sesion_inactiva_con_mismo_reinicio_conserva_el_uso_mayor(self):
         self._escribir(80, 1738857600)
-        escrito = self._escribir(30, 1738857600)
+        escrito = self._escribir(30, 1738857600, sesion="inactiva")
         self.assertEqual(escrito["seven_day"], {"usado": 80, "reinicio": 1738857600})
+
+    def test_reinicio_de_cupo_con_la_misma_fecha_baja_el_uso(self):
+        # Anthropic puede poner el uso a cero sin mover la fecha de reinicio.
+        self._escribir(90, 1738857600)
+        escrito = self._escribir(4, 1738857600)
+        self.assertEqual(escrito["seven_day"], {"usado": 4, "reinicio": 1738857600})
+
+    def test_una_sesion_que_repite_su_dato_viejo_no_deshace_la_bajada(self):
+        self._escribir(90, 1738857600)
+        self._escribir(90, 1738857600, sesion="b")
+        self._escribir(4, 1738857600)
+        escrito = self._escribir(90, 1738857600, sesion="b")
+        self.assertEqual(escrito["seven_day"]["usado"], 4)
 
     def test_mismo_reinicio_con_tolerancia_de_60_s_conserva_el_mayor(self):
         self._escribir(80, 1738857600)
-        escrito = self._escribir(30, 1738857640)
+        escrito = self._escribir(30, 1738857640, sesion="inactiva")
         self.assertEqual(escrito["seven_day"]["usado"], 80)
 
     def test_mismo_reinicio_con_uso_mayor_sube(self):
@@ -154,12 +168,12 @@ class GuardaUso(unittest.TestCase):
     def test_actualizado_es_el_ahora_al_fusionar(self):
         self._escribir(80, 1738857600)
         antes = int(time.time())
-        escrito = self._escribir(30, 1738857600)
+        escrito = self._escribir(30, 1738857600, sesion="inactiva")
         self.assertGreaterEqual(escrito["actualizado"], antes)
 
     def test_cada_ventana_se_fusiona_por_separado(self):
         self._escribir(80, 1738857600)
-        escrito = self._escribir(60, 1738425600, ventana="five_hour")
+        escrito = self._escribir(60, 1738425600, ventana="five_hour", sesion="otra")
         # el ejemplo trae la semana en 41.2 con el mismo reinicio: gana el 80 guardado
         self.assertEqual(escrito["seven_day"]["usado"], 80)
         self.assertEqual(escrito["five_hour"]["usado"], 60)
@@ -183,7 +197,7 @@ class GuardaUso(unittest.TestCase):
         del datos["rate_limits"]["seven_day"]
         correr(datos, home=self.home)
         escrito = json.loads(self.archivo.read_text(encoding="utf-8"))
-        self.assertEqual(sorted(escrito), ["actualizado", "five_hour"])
+        self.assertEqual(sorted(escrito), ["actualizado", "five_hour", "visto"])
         self.assertEqual(escrito["five_hour"], {"usado": 23.5, "reinicio": 1738425600})
         self.assertIsNotNone(self._leer())
 
@@ -192,7 +206,7 @@ class GuardaUso(unittest.TestCase):
         del datos["rate_limits"]["seven_day"]["resets_at"]
         correr(datos, home=self.home)
         escrito = json.loads(self.archivo.read_text(encoding="utf-8"))
-        self.assertEqual(sorted(escrito), ["actualizado", "five_hour"])
+        self.assertEqual(sorted(escrito), ["actualizado", "five_hour", "visto"])
         self.assertIsNotNone(self._leer())
 
     def test_ninguna_ventana_valida_no_escribe(self):

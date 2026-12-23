@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.12.4 (tablero)
+
+- **Tope falso:** si Anthropic ponía el cupo a cero sin cambiar la fecha de reinicio, `limites.json` se quedaba con el uso viejo y el tope seguía en Haiku. Ahora una lectura nueva del motor manda, también cuando baja.
+
 ## 1.12.3 (tablero)
 
 - El marketplace pasa a llamarse `exoesqueleto`, el nombre nuevo del entorno.

@@ -74,7 +74,9 @@ fi
 # limites_json: uso de la cuenta (5 h y semana) para ~/.claude/jev/limites.json, que
 # lee el guardián de subagentes. Varias sesiones escriben el mismo archivo y una
 # inactiva trae datos viejos, así que se mezcla con lo que ya hay: con el mismo
-# reinicio (±60 s) se queda el `usado` mayor; si el reinicio nuevo es posterior, gana
+# reinicio (±60 s) manda la sesión cuyo dato cambió desde su última lectura (`visto`),
+# aunque baje; la que repite el suyo no toca nada, y una sesión nueva solo puede subirlo.
+# Si el reinicio nuevo es posterior, gana
 # el nuevo; si es anterior (dato de una ventana vieja), se conserva la ventana actual.
 # Un archivo previo roto o ausente se ignora. Vacío si no llegan rate_limits.
 #
@@ -97,22 +99,34 @@ datos=$("${vigilante[@]}" "$JQ" -r --rawfile previo "$previo" --rawfile ajustes 
   def ventana(v): (try ({usado: (v.used_percentage | select(type == "number")),
                          reinicio: (v.resets_at | ep | select(. != null))}) catch null) // null;
   def numero: type == "number";
-  def mezcla(actual; nueva):
+  def mezcla(actual; nueva; antes):
     if nueva == null then null
     elif (actual | type) != "object" or (actual.usado | numero | not)
          or (actual.reinicio | numero | not) then nueva
     elif nueva.reinicio - actual.reinicio > 60 then nueva
     elif actual.reinicio - nueva.reinicio > 60 then actual
-    else {usado: ([nueva.usado, actual.usado] | max),
+    else {usado: (if antes == null then [nueva.usado, actual.usado] | max
+                  elif antes != nueva.usado then nueva.usado
+                  else actual.usado end),
           reinicio: ([nueva.reinicio, actual.reinicio] | max)} end;
 
   (.workspace.current_dir // .cwd // "") as $dir
   | ((try ($previo | fromjson) catch null) | if type == "object" then . else {} end) as $p
+  | ((.session_id | strings) // "") as $sid
+  | (($p.visto | objects) // {}) as $visto
+  | (($visto[$sid] | objects) // {}) as $antes
+  | ventana(.rate_limits.five_hour) as $h5
+  | ventana(.rate_limits.seven_day) as $d7
   | ({actualizado: (now | floor),
-      five_hour: mezcla($p.five_hour; ventana(.rate_limits.five_hour)),
-      seven_day: mezcla($p.seven_day; ventana(.rate_limits.seven_day))}
+      five_hour: mezcla($p.five_hour; $h5; $antes.five_hour),
+      seven_day: mezcla($p.seven_day; $d7; $antes.seven_day)}
      | with_entries(select(.value != null))
-     | if has("five_hour") or has("seven_day") then tojson else "" end) as $limites
+     | if has("five_hour") or has("seven_day") then
+         . + {visto: ($visto | del(.[$sid])
+                      + {($sid): {five_hour: $h5.usado, seven_day: $d7.usado}}
+                      | to_entries | .[-30:] | from_entries)}
+         | tojson
+       else "" end) as $limites
   | ({actualizado: (now | floor),
       session_id: .session_id,
       session_name: (.session_name // null),

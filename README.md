@@ -104,7 +104,7 @@ Cada mod es un plugin propio con sus pruebas; el repo es su propio marketplace
 
 | Mod | Versión | Qué hace |
 |---|:-:|---|
-| `tablero` | 1.12.3 | Panel en español: modelo, contexto, cache, costo, cupos, git y CI, planes, subagentes, gasto por modelo y alarma 🚨 de extra high. |
+| `tablero` | 1.12.4 | Panel en español: modelo, contexto, cache, costo, cupos, git y CI, planes, subagentes, gasto por modelo y alarma 🚨 de extra high. |
 | `secret-guard` | 0.2.0 | Bloquea escribir secretos; pregunta antes de leer archivos sensibles. |
 | `tdd-gate` | 0.1.1 | Pregunta si se edita código de producción sin haber tocado una prueba. |
 | `spec-gate` | 0.1.1 | Pregunta si se edita código de producción sin una spec reciente. |
@@ -144,7 +144,7 @@ gastado la cuenta en la semana y en la ventana de 5 horas.
 | Mecanismo | Qué hace |
 |---|---|
 | `guard-subagentes.py` | Solo deja `haiku`, `sonnet`, `opus` o `fable` con esfuerzo definido; recorta según el ritmo. Sonnet y Haiku con `high` o `xhigh` bajan a `medium`. |
-| `aviso-modelo.py` | Avisa en cada mensaje si la sesión usa `xhigh`/`max` o pasa del tope; frena `/model` por encima del ritmo; arranca en Sonnet `medium` si vas pasado. |
+| `aviso-modelo.py` | Avisa en cada mensaje si la sesión usa `xhigh`/`max` o pasa del tope; pide confirmar `/model` por encima del ritmo; arranca en Sonnet `medium` si vas pasado. |
 | `subagentes-rapidos.md` | Una sola revisión por lote, Sonnet `medium` por omisión, tareas en paralelo y sin bucles `sleep`. Salió de medir **354 subagentes en serie** que dejaron una sesión más de **2,5 h** esperando. |
 | `CLAUDE_SIN_TOPE=1` | Salta el tope a propósito. |
 
