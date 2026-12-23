@@ -88,7 +88,7 @@ Sigue los pasos en orden.
    lista de `fuentes` solo si el usuario pide reevaluar.
 9. **Clasifica:** categoría (por ejemplo memoria, grafo de código, método de trabajo) y
    la pieza de este entorno que cumple hoy esa función. Revisa el repo del entorno
-   (`~/claude-code-entorno`) para nombrarla con precisión. Si no hay pieza equivalente,
+   (`~/exoesqueleto`) para nombrarla con precisión. Si no hay pieza equivalente,
    es «capacidad nueva».
 10. **Investiga** en fuentes independientes de quien la promueve: problemas conocidos,
     mantenimiento, y si existe una alternativa más nueva o mejor que la fuente no

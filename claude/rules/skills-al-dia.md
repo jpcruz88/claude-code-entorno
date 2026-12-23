@@ -4,5 +4,5 @@
 
 - Instala las skills con `npx skills add <repo> -g`, que anota su origen en `~/.agents/.skill-lock.json`. No las copies a mano a `~/.claude/skills`.
 - Instala los plugins desde un marketplace que publique la última versión. Si el marketplace la fija y se queda atrás, usa el del autor y dilo.
-- Los mods de `claude-code-entorno` llegan con el repo: sube su versión en cada cambio.
+- Los mods de `exoesqueleto` llegan con el repo: sube su versión en cada cambio.
 - Si una skill no puede actualizarse sola (es propia, la trae otro programa o desapareció de su origen), dilo al instalarla o al verlo. No la borres sin preguntar.

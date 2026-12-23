@@ -6,6 +6,10 @@ cada una se publica sola en [Releases](https://github.com/jpcruz88/claude-code-e
 Las entradas anteriores a la 1.0.0 van por fecha. Los mods tienen su propia versión y su
 propio changelog en `mods/<nombre>/`.
 
+## 2.0.0 — 2026-12-22
+
+- **Cambio de dirección:** el repo pasa de `claude-code-entorno` a `exoesqueleto`, y con él el marketplace de los mods (`tablero@exoesqueleto`), `~/.config/exoesqueleto` y las tareas programadas. El instalador migra solo una instalación anterior y conserva las opciones del tablero y los mods apagados. La carpeta de un clon que ya existe se queda como está; GitHub redirige la dirección vieja.
+
 ## 1.1.0 — 2026-12-22
 
 - El entorno se llama **Exoesqueleto**. La dirección del repo y los comandos de instalación no cambian.

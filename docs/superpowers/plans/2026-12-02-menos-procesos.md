@@ -58,7 +58,7 @@
 
 - [ ] **Step 1: Escribe las pruebas que fallan**, en una clase nueva `ProgramasLanzados`. Un `bin` temporal antepuesto al `PATH` tiene envoltorios `#!/bin/sh` para `jq`, `git`, `mv`, `cat`, `tr` y `mktemp`: cada uno anota su nombre en `$HOME/llamadas.txt` y hace `exec` del programa real (ruta absoluta sacada con `shutil.which` antes de cambiar el `PATH`).
   - `test_sin_tablero_un_jq_y_un_git`: con el ejemplo y `cwd` en un repo git temporal, `llamadas.txt` tiene `jq` 1 vez, `git` 1 vez y ninguna de `cat`, `tr` ni `mktemp`.
-  - `test_con_tablero_sin_git`: con `enabledPlugins["tablero@claude-code-entorno"] = true`, `jq` 1 vez y `git` 0 veces.
+  - `test_con_tablero_sin_git`: con `enabledPlugins["tablero@exoesqueleto"] = true`, `jq` 1 vez y `git` 0 veces.
   - `test_borra_temporales_huerfanos`: con `jev/limites.json` existente y un `jev/.limites.1.2` con mtime anterior, tras correr ya no existe `.limites.1.2`.
   - `test_head_separado_sin_rama`: en un repo con `git checkout --detach`, la salida no contiene `⎇`.
 - [ ] **Step 2: Corre y confirma que fallan.** `python3 -m unittest pruebas.test_statusline.ProgramasLanzados -v`. Esperado: FAIL en las cuentas de `jq`, `cat`, `tr`, `mktemp` y `git`, y en el temporal huérfano.
@@ -285,7 +285,7 @@
 - [ ] **Step 1: Escribe las pruebas que fallan.**
   - `test_config_completa.py`: `test_reintento_en_fallos_y_en_exitos` pasa a `test_reintento_es_un_mod`. La base no tiene `PostToolUse` ni `PostToolUseFailure`, existe `mods/jev-reintento/.claude-plugin/plugin.json`, y `jev-reintento.py` y `jev_cliente.py` siguen en `claude/hooks`. `jev-reintento.py` ya no está en `hooks_permitidos`.
   - `test_fusionar_settings.py`, `test_retira_jev_reintento`: un destino con el hook en `PostToolUse` y `PostToolUseFailure` (`*`) junto a un hook ajeno en `PostToolUseFailure` → quedan solo el ajeno y su evento; `PostToolUse` desaparece si queda vacío.
-  - `test_mods_retirados.py`, `test_instala_el_mod_de_reintento`: con el `claude` falso, `llamadas-claude.txt` contiene `plugin install jev-reintento@claude-code-entorno --scope user`.
+  - `test_mods_retirados.py`, `test_instala_el_mod_de_reintento`: con el `claude` falso, `llamadas-claude.txt` contiene `plugin install jev-reintento@exoesqueleto --scope user`.
 - [ ] **Step 2: Corre y confirma que fallan.** `python3 -m unittest pruebas.test_config_completa pruebas.test_fusionar_settings pruebas.test_mods_retirados -v`. Esperado: FAIL en las tres nuevas (en Windows, `test_mods_retirados` se omite: córrela en Mac/Linux o en el CI).
 - [ ] **Step 3: Implementa** los cambios de base, `HOOKS_RETIRADOS` y filtros.
 - [ ] **Step 4: Corre `python3 -m unittest discover -s pruebas`.** Esperado: OK.
@@ -322,8 +322,8 @@
   - Comprueba que `actualizado` avanzó y que `python3 -c "import sys; sys.path.insert(0,'claude/hooks'); import jev_limites, time, os; print(jev_limites.leer_limites(os.path.expanduser('~'), time.time()))"` no imprime `None`.
 - [ ] **Step 4: jev-reintento con `--plugin-dir`.** `claude --plugin-dir mods/jev-reintento --debug -p "Corre dos veces seguidas el comando Bash: ls /no/existe/xyz"`. Esperado: una línea nueva `tipo: "reintento"` al final de `~/.claude/jev/decisiones.jsonl`, y en el log de depuración ningún `process.run` en los éxitos. Mientras el hook viejo siga en el `settings.json` real habrá dos líneas: es esperado hasta correr el instalador.
 - [ ] **Step 5: Instalar y actualizar los mods** (pasos 6 y 7 de `mods-version`), después de fusionar la rama a `main` y correr el instalador:
-  - `claude plugin update tablero@claude-code-entorno` y `claude plugin install jev-reintento@claude-code-entorno --scope user`;
-  - `diff -rq ~/.claude/plugins/cache/claude-code-entorno/<mod>/<versión> mods/<mod>` sin diferencias (salvo `.gitignore` y `node_modules`);
+  - `claude plugin update tablero@exoesqueleto` y `claude plugin install jev-reintento@exoesqueleto --scope user`;
+  - `diff -rq ~/.claude/plugins/cache/exoesqueleto/<mod>/<versión> mods/<mod>` sin diferencias (salvo `.gitignore` y `node_modules`);
   - en `settings.json`, `guardias.py` sí y los cuatro hooks retirados no.
 - [ ] **Step 6: Guardias instalados.** `py -3 ~/.claude/hooks/guardias.py < pruebas/datos/hook-taskkill.json` imprime `"permissionDecision": "deny"`.
 - [ ] **Step 7: Commit** con `docs: menos procesos por herramienta y por statusline`. Fusiona la rama según `git.md` (CI en verde). Dile al usuario que reinicie Claude una vez y que mire `/hooks` y la línea de estado.

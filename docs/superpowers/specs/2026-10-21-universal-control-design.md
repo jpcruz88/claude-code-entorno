@@ -22,7 +22,7 @@ funcione, diciendo qué hacer.
 - Quedarse en silencio si todo está bien. Si algo falla, mandar una notificación
   de macOS con la causa principal y qué hacer.
 - Correrlo a mano en la terminal para ver el reporte completo.
-- Vivir en el repo `claude-code-entorno`, con pruebas y una sección en el README.
+- Vivir en el repo `exoesqueleto`, con pruebas y una sección en el README.
 
 ## Fuera de alcance
 
@@ -167,7 +167,7 @@ Del usuario:
 - Corre solo cada vez que prende las Mac y revisa las dos desde una.
 - Avisa solo cuando algo falla, también si la otra Mac está apagada.
 - Nunca cambia ajustes por su cuenta.
-- Va en el repo `claude-code-entorno`, con sus datos fuera del repo.
+- Va en el repo `exoesqueleto`, con sus datos fuera del repo.
 
 Decisiones mías (de quien escribe este diseño):
 
@@ -175,10 +175,10 @@ Decisiones mías (de quien escribe este diseño):
   y en bash como él.
 - La espera al iniciar sesión es de hasta 5 minutos.
 - La dirección de la otra Mac se guarda en
-  `~/.config/claude-code-entorno/universal-control.conf`, junto al `terminal.sh`
+  `~/.config/exoesqueleto/universal-control.conf`, junto al `terminal.sh`
   que ya vive ahí. Se usa el nombre `.local` y no la IP, porque la IP cambia al
   reiniciar.
-- El reporte se escribe en `~/Library/Logs/claude-code-entorno/universal-control.log`.
+- El reporte se escribe en `~/Library/Logs/exoesqueleto/universal-control.log`.
 - La notificación se manda con `osascript` (`display notification`), sin instalar
   nada.
 - Los registros deciden si hay aviso. Las revisiones de ajustes solo explican la

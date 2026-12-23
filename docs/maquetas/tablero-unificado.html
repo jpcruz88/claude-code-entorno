@@ -243,7 +243,7 @@
     L.push(filaB('Hoy', s.hoy / 20 * 100, [[`  $${s.hoy.toFixed(2)} de $20.00 de presupuesto`, 'd']], s.hoy / 20 >= 0.85 ? 'r' : s.hoy / 20 >= 0.65 ? 'a' : 'g'))
     L.push(filaB('Cupo 5 h', s.c5, [['  ↓53%', 'g'], ['  ↻ hoy 11:10 · Al ritmo actual no se agota', 'd']]))
     L.push(filaB('Cupo 7 d', s.c7, [['  ↓43%', 'g'], ['  ↻ vie 06:00 · Al ritmo actual no se agota', 'd']]))
-    L.push([etq('Proyecto'), ['claude-code-entorno', ''], [' · «Nuevo mod de prueba»', 'd']])
+    L.push([etq('Proyecto'), ['exoesqueleto', ''], [' · «Nuevo mod de prueba»', 'd']])
     const ci = s.T < 28 ? [[`${giro(s.ahora, 6)} CI corriendo`, 'm']] : [['✓ CI pasa', 'g']]
     const cambios = s.git.archivos === 0 ? [['Sin cambios', 'd']] : [[`${s.git.archivos} archivos `, ''], [`+${s.git.mas}`, 'g'], [' ', ''], [`−${s.git.menos}`, 'r']]
     L.push([etq('Git'), ...cambios, ['  · ↑1 sin subir · PR #41 · ', 'd'], ...ci])

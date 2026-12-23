@@ -17,8 +17,8 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parent.parent
 INSTALAR_COMUN = RAIZ / "herramientas" / "instalar_comun.py"
 TERMINAL = RAIZ / "terminal" / "terminal.sh"
-LINEA = ('[ -f "$HOME/.config/claude-code-entorno/terminal.sh" ] && '
-         '. "$HOME/.config/claude-code-entorno/terminal.sh"')
+LINEA = ('[ -f "$HOME/.config/exoesqueleto/terminal.sh" ] && '
+         '. "$HOME/.config/exoesqueleto/terminal.sh"')
 
 EXPORT_BYPASS = "export CLAUDE_RESUME_SALTAR_PERMISOS=1"
 
@@ -63,7 +63,7 @@ class PasoTerminal(unittest.TestCase):
 
     @property
     def copia(self):
-        return self.home / ".config" / "claude-code-entorno" / "terminal.sh"
+        return self.home / ".config" / "exoesqueleto" / "terminal.sh"
 
     def leer(self, nombre):
         archivo = self.home / nombre

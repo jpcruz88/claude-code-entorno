@@ -86,7 +86,7 @@ class CacheDeMods(Base):
         meta = repo / "mods" / "tablero" / ".claude-plugin"
         meta.mkdir(parents=True)
         (meta / "plugin.json").write_text(json.dumps({"name": "tablero", "version": version_actual}))
-        cache = self.dir / ".claude" / "plugins" / "cache" / "claude-code-entorno" / "tablero"
+        cache = self.dir / ".claude" / "plugins" / "cache" / "exoesqueleto" / "tablero"
         for v in [version_actual] + viejas:
             (cache / v).mkdir(parents=True)
             (cache / v / "x.txt").write_text(v)

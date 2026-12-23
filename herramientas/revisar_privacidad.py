@@ -19,7 +19,7 @@ Busca dos tipos de cosas:
 2. Términos privados: nombres de clientes, teléfonos… Esos NO se escriben en el
    repo (sería publicarlos). Viven en un archivo aparte, fuera del repo:
      - el que diga la variable ENTORNO_TERMINOS_PRIVADOS, o
-     - ../claude-code-entorno-privado/terminos-privados.txt (junto al repo).
+     - ../exoesqueleto-privado/terminos-privados.txt (junto al repo).
    Un término por línea; «#» para comentarios; sin distinguir mayúsculas. Una
    línea entre barras (/\\bacme\\b/) se usa como expresión regular.
    Además se agregan solos tu usuario, tu carpeta personal y el nombre del equipo.
@@ -224,8 +224,11 @@ def revisar(repo, terminos, historial=False):
 
 
 def archivo_terminos_por_omision(repo):
-    return os.environ.get("ENTORNO_TERMINOS_PRIVADOS") or str(
-        repo.parent / "claude-code-entorno-privado" / "terminos-privados.txt")
+    if os.environ.get("ENTORNO_TERMINOS_PRIVADOS"):
+        return os.environ["ENTORNO_TERMINOS_PRIVADOS"]
+    nuevo, anterior = (repo.parent / carpeta / "terminos-privados.txt"
+                       for carpeta in ("exoesqueleto-privado", "claude-code-entorno-privado"))
+    return str(anterior if anterior.exists() and not nuevo.exists() else nuevo)
 
 
 def main(argv=None):

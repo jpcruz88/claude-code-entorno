@@ -27,7 +27,7 @@ conversación.
 - **Ventanas flotantes:** `ctrl+b alt+g` abre lazygit y `ctrl+b alt+t` abre btop.
 - **Avisos:** notificación de macOS y sonido cuando un agente termina o necesita tu
   respuesta, de esta Mac o de una máquina conectada. En Mac los da
-  `herdr/avisos.py` (un servicio de launchd, `dev.claude-code-entorno.herdr-avisos`)
+  `herdr/avisos.py` (un servicio de launchd, `dev.exoesqueleto.herdr-avisos`)
   y dicen la pestaña, la máquina y el espacio: «Colabora: Claude terminó» y debajo
   «m4 › Personales». El aviso propio de herdr está apagado porque no nombra la
   máquina y su «1» es el número del espacio. Cada aviso y cada error quedan en

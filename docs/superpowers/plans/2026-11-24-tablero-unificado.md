@@ -15,7 +15,7 @@
 
 ## Global Constraints
 
-- Repo de trabajo: `~/claude-code-entorno`, en la rama `feat/tablero-1.3` creada desde `main`.
+- Repo de trabajo: `~/exoesqueleto`, en la rama `feat/tablero-1.3` creada desde `main`.
 - La versión del tablero pasa de `1.2.0` a `1.3.0`, en `mods/tablero/.claude-plugin/plugin.json` y en `.claude-plugin/marketplace.json`.
 - Textos en español, con mayúscula inicial en etiquetas y estados.
 - Estados: `⠹ En curso`, `◆ Te espera`, `✓ Hecho`, `✗ Falló`, `⠹ Trabajando`, `○ En espera`, `○ Inactiva`. Una pregunta va en la línea siguiente, con `↳ `. Nunca un `?` como símbolo.
@@ -59,13 +59,13 @@
 
 - [ ] **Step 1: Escribe las pruebas que fallan**, en `pruebas/test_statusline.py`, con `HOME` temporal y un `settings.json` falso:
   - `test_escribe_linea_por_sesion`: con stdin `{"session_id":"abc","session_name":"Prueba","thinking":{"enabled":true},"prompt_cache":{"warm":true,"ttl":"5m","expires_at":1900000000,"hit_ratio":0.91},"pr":{"number":41,"url":"u","review_state":"pending"}}`, el archivo `linea/abc.json` existe y tiene `session_name == "Prueba"`, `thinking is True`, `prompt_cache.expires_at == 1900000000` y `pr.number == 41`.
-  - `test_silencio_con_tablero`: con `{"enabledPlugins":{"tablero@claude-code-entorno":true}}`, stdout queda vacío, y `jev/limites.json` se sigue escribiendo si llegan `rate_limits`.
+  - `test_silencio_con_tablero`: con `{"enabledPlugins":{"tablero@exoesqueleto":true}}`, stdout queda vacío, y `jev/limites.json` se sigue escribiendo si llegan `rate_limits`.
   - `test_imprime_sin_tablero`: sin esa clave, stdout contiene el nombre del modelo, como hoy.
   - `test_sin_session_id_no_escribe`: si falta `session_id`, no se crea nada en `linea/`.
 - [ ] **Step 2: Corre las pruebas y confirma que fallan.** Comando: `python3 -m unittest pruebas.test_statusline -v`. Esperado: FAIL en las 4 nuevas.
 - [ ] **Step 3: Implementa en `claude/statusline.sh`:**
   - Una función `guardar_linea`, con el mismo patrón atómico que `guardar_uso` (`mktemp` en la carpeta, `chmod 700` de la carpeta y `mv -f`).
-  - Antes de imprimir: `if jq -e '.enabledPlugins["tablero@claude-code-entorno"] == true' "$HOME/.claude/settings.json" >/dev/null 2>&1; then exit 0; fi`.
+  - Antes de imprimir: `if jq -e '.enabledPlugins["tablero@exoesqueleto"] == true' "$HOME/.claude/settings.json" >/dev/null 2>&1; then exit 0; fi`.
 - [ ] **Step 4: Corre `python3 -m unittest discover -s pruebas`.** Esperado: OK.
 - [ ] **Step 5: Commit** con `feat(statusline): guarda datos por sesión para el tablero y calla con él`.
 
@@ -245,12 +245,12 @@
 - Delete: `mods/barra-plan/`, `mods/aduana-panel/` y `mods/caveman-badge/`.
 - Modify:
   - `.claude-plugin/marketplace.json`: quita las tres entradas y pone el tablero en `1.3.0`;
-  - `herramientas/instalar_comun.py`: añade `MODS_RETIRADOS = ["barra-plan", "aduana-panel", "caveman-badge", "plan-progress"]` y, en `mods()`, corre `claude plugin uninstall <n>@claude-code-entorno --scope user` para los que estén instalados (y en `--simular`, solo lo anuncia);
+  - `herramientas/instalar_comun.py`: añade `MODS_RETIRADOS = ["barra-plan", "aduana-panel", "caveman-badge", "plan-progress"]` y, en `mods()`, corre `claude plugin uninstall <n>@exoesqueleto --scope user` para los que estén instalados (y en `--simular`, solo lo anuncia);
   - `claude/hooks/caveman-activo.py`: el comentario de la línea 30 pasa a nombrar `tablero/hooks/caveman.ts`;
   - `README.md`, `docs/GUIA-DE-USO.md`, `CHANGELOG.md`, `mods/tablero/README.md`, `mods/tablero/CHANGELOG.md` (entrada `1.3.0`) y `mods/tablero/.claude-plugin/plugin.json`: versión `1.3.0`, descripción, `extras` y `presupuestoDiario` en `userConfig`.
 - Test: `pruebas/test_instalar.py`.
 
-- [ ] **Step 1: Prueba que falla** en `pruebas/test_instalar.py`: `test_mods_retirados_se_desinstalan_en_simulacion`. Con `--simular` y un `claude` falso que lista `barra-plan@claude-code-entorno` como instalado, la salida contiene `haría: claude plugin uninstall barra-plan@claude-code-entorno`.
+- [ ] **Step 1: Prueba que falla** en `pruebas/test_instalar.py`: `test_mods_retirados_se_desinstalan_en_simulacion`. Con `--simular` y un `claude` falso que lista `barra-plan@exoesqueleto` como instalado, la salida contiene `haría: claude plugin uninstall barra-plan@exoesqueleto`.
 - [ ] **Step 2: Corre `python3 -m unittest discover -s pruebas`.** Esperado: FAIL.
 - [ ] **Step 3: Implementa, borra y documenta.**
 - [ ] **Step 4: Corre `python3 -m unittest discover -s pruebas`, `claude plugin test mods/tablero` y `./exportar.sh`.** Esperado: todo OK y la revisión de privacidad limpia.
@@ -259,12 +259,12 @@
 ### Task 9: Instalación real y prueba de punta a punta
 
 - [ ] **Step 1:** `git push -u origin feat/tablero-1.3` y abrir el PR.
-- [ ] **Step 2:** Desde `~/claude-code-entorno`:
-  1. `claude plugin marketplace update claude-code-entorno`;
-  2. `claude plugin update tablero@claude-code-entorno`;
+- [ ] **Step 2:** Desde `~/exoesqueleto`:
+  1. `claude plugin marketplace update exoesqueleto`;
+  2. `claude plugin update tablero@exoesqueleto`;
   3. `claude plugin uninstall` de los tres mods retirados;
   4. `cp claude/statusline.sh ~/.claude/statusline.sh`, o el paso del instalador que lo copia.
-- [ ] **Step 3:** `diff -rq -x .gitignore -x node_modules ~/.claude/plugins/cache/claude-code-entorno/tablero/1.3.0 mods/tablero` debe salir sin diferencias.
+- [ ] **Step 3:** `diff -rq -x .gitignore -x node_modules ~/.claude/plugins/cache/exoesqueleto/tablero/1.3.0 mods/tablero` debe salir sin diferencias.
 - [ ] **Step 4:** Prueba real: arrancar `claude --plugin-dir mods/tablero` en una sesión de herdr y comprobar:
   - pedirle un plan de 3 pasos y lanzar 2 subagentes, y ver Planes y Agentes;
   - cerrar el panel y ver el resumen sobre el prompt;

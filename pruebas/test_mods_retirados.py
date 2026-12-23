@@ -20,8 +20,8 @@ RETIRADOS = ["barra-plan", "aduana-panel", "caveman-badge", "plan-progress"]
 CLAUDE_FALSO = """#!/bin/sh
 echo "$*" >> "$HOME/llamadas-claude.txt"
 case "$*" in
-  "plugin list --json") echo '[{"id":"barra-plan@claude-code-entorno"},{"id":"superpowers@claude-plugins-official"}]' ;;
-  "plugin marketplace list --json") echo '[{"name":"claude-code-entorno"}]' ;;
+  "plugin list --json") echo '[{"id":"barra-plan@exoesqueleto"},{"id":"superpowers@claude-plugins-official"}]' ;;
+  "plugin marketplace list --json") echo '[{"name":"exoesqueleto"}]' ;;
   *--json*) echo "[]" ;;
   "mcp get"*) exit 1 ;;
 esac
@@ -67,7 +67,7 @@ class ModsRetirados(unittest.TestCase):
     def test_desinstala_el_retirado_que_esta_instalado_y_no_toca_los_demas(self):
         self.correr()
         llamadas = self.llamadas()
-        self.assertIn("plugin uninstall barra-plan@claude-code-entorno --scope user", llamadas)
+        self.assertIn("plugin uninstall barra-plan@exoesqueleto --scope user", llamadas)
         self.assertNotIn("plugin uninstall caveman-badge", llamadas)
         self.assertNotIn("plugin uninstall superpowers@superpowers-marketplace", llamadas)
 
@@ -92,11 +92,11 @@ class ModsRetirados(unittest.TestCase):
 
     def test_instala_el_mod_de_reintento(self):
         self.correr()
-        self.assertIn("plugin install jev-reintento@claude-code-entorno --scope user", self.llamadas())
+        self.assertIn("plugin install jev-reintento@exoesqueleto --scope user", self.llamadas())
 
     def test_en_simulacion_solo_lo_anuncia(self):
         salida = self.correr("--simular")
-        self.assertIn("haría: claude plugin uninstall barra-plan@claude-code-entorno", salida)
+        self.assertIn("haría: claude plugin uninstall barra-plan@exoesqueleto", salida)
         self.assertNotIn("plugin uninstall", self.llamadas())
 
 

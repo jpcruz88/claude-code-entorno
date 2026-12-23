@@ -318,7 +318,7 @@ def _skills_sin_origen(home):
             for n in sin if n not in (avisadas or [])]
 
 
-MARKETPLACES_SIN_ACTUALIZAR = ("claude-code-entorno", "synced", "skills-dir", "builtin")
+MARKETPLACES_SIN_ACTUALIZAR = ("exoesqueleto", "claude-code-entorno", "synced", "skills-dir", "builtin")
 
 # Fórmula de Homebrew de cada programa, para actualizarlo con `brew upgrade` si se instaló así.
 FORMULAS_BREW = {"programa:herdr": "herdr", "MCP:codebase-memory": "codebase-memory-mcp",
@@ -484,16 +484,18 @@ def skills_cli(home=None):
     """SKILLS_CLI de herramientas/instalar_comun.py, para no duplicarlo a mano.
 
     Busca en el repo vecino a este archivo y, con el hook instalado en ~/.claude/hooks,
-    en <home>/claude-code-entorno.
+    en <home>/exoesqueleto.
     """
+    base = Path(home if home is not None else Path.home())
     candidatos = [Path(__file__).resolve().parent.parent.parent / "herramientas" / "instalar_comun.py",
-                  Path(home if home is not None else Path.home())
-                  / "claude-code-entorno" / "herramientas" / "instalar_comun.py"]
+                  # La segunda carpeta es la de los clones hechos con el nombre anterior.
+                  *(base / carpeta / "herramientas" / "instalar_comun.py"
+                    for carpeta in ("exoesqueleto", "claude-code-entorno"))]
     for ruta in candidatos:
         valor = _skills_cli_de(ruta)
         if valor:
             return valor
-    # Último recurso: ni el repo ni ~/claude-code-entorno están en este equipo.
+    # Último recurso: ni el repo ni ~/exoesqueleto están en este equipo.
     return "skills@1.7.2"
 
 
@@ -631,7 +633,7 @@ def _ruta_diff(home, ahora, nombre, tipo, usadas):
 
 TIEMPO_INSTALADOR = 1800   # el instalador del entorno salta lo hecho, pero puede bajar programas
 CLAVE_ENTORNO = "entorno"
-NOMBRE_ENTORNO = "claude-code-entorno"
+NOMBRE_ENTORNO = "exoesqueleto"
 
 
 def _ok(ejecutar, cmd, timeout=TIEMPO_CONSULTA):

@@ -76,8 +76,8 @@ test('un resultado.json mayor que el tope da null', () => {
 test('el repo del entorno enseña su motivo o su error, no el texto genérico', () => {
   const r = leerAlDia(
     json({
-      fallos: [{ nombre: 'claude-code-entorno', tipo: 'entorno', error: 'fatal: Not possible to fast-forward' }],
-      pendientes: [{ nombre: 'claude-code-entorno', tipo: 'entorno', motivo: 'copia con cambios sin commit · no se tocó' }],
+      fallos: [{ nombre: 'exoesqueleto', tipo: 'entorno', error: 'fatal: Not possible to fast-forward' }],
+      pendientes: [{ nombre: 'exoesqueleto', tipo: 'entorno', motivo: 'copia con cambios sin commit · no se tocó' }],
     }),
     AHORA,
   )

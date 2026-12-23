@@ -41,14 +41,14 @@ Qué lee, qué lanza y qué escribe. Cada fuente se apaga con la opción `extras
 En Claude Code 2.1.275 o posterior:
 
 ```
-/plugin install tablero --marketplace jpcruz88/claude-code-entorno
+/plugin install tablero --marketplace jpcruz88/exoesqueleto
 ```
 
 O desde la terminal:
 
 ```
-claude plugin marketplace add jpcruz88/claude-code-entorno
-claude plugin install tablero@claude-code-entorno --scope user
+claude plugin marketplace add jpcruz88/exoesqueleto
+claude plugin install tablero@exoesqueleto --scope user
 ```
 
 Reinicia Claude. El panel sale junto al chat y su cabecera dice `v<versión>`. Para verlo en marcha, pide a Claude que lance dos o tres subagentes: la cabecera pasa a `● trabajando` y cada agente sale en la sección de agentes. La caja JEV solo se llena si usas los hooks de Jev de este repo (ver «Jev»), y la caja AL DÍA solo si usas el hook `al-dia.py`.

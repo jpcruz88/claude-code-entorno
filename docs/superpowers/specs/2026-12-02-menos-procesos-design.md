@@ -87,7 +87,7 @@ byte en 6 casos): lee stdin con `read`, un solo jq bajo `/usr/bin/timeout -k 1 5
 falta la carpeta, una sola llamada a git (`status --porcelain=v2 --branch`) y
 borra los temporales `.limites.*`/`.linea.*` más viejos que su destino. Sobre esa
 versión cambia una cosa: **`limites.json` solo se escribe si el tablero no está
-activo** (`enabledPlugins["tablero@claude-code-entorno"] == true` en
+activo** (`enabledPlugins["tablero@exoesqueleto"] == true` en
 `~/.claude/settings.json`, leído por el mismo jq).
 
 | Modo | Qué hace | Programas que lanza el script |

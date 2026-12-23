@@ -29,8 +29,8 @@ aceptar.
 
    ```powershell
    cd $env:USERPROFILE
-   git clone https://github.com/jpcruz88/claude-code-entorno.git
-   cd claude-code-entorno
+   git clone https://github.com/jpcruz88/exoesqueleto.git
+   cd exoesqueleto
    ```
 
    > Si en vez de `git clone` se descarga el ZIP desde GitHub, después de
@@ -121,8 +121,8 @@ aceptar.
 ## Instalación en Mac (u otra computadora con macOS o Linux)
 
 ```bash
-git clone https://github.com/jpcruz88/claude-code-entorno.git
-cd claude-code-entorno
+git clone https://github.com/jpcruz88/exoesqueleto.git
+cd exoesqueleto
 ./instalar.sh --simular   # ver qué haría
 ./instalar.sh             # instalar
 ```
@@ -191,16 +191,16 @@ cd claude-code-entorno
 10. **Neovim** (Mac y Linux): copia `nvim/` a `~/.config/nvim`, salvo que ya tengas
     ahí una config tuya (entonces avisa y no la toca).
 11. **Terminal** (Mac y Linux): copia `terminal/terminal.sh` a
-    `~/.config/claude-code-entorno/` y agrega a tu `~/.zshrc` (o `~/.bashrc`, según
+    `~/.config/exoesqueleto/` y agrega a tu `~/.zshrc` (o `~/.bashrc`, según
     tu shell) una línea que lo carga, solo la primera vez.
 12. **Atajo `cl`**: en Mac y Linux copia `terminal/cl` a `~/.local/bin/cl` (y avisa
     si esa carpeta no está en tu `PATH`). En Windows agrega a tu perfil de
     PowerShell (7 y 5.1) la función
     `function cl { claude --dangerously-skip-permissions @args }`, solo la primera vez.
 13. **OpenCode**: en Mac y Linux copia `opencode/opencode.sh` a
-    `~/.config/claude-code-entorno/` y `opencode/opencode-go-modelos` a
+    `~/.config/exoesqueleto/` y `opencode/opencode-go-modelos` a
     `~/.local/bin/`, y agrega al rc la línea que carga el primero. En Windows copia
-    `opencode/opencode.ps1` a `%USERPROFILE%\.config\claude-code-entorno\` y lo
+    `opencode/opencode.ps1` a `%USERPROFILE%\.config\exoesqueleto\` y lo
     carga desde tu perfil de PowerShell (7 y 5.1). Solo define `cl-go` y `cl-or` si
     su variable de entorno existe; no pide ni escribe claves. Ver
     [OpenCode como respaldo](herramientas.md#opencode-como-respaldo).
