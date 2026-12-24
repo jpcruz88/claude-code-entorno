@@ -6,6 +6,12 @@ cada una se publica sola en [Releases](https://github.com/jpcruz88/claude-code-e
 Las entradas anteriores a la 1.0.0 van por fecha. Los mods tienen su propia versión y su
 propio changelog en `mods/<nombre>/`.
 
+## 2.0.2 — 2026-12-23
+
+- **El handoff llega siempre a Claude:** Claude Code recorta a una vista previa de 2,000 caracteres lo que pase de 10,000, y un `handoff.md` largo se perdía al abrir y en cada compactación. Ahora el hook entrega el principio y el final dentro del límite, y dice qué líneas faltan.
+- **El handoff se mantiene al día en sesiones largas:** al compactar, si lleva más de 12 horas sin tocarse, no existe o no cabe, el hook pide actualizarlo antes de seguir. Antes dependía de cerrar la sesión o de que el usuario escribiera justo antes de compactar.
+- Reglas: `memoria.md` fija el handoff como estado actual (menos de 8,000 caracteres, lo viejo a `handoff-historial.md`) y `avisos.md` deja de pedir esperas encadenadas en primer plano, que contradecían a `subagentes-rapidos.md`.
+
 ## 2.0.1 — 2026-12-23
 
 - **Tope falso de uso:** al reiniciarse el cupo sin cambiar su fecha, el entorno seguía creyendo el uso anterior y bajaba todo a Haiku. Ahora el dato nuevo puede bajar.

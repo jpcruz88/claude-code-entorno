@@ -57,6 +57,10 @@ DevOps, GitLab, Bitbucket o cualquier servidor git. El hook
 
 - **Al iniciar sesión** (`SessionStart`): si esta computadora no tiene memoria maestra,
   Claude te pregunta si quieres crearla. Si ya la tiene, trae los cambios del repo.
+- **Al abrir y al compactar:** entrega a Claude el `handoff.md` del proyecto, siempre por
+  debajo de los 10,000 caracteres que admite Claude Code. Si es más largo, van el principio
+  y el final, y se le dice qué líneas faltan. Si al compactar lleva más de 12 horas sin
+  tocarse, le pide actualizarlo antes de seguir. Lo viejo va en `handoff-historial.md`.
 - **Al terminar cada turno** (`Stop`): deja la subida en segundo plano y no te hace esperar.
   La subida espera dos minutos para juntar los cambios de varios turnos en un solo commit.
   Si falla, lo intenta otra vez en el siguiente turno y te avisa.

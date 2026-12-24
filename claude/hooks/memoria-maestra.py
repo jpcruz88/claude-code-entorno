@@ -311,10 +311,21 @@ def traer(clon):
         git(clon, "pull", "-q", "--ff-only", "origin", "HEAD", timeout=TIEMPO_RED)
 
 
+# Claude Code entrega como mucho 10,000 caracteres por hook: si te pasas, el modelo solo ve
+# los primeros 2,000 y la ruta de un archivo, y nadie le pide que lo lea.
+TOPE_CONTEXTO = 9500
+TOPE_GIT = 1500
+HORAS_VIEJO = 12  # al compactar, un handoff sin tocar en este tiempo se pide de nuevo
 PIDE_HANDOFF = (
-    "Al cerrar la sesión, o cuando el usuario diga que cierra, actualiza handoff.md en la "
-    "carpeta de memoria de este proyecto: qué se hizo, qué sigue, decisiones y archivos "
-    "tocados. Así la próxima sesión retoma sin que el usuario repita el contexto."
+    "Actualiza handoff.md, en la carpeta de memoria de este proyecto, al terminar cada bloque "
+    "de trabajo y al cerrar la sesión: qué pidió el usuario, qué se hizo, qué quedó verificado, "
+    "decisiones y qué sigue. Guarda solo el estado actual, con lo nuevo arriba y menos de 8,000 "
+    "caracteres; lo terminado pasa a handoff-historial.md."
+)
+ACTUALIZA_YA = (
+    "ANTES DE SEGUIR: la conversación se acaba de compactar y el handoff no está al día. "
+    "Escribe ahora handoff.md con lo que sabes por el resumen y por el hilo literal, y después "
+    "continúa con lo que estabas haciendo, sin pedir permiso."
 )
 
 
@@ -347,20 +358,78 @@ def escribir_handoff_auto(cwd, base=None):
     destino.write_text(texto, encoding="utf-8")
 
 
-def texto_inicio(cwd, base=None):
-    """Lo que Claude lee al abrir: handoff de la sesión anterior y estado de git."""
-    partes = []
+def _largo(texto):
+    """Caracteres como los cuenta Claude Code (UTF-16: un emoji vale dos)."""
+    return len(texto.encode("utf-16-le")) // 2
+
+
+def _principio(texto, tope):
+    return texto.encode("utf-16-le")[:max(tope, 0) * 2].decode("utf-16-le", "ignore")
+
+
+def _final(texto, tope):
+    datos = texto.encode("utf-16-le")
+    return datos[max(len(datos) - max(tope, 0) * 2, 0):].decode("utf-16-le", "ignore")
+
+
+def extracto(texto, tope):
+    """`texto` si cabe; si no, su principio y su final, y qué líneas faltan en medio.
+
+    Van los dos extremos porque unos proyectos anotan lo nuevo arriba y otros abajo.
+    """
+    if _largo(texto) <= tope:
+        return texto
+    libre = tope - 100  # lo que ocupa la marca de en medio
+    cabeza = _principio(texto, libre * 6 // 10)
+    cabeza = cabeza.rpartition("\n")[0] or cabeza
+    cola = _final(texto, libre * 4 // 10)
+    cola = cola.partition("\n")[2] or cola
+    desde = min(cabeza.count("\n") + 2, texto.count("\n") + 1)
+    hasta = max(texto.count("\n") - cola.count("\n"), desde)
+    return "%s\n\n[… faltan las líneas %d a %d de handoff.md …]\n\n%s" % (cabeza, desde, hasta, cola)
+
+
+def horas_sin_actualizar(ruta):
+    """Horas desde el último cambio. En un clon la fecha del archivo es la de la descarga: manda git."""
+    cuando = ruta.stat().st_mtime
+    if git(ruta.parent, "status", "--porcelain", "--", ruta.name).stdout.strip() == "":
+        fecha = git(ruta.parent, "log", "-1", "--format=%ct", "--", ruta.name).stdout.strip()
+        if fecha.isdigit():
+            cuando = int(fecha)
+    return max(time.time() - cuando, 0) / 3600
+
+
+def texto_inicio(cwd, base=None, compactado=False, tope=TOPE_CONTEXTO):
+    """Lo que Claude lee al abrir o tras compactar: handoff y estado de git, siempre bajo `tope`."""
     manual = ruta_handoff(cwd, base)
-    if manual.exists():
-        partes.append("Handoff de la sesión anterior (handoff.md):\n" +
-                      manual.read_text(encoding="utf-8"))
     auto = carpeta_memoria(cwd, base) / "handoff-auto.md"
-    if auto.exists():
-        partes.append("Estado de git al cierre (handoff-auto.md):\n" +
-                      auto.read_text(encoding="utf-8"))
-    if not partes:
+    escrito = manual.read_text(encoding="utf-8") if manual.exists() else ""
+    estado = auto.read_text(encoding="utf-8") if auto.exists() else ""
+    if not (escrito or estado or compactado):
         return ""
-    return "\n\n".join(partes) + "\n\n" + PIDE_HANDOFF
+    avisos = []
+    horas = horas_sin_actualizar(manual) if escrito else None
+    largo = _largo(escrito)
+    if compactado and (horas is None or horas >= HORAS_VIEJO or largo > TOPE_CONTEXTO):
+        avisos.append(ACTUALIZA_YA)
+    if horas is not None and horas >= 48:
+        avisos.append("Ojo: handoff.md lleva %d días sin actualizarse; comprueba con git y con el "
+                      "código antes de fiarte de él." % (horas // 24))
+    if largo > TOPE_CONTEXTO - 2500:
+        avisos.append("handoff.md mide %d caracteres y aquí puede no caber entero. Está en %s : lee "
+                      "las líneas que falten si tu tarea depende de ellas, y déjalo en menos de 8,000 "
+                      "pasando lo terminado a handoff-historial.md, sin borrar nada." % (largo, manual))
+    avisos.append(PIDE_HANDOFF)
+    partes = ["\n\n".join(avisos)]
+    if estado:
+        if _largo(estado) > TOPE_GIT:
+            estado = _principio(estado, TOPE_GIT) + "\n[… recortado; usa git status]"
+        partes.append("Estado de git al cierre (handoff-auto.md):\n" + estado)
+    if escrito:
+        titulo = "Handoff de la sesión anterior (handoff.md):\n"
+        usado = sum(_largo(p) + 2 for p in partes) + len(titulo)
+        partes.insert(1, titulo + extracto(escrito, tope - usado))
+    return "\n\n".join(partes)
 
 
 def leer_config():
@@ -388,11 +457,14 @@ def modo_inicio():
     cwd = datos.get("cwd") or os.getcwd()
     cfg = leer_config()
     if cfg is None:
-        _emitir("\n\n".join(x for x in [PREGUNTA, texto_inicio(cwd)] if x))
-        return
-    traer(cfg.get("clon", ""))
-    enlazar_proyecto(cwd, cfg.get("clon", ""))
-    _emitir("\n\n".join(x for x in [tomar_aviso(), texto_inicio(cwd)] if x))
+        previo = PREGUNTA
+    else:
+        traer(cfg.get("clon", ""))
+        enlazar_proyecto(cwd, cfg.get("clon", ""))
+        previo = _principio(tomar_aviso() or "", 2000)
+    texto = texto_inicio(cwd, compactado=datos.get("source") == "compact",
+                         tope=TOPE_CONTEXTO - _largo(previo) - 2)
+    _emitir("\n\n".join(x for x in [previo, texto] if x))
 
 
 def aviso_sin_ver():

@@ -105,6 +105,110 @@ class Contexto(ConProyecto):
         self.assertIn("cerrar", texto.lower())
 
 
+def largo(texto):
+    """Como mide Claude Code (JavaScript): un emoji cuenta dos."""
+    return len(texto.encode("utf-16-le")) // 2
+
+
+class Tope(ConProyecto):
+    """Claude Code cambia por una vista previa de 2,000 caracteres lo que pase de 10,000."""
+
+    def escribir(self, texto):
+        (self.memoria / "handoff.md").write_text(texto, encoding="utf-8")
+
+    def grande(self):
+        medio = "".join("## bloque %d\n%s\n" % (i, "relleno 🧭 " * 40) for i in range(300))
+        return "PRIMERA LÍNEA\n" + medio + "ÚLTIMA LÍNEA\n"
+
+    def test_un_handoff_enorme_cabe_en_el_tope(self):
+        self.escribir(self.grande())
+        self.assertLess(largo(mm.texto_inicio(self.proyecto, self.base)), 10000)
+
+    def test_conserva_el_principio_y_el_final(self):
+        # Unos proyectos anotan lo nuevo arriba y otros abajo.
+        self.escribir(self.grande())
+        texto = mm.texto_inicio(self.proyecto, self.base)
+        self.assertIn("PRIMERA LÍNEA", texto)
+        self.assertIn("ÚLTIMA LÍNEA", texto)
+
+    def test_dice_que_lineas_faltan_y_donde_leerlas(self):
+        self.escribir(self.grande())
+        texto = mm.texto_inicio(self.proyecto, self.base)
+        self.assertRegex(texto, r"líneas \d+ a \d+")
+        self.assertIn(str(self.memoria / "handoff.md"), texto)
+        self.assertIn("handoff-historial.md", texto)
+
+    def test_las_lineas_omitidas_son_las_que_faltan(self):
+        lineas = ["linea-%04d %s" % (i, "x" * 60) for i in range(1, 1001)]
+        self.escribir("\n".join(lineas))
+        texto = mm.texto_inicio(self.proyecto, self.base)
+        import re
+        desde, hasta = map(int, re.search(r"líneas (\d+) a (\d+)", texto).groups())
+        for i in range(1, 1001):
+            self.assertEqual("linea-%04d " % i in texto, not desde <= i <= hasta, i)
+
+    def test_una_sola_linea_enorme_tambien_cabe(self):
+        self.escribir("inicio " + "x" * 50000 + " final")
+        texto = mm.texto_inicio(self.proyecto, self.base)
+        self.assertLess(largo(texto), 10000)
+        self.assertIn("inicio ", texto)
+
+    def test_muchos_cambios_en_git_no_se_comen_el_handoff(self):
+        self.escribir("Sigue: publicar el lote 4.\n")
+        (self.memoria / "handoff-auto.md").write_text("?? archivo.txt\n" * 5000, encoding="utf-8")
+        texto = mm.texto_inicio(self.proyecto, self.base)
+        self.assertLess(largo(texto), 10000)
+        self.assertIn("Sigue: publicar el lote 4.", texto)
+
+    def test_uno_corto_llega_entero_y_sin_avisos(self):
+        self.escribir("Sigue: publicar el lote 4.\n")
+        texto = mm.texto_inicio(self.proyecto, self.base)
+        self.assertNotIn("puede no caber", texto)
+        self.assertNotIn("faltan las líneas", texto)
+
+
+class AlCompactar(ConProyecto):
+    """Las sesiones largas no se cierran: compactan. Ahí se pide actualizar el handoff."""
+
+    def escribir(self, texto, horas=0):
+        ruta = self.memoria / "handoff.md"
+        ruta.write_text(texto, encoding="utf-8")
+        import time
+        cuando = time.time() - horas * 3600
+        os.utime(str(ruta), (cuando, cuando))
+
+    def test_si_esta_viejo_pide_actualizarlo_antes_de_seguir(self):
+        self.escribir("x\n", horas=72)
+        texto = mm.texto_inicio(self.proyecto, self.base, compactado=True)
+        self.assertTrue(texto.startswith(mm.ACTUALIZA_YA[:40]), texto[:200])
+        self.assertIn("3 días", texto)
+
+    def test_si_esta_reciente_no_lo_pide(self):
+        self.escribir("x\n", horas=1)
+        texto = mm.texto_inicio(self.proyecto, self.base, compactado=True)
+        self.assertNotIn(mm.ACTUALIZA_YA, texto)
+
+    def test_si_no_existe_pide_crearlo(self):
+        texto = mm.texto_inicio(self.proyecto, self.base, compactado=True)
+        self.assertIn(mm.ACTUALIZA_YA, texto)
+
+    def test_al_abrir_solo_avisa_de_que_esta_viejo(self):
+        self.escribir("x\n", horas=72)
+        texto = mm.texto_inicio(self.proyecto, self.base)
+        self.assertNotIn(mm.ACTUALIZA_YA, texto)
+        self.assertIn("3 días", texto)
+
+    def test_la_edad_sale_de_git_y_no_de_la_copia(self):
+        # Al clonar en otra máquina el archivo parece recién escrito.
+        git(self.memoria, "init", "-q", "-b", "main")
+        self.escribir("x\n")
+        git(self.memoria, "add", "handoff.md")
+        entorno = dict(os.environ, GIT_COMMITTER_DATE="2026-01-01T00:00:00Z")
+        subprocess.run(["git", "-C", str(self.memoria), "-c", "user.email=p@localhost", "-c", "user.name=P",
+                        "commit", "-q", "-m", "x"], env=entorno, check=True)
+        self.assertGreater(mm.horas_sin_actualizar(self.memoria / "handoff.md"), 24)
+
+
 class HookInicioFin(ConProyecto):
     def correr(self, modo, datos, *extra):
         entorno = dict(os.environ)
@@ -120,6 +224,13 @@ class HookInicioFin(ConProyecto):
         salida = self.correr("inicio", {"cwd": str(self.proyecto)})
         contexto = json.loads(salida)["hookSpecificOutput"]["additionalContext"]
         self.assertIn("Quedamos en la mascota.", contexto)
+
+    def test_inicio_tras_compactar_cabe_y_pide_actualizar(self):
+        (self.memoria / "handoff.md").write_text("dato viejo\n" * 20000, encoding="utf-8")
+        salida = self.correr("inicio", {"cwd": str(self.proyecto), "source": "compact"})
+        contexto = json.loads(salida)["hookSpecificOutput"]["additionalContext"]
+        self.assertLess(largo(contexto), 10000)
+        self.assertIn(mm.ACTUALIZA_YA, contexto)
 
     def test_subir_escribe_el_handoff_auto(self):
         self.repo_git()

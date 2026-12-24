@@ -48,6 +48,19 @@ Una línea por memoria, sin frontmatter y sin contenido:
   verifica que sigue existiendo.
 - Nunca guardes claves, tokens, contraseñas ni datos personales de terceros.
 
+### El handoff
+
+`handoff.md` es el estado **actual** del trabajo, no una bitácora. Al abrir y al compactar,
+un hook te lo entrega, y Claude Code no deja pasar más de 10,000 caracteres.
+
+- Mantenlo en menos de 8,000 caracteres, con lo nuevo arriba: qué pidió el usuario, qué está
+  hecho y verificado, qué sigue, decisiones vigentes y qué no se debe tocar.
+- Actualízalo al terminar cada bloque de trabajo, no solo al cerrar. Reescribe lo que cambió;
+  no agregues otra sección encima.
+- Lo terminado pasa a `handoff-historial.md`, que no se carga solo: búscalo ahí si hace falta.
+- Al terminar un lote grande, sugiere al usuario abrir una sesión nueva: con el handoff al día
+  retoma mejor que una sesión compactada decenas de veces.
+
 ### El hilo de la conversación
 
 - Tras compactar o reanudar, el hook `hilo.py` te da los mensajes del usuario tal como
