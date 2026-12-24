@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.13.0 (tablero)
+
+- **Aviso de sesión cargada:** desde la quinta compactación, el panel dice «Sesión cargada» (en la vista de mapa, en la franja y solo en reposo) y qué hacer: escribir `/clear` si el handoff es de las últimas 12 horas, o pedir antes que se guarde. También sale un aviso emergente al terminar el turno, y se repite cada cinco compactaciones. El contador vuelve a cero con `/clear` y al reabrir la sesión.
+
 ## 1.12.4 (tablero)
 
 - **Tope falso:** si Anthropic ponía el cupo a cero sin cambiar la fecha de reinicio, `limites.json` se quedaba con el uso viejo y el tope seguía en Haiku. Ahora una lectura nueva del motor manda, también cuando baja.

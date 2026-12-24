@@ -6,6 +6,10 @@ cada una se publica sola en [Releases](https://github.com/jpcruz88/claude-code-e
 Las entradas anteriores a la 1.0.0 van por fecha. Los mods tienen su propia versión y su
 propio changelog en `mods/<nombre>/`.
 
+## 2.1.0 — 2026-12-23
+
+- **Aviso de sesión cargada (tablero 1.13.0):** desde la quinta compactación, el tablero dice que conviene abrir una sesión nueva y si el handoff está al día para hacerlo sin perder el hilo.
+
 ## 2.0.2 — 2026-12-23
 
 - **El handoff llega siempre a Claude:** Claude Code recorta a una vista previa de 2,000 caracteres lo que pase de 10,000, y un `handoff.md` largo se perdía al abrir y en cada compactación. Ahora el hook entrega el principio y el final dentro del límite, y dice qué líneas faltan.
