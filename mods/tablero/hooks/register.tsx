@@ -1,3 +1,4 @@
+import { COMPACTACIONES_MAX, avisoCambio, rutaHandoff } from './cambio-sesion'
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, RenderChildren } from 'claude-code'
 
@@ -184,6 +185,26 @@ const conv = atom({ plugin: 'tablero', key: 'conversaciones' } as const, DEFAULT
 const casa = async ($: EngineInterface) =>
   (await $.env.get('HOME').catch(() => undefined)) || (await $.env.get('USERPROFILE').catch(() => undefined))
 const carpetaConversaciones = async ($: EngineInterface) => `${await casa($)}/.claude/tablero/conversaciones`
+/** Con la sesión ya muy compactada, relee la fecha del handoff y da el uso al día; si aún no toca, null. */
+const releerHandoff = async ($: EngineInterface): Promise<Usage | null> => {
+  const u = normalize(DEFAULT_USAGE, await read($, usage))
+  if (u.compactions < COMPACTACIONES_MAX) return null
+  const cwd = await $.session.cwd().catch(() => '')
+  const handoffAt = await $.fs.stat(rutaHandoff(`${await casa($)}`, cwd)).then(s => s.mtimeMs).catch(() => null)
+  if (u.handoffAt !== handoffAt) await update($, usage, x => ({ ...normalize(DEFAULT_USAGE, x), handoffAt }))
+  return { ...u, handoffAt }
+}
+/** Al acabar un turno: si la sesión ya se compactó mucho, sugiere abrir otra, una vez por tanda. */
+const avisarCambio = async ($: EngineInterface, ahora: number) => {
+  const u = await releerHandoff($)
+  if (!u) return
+  const tanda = Math.floor(u.compactions / COMPACTACIONES_MAX)
+  if (tanda === tandaAvisada) return
+  tandaAvisada = tanda
+  $.ui.toast(`Sesión cargada: ${avisoCambio(u.compactions, u.handoffAt, ahora)}`)
+}
+/** La última tanda de compactaciones de la que ya salió el aviso emergente. */
+let tandaAvisada = 0
 /** Anota (o cambia) un mensaje de esta sesión y reescribe su archivo para las demás. */
 const guardarMensaje = ($: EngineInterface, m: Mensaje) => {
   const paso = colaConversaciones.then(async () => {
@@ -591,7 +612,8 @@ async function resetAll($: EngineInterface) {
   mostrado.contexto = null
   muestrasCosto.length = 0
   const startedAt = await $.clock.now()
-  await update($, usage, x => ({ ...normalize(DEFAULT_USAGE, x), pct: null, tokens: null, linesAdded: 0, linesRemoved: 0, startedAt }))
+  await update($, usage, x => ({ ...normalize(DEFAULT_USAGE, x), pct: null, tokens: null, linesAdded: 0, linesRemoved: 0, compactions: 0, lastCompactAt: null, handoffAt: null, startedAt }))
+  tandaAvisada = 0
 }
 
 /**
@@ -1078,6 +1100,7 @@ export const register: Register = (on, options) => {
         const u = normalize(DEFAULT_USAGE, x)
         return { ...u, compactions: u.compactions + 1, lastCompactAt: now }
       })
+      await releerHandoff($).catch(() => undefined)
     }
     return done
   })
@@ -1299,6 +1322,7 @@ export const register: Register = (on, options) => {
       // Una consulta al asesor que sigue abierta al cerrar el turno del lead ya no tendrá respuesta. Si el turno
       // terminó normal, un subagente asesor en segundo plano sigue vivo: solo con Esc (isAborted) se cierran todas.
       await update($, architect, a => cerrarConsultas(normalize(DEFAULT_ARCHITECT, a), now, e.isAborted === true))
+      await avisarCambio($, now).catch(() => undefined)
       return done
     }
     // Un permiso de este subagente que sigue pendiente al terminar ya no se va a responder.
@@ -1560,6 +1584,7 @@ export const register: Register = (on, options) => {
     const porHoraNow = u.costUsd !== null ? porHora(u.costUsd, trabajoMs) : null
     const avisoGastoNow = avisoGasto(modelName, m.effort, porHoraNow, cfg.avisoPorHora)
     const alarmaNow = alarmaEsfuerzo(modelName, m.effort)
+    const cambioNow = avisoCambio(u.compactions, u.handoffAt, now)
     const hoyNow = cfg.extras.has('presupuesto') && cfg.presupuestoDiario > 0 && u.costUsd !== null && extraNow.dia
       ? gastoDelDia({ id: lineaNow?.session_id ?? idPropio ?? '', costo: u.costUsd, base: extraNow.base, dia: extraNow.dia }, otrasNow, extraNow.dia)
       : null
@@ -1599,6 +1624,11 @@ export const register: Register = (on, options) => {
             {alarmaNow ? (
               <Text wrap="truncate" color={C.warn} weight="bold">
                 {alarmaNow}
+              </Text>
+            ) : null}
+            {cambioNow ? (
+              <Text wrap="truncate" color={C.amber} weight="bold">
+                {`▲ Sesión cargada: ${cambioNow}`}
               </Text>
             ) : null}
             <Text wrap="truncate">

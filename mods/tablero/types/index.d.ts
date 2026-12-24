@@ -56,6 +56,8 @@ export type Usage = {
   limits: { kind: string; pct: number; resetsAt?: number | null }[]
   compactions: number
   lastCompactAt: number | null
+  /** Última escritura del handoff del proyecto, en ms; null si no hay. */
+  handoffAt: number | null
   /** When the session began, in ms (`$.session.usage().startedAt`); null until read, absent in older state. */
   startedAt?: number | null
   /** Lines the session's edits add and remove, counted from the tools' input: an approximation. Absent in older state. */

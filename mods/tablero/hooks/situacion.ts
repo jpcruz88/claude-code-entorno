@@ -24,7 +24,8 @@ export type GlifoBanner = 'spin' | 'latido' | '▲' | '■'
 
 export type Banner = { rotulo: string; glifo: GlifoBanner; tinta: 'lead' | 'amb' | 'warn' | 'mut'; detalle: string }
 
-export type DetalleBanner = { turno?: string; permisos?: number; errores?: number }
+/** `cambio`: el aviso de abrir otra sesión (cambio-sesion.ts); solo se enseña en reposo. */
+export type DetalleBanner = { turno?: string; permisos?: number; errores?: number; cambio?: string }
 
 export const bannerDe = (s: Situacion, d: DetalleBanner): Banner => {
   if (s === 'trabajando') return { rotulo: 'TRABAJANDO', glifo: 'spin', tinta: 'lead', detalle: d.turno ? `turno ${d.turno}` : 'el lead trabaja' }
@@ -33,5 +34,6 @@ export const bannerDe = (s: Situacion, d: DetalleBanner): Banner => {
     return { rotulo: 'TE ESPERA', glifo: '▲', tinta: 'amb', detalle: `${n} ${n === 1 ? 'permiso pendiente' : 'permisos pendientes'} · responde para seguir` }
   }
   if (s === 'detenido') return { rotulo: 'DETENIDO', glifo: '■', tinta: 'warn', detalle: `${d.errores ?? UMBRAL_ERRORES} errores seguidos · el lead paró` }
+  if (d.cambio) return { rotulo: 'SESIÓN CARGADA', glifo: '▲', tinta: 'amb', detalle: d.cambio }
   return { rotulo: 'EN ESPERA', glifo: 'latido', tinta: 'mut', detalle: 'sin trabajo · el lead espera' }
 }

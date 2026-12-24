@@ -10,6 +10,7 @@ import { costoPorMinuto, type MuestraCosto } from './costo-min'
 import { lineaRegistroJev, recientesJev, type NivelRitmo } from './jev-modelo'
 import { nombreDeTipo } from './nombres'
 import { restoCompacto } from './resumen-modelo'
+import { avisoCambio } from './cambio-sesion'
 import { situacionDe } from './situacion'
 import { componerMapa, filasDeMapa, MAPA_ANCHO, SPARK_ANCHO, type DatosMapa, type TarjetaMapa, type Tinta } from './mapa'
 
@@ -61,7 +62,7 @@ export const datosDelMapa = (x: EntradaMapa): DatosMapa => {
     rama: rama || null,
     version: MOD_VERSION,
     situacion,
-    detalle: { turno: m.isRunning && t.startedAt ? fmtTimer(now - t.startedAt) : undefined, permisos: s.ask, errores: t.errorStreak },
+    detalle: { turno: m.isRunning && t.startedAt ? fmtTimer(now - t.startedAt) : undefined, permisos: s.ask, errores: t.errorStreak, cambio: avisoCambio(u.compactions, u.handoffAt, now) ?? undefined },
     estado: {
       costo: `$${(u.costUsd ?? 0).toFixed(2)}`,
       ultimoTurno: r?.costDelta != null ? fmtUsd(r.costDelta) : null,
