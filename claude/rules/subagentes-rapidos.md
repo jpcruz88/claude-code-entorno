@@ -20,7 +20,7 @@ en todos los proyectos:
 - **Tareas independientes en paralelo.** Si no comparten archivos, lánzalas en el mismo
   mensaje; no las encadenes.
 - **No esperes con bucles `sleep`.** Lanza el subagente en segundo plano y deja que te
-  avise al terminar (`avisos.md` dice cómo esperar sin cerrar el turno). Un bucle de 10 minutos
+  avise al terminar (`avisos.md` dice cuándo y cómo esperar). Un bucle de 10 minutos
   es un turno parado y gasta contexto.
 - **Contexto pequeño.** Pasa a cada subagente solo lo que necesita; en la sesión principal,
   compacta o abre una sesión nueva cuando el contexto pase de unos 200 mil tokens.
